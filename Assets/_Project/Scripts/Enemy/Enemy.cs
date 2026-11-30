@@ -54,6 +54,10 @@ namespace ElementMage
         float flashTimer;
         Material normalMaterial;
 
+        // 휩쓸림: 이 시간 동안 자체 이동을 멈추고 외부 힘으로만 움직인다 (파도)
+        float sweptTimer;
+        public bool IsSwept => sweptTimer > 0f;
+
         // 외부 힘
         Vector2 continuousForce;
         Vector2 impulse;
@@ -98,6 +102,7 @@ namespace ElementMage
             continuousForce = Vector2.zero;
             impulse = Vector2.zero;
             impulseTimer = 0f;
+            sweptTimer = 0f;
             hitPop = 0f;
             flashTimer = 0f;
             sr.sharedMaterial = normalMaterial;
@@ -134,6 +139,16 @@ namespace ElementMage
             impulseTimer = duration;
         }
 
+        /// <summary>
+        /// 휩쓸림: duration 동안 스스로 걷지 못한다. 무게·속도와 무관하게 외부 힘으로만 움직인다.
+        /// 보스는 휩쓸리지 않는다. 스킬은 붙잡고 있는 동안 매 물리 프레임 짧게 갱신한다.
+        /// </summary>
+        public void SetSwept(float duration)
+        {
+            if (IsBoss) return;
+            sweptTimer = Mathf.Max(sweptTimer, duration);
+        }
+
         // ---------- 갱신 ----------
 
         public void FixedTick(float dt, PlayerController player, GameConfig cfg)
@@ -148,6 +163,11 @@ namespace ElementMage
             if (overridden)
             {
                 self = MoveOverride.Value;
+            }
+            else if (sweptTimer > 0f)
+            {
+                sweptTimer -= dt;
+                self = Vector2.zero;
             }
             else
             {
@@ -216,6 +236,10 @@ namespace ElementMage
             sr.color = c;
 
             sr.flipX = player.Position.x < rb.position.x;
+            // 휩쓸린 적은 물살에 뒤집히듯 흔들린다
+            visual.localRotation = sweptTimer > 0f
+                ? Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 18f + Uid) * 22f)
+                : Quaternion.identity;
             if (flashTimer > 0f)
             {
                 flashTimer -= dt;

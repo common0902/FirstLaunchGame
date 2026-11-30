@@ -709,3 +709,20 @@ Fill-RoundRect $g $white 57 50 14 36 4
 Fill-RoundRect $g $white 46 61 36 14 4
 Save-Canvas $c $ico 'icon_heal'
 Write-Output 'heal icon done'
+
+# 파도 마루 (세로로 긴 앞면. 오른쪽(+x)이 진행 방향, 흰 포말이 말려 있다)
+$c = New-Canvas 160 512; $g = $c.G
+$rect = New-Object System.Drawing.RectangleF(0, 0, 160, 512)
+$lg = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, (Col 0 40 120 220), (Col 235 40 140 235), [single]0)
+$wave = @(0, 6, 70, 10, 112, 40, 104, 110, 120, 180, 108, 256, 122, 330, 106, 400, 116, 470, 72, 506, 0, 506)
+$g.FillClosedCurve($lg, (Pts $wave), [System.Drawing.Drawing2D.FillMode]::Alternate, [single]0.35); $lg.Dispose()
+$crest = @(96, 14, 140, 60, 128, 120, 146, 190, 132, 256, 148, 330, 130, 400, 142, 460, 100, 500, 112, 440, 104, 380, 118, 300, 104, 230, 120, 160, 102, 90, 116, 40)
+Fill-Curve $g (Col 255 30 90 170) $crest 0.4
+Push $g 4 0; Fill-Curve $g (Col 255 215 245 255) $crest 0.4; Pop $g
+for ($y = 40; $y -lt 480; $y += 46) {
+    Fill-Circle $g (Col 255 255 255 255) (128 + (($y / 46) % 2) * 8) $y 7
+    Fill-Circle $g (Col 200 255 255 255) (112 + (($y / 23) % 3) * 4) ($y + 20) 4
+}
+Draw-OpenCurve $g (Col 170 255 255 255) 4 @(70, 30, 86, 120, 74, 220, 88, 320, 72, 420, 84, 490) 0.5
+Save-Canvas $c $spr 'wave_crest'
+Write-Output 'wave crest done'

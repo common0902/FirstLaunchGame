@@ -61,7 +61,7 @@ MonoBehaviour:
   tabCodexIcon: {fileID: 21300000, guid: f4092b442cabfbb4395e062f8d781232, type: 3}
   lockIcon: {fileID: 21300000, guid: 8d8c2c627eb76f24fb2a490a8753aa42, type: 3}
   healIcon: {fileID: 21300000, guid: 8a527a15f07b3c54eaf5cbf0ac5a2f51, type: 3}
-  dataVersion: 4
+  dataVersion: 5
   spriteMaterial: {fileID: 2100000, guid: 38527d82c74cfbb42bee9d5b8321a27b, type: 2}
   player: {fileID: 21300000, guid: 2f9c9a3ca47f4864ebfcd4b4f90dcf8b, type: 3}
   xpOrb: {fileID: 21300000, guid: 8f2ffd55ea009f247adce0c672435980, type: 3}

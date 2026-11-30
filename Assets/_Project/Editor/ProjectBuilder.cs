@@ -23,11 +23,12 @@ namespace ElementMage.EditorTools
         internal const string IconDir = Root + "/Art/Icons";
         const string DataDir = Root + "/Data";
         /// <summary>데이터 구성이 바뀔 때마다 올린다. 에디터가 이 번호를 보고 빠진 데이터를 자동으로 채운다.</summary>
-        public const int DataVersion = 4;
+        public const int DataVersion = 5;
 
         /// <summary>
         /// 이미 있는 에셋에 새 버전의 기본값을 넣는다 (사용자가 바꾼 다른 수치는 건드리지 않는다).
         /// v3: 골렘 오브 드롭 확률 0.7
+        /// v5: 격류 → 파도로 재기획 (격류 스킬 데이터를 파도 데이터로 덮어씀, 색은 유지)
         /// </summary>
         public static void Migrate(int fromVersion)
         {
@@ -36,7 +37,34 @@ namespace ElementMage.EditorTools
                 var golem = AssetDatabase.LoadAssetAtPath<EnemyData>(DataDir + "/Enemies/Enemy_Golem.asset");
                 if (golem != null) { golem.orbDropChance = 0.7f; EditorUtility.SetDirty(golem); }
             }
+            if (fromVersion < 5)
+            {
+                var wave = AssetDatabase.LoadAssetAtPath<SkillData>(DataDir + "/Skills/Skill_Torrent.asset");
+                if (wave != null) { FillWave(wave); EditorUtility.SetDirty(wave); }
+            }
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>파도 (구 격류) 데이터. 수치는 테스트 값.</summary>
+        static void FillWave(SkillData s)
+        {
+            s.id = SkillId.Torrent; s.displayName = "파도"; s.element = Element.Water; s.kind = SkillKind.Normal;
+            s.summary = "적이 몰린 쪽으로 파도를 일으킨다. 닿은 적은 휩쓸려 함께 떠내려가고, 끝에서 부서지며 큰 피해를 준다.";
+            s.fieldGuide = "damage 부서짐 피해 / cooldown / count 파도 수 / area 파도 길이 / speed 파도 속도(지속형 힘 상한 6 이하)\n" +
+                           "range 밀려가는 거리 / special 휩쓴 적 1마리당 부서짐 피해 증가율 / special2 닿는 순간 피해\n" +
+                           "extras: searchRange 방향 탐색 반경, captureThickness 붙잡는 두께, crashThickness 부서짐 두께, crashBonusCap 피해 증가 최대 마리 수";
+            s.icon = S("icon_torrent"); s.mainSprite = S("torrent"); s.effectSprite = S("wave_crest"); s.subSprite = null;
+            s.levels = new[]
+            {
+                L("적이 몰린 쪽으로 파도 1개", 14f, 8f, 1, 4f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L("파도 길이 증가", 14f, 8f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L("부서질 때 피해 증가", 22f, 8f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L("쿨타임 감소", 22f, 6.5f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L("서로 다른 방향으로 파도 2개", 22f, 6.5f, 2, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L("많이 휩쓸수록 크게 부서진다 (휩쓴 적 1마리당 +6%, 최대 15마리)", 22f, 6.5f, 2, 5.5f, 5.5f, 0f, 7f, 0f, 0.06f, 2f),
+                L("해일: 더 길고 멀리 밀려가 크게 부서진다", 34f, 6.5f, 2, 7.5f, 6f, 0f, 9f, 0f, 0.06f, 3f),
+            };
+            s.extras = new[] { X("searchRange", 8f), X("captureThickness", 0.9f), X("crashThickness", 2f), X("crashBonusCap", 15f) };
         }
 
         [MenuItem("ElementMage/프로젝트 구성 다시 만들기 (수정한 수치 유지)")]
@@ -307,22 +335,8 @@ namespace ElementMage.EditorTools
 
             skills.Add(Skill("Skill_Torrent", overwrite, s =>
             {
-                s.id = SkillId.Torrent; s.displayName = "격류"; s.element = Element.Water; s.kind = SkillKind.Normal;
-                s.summary = "화면을 가로지르는 물살. 적을 흐름 방향으로 밀고, 흐름을 따라 이동하면 빨라진다.";
-                s.fieldGuide = "damage 틱당 피해(매우 낮음) / cooldown / count 격류 수 / area 격류 폭 / duration / tickInterval\nspeed 물살 강도 / special 플레이어 가속 배율\nLv.6은 기획 미정 → 수치만 소폭 강화해 둠\nextras: length 물살 길이, searchRange 위치 탐색 반경, denseChance 밀집 지역 우선 확률, angleSpread 방향 편차(도)";
-                s.icon = S("icon_torrent"); s.mainSprite = S("torrent"); s.effectSprite = S("chevron"); s.color = deepWater; s.finalColor = water;
-                s.levels = new[]
-                {
-                    L("격류 1개", 1f, 12f, 1, 2.2f, 2.5f, 7f, 0, 0.5f, 1.3f),
-                    L("격류 폭 증가", 1f, 12f, 1, 3.0f, 2.5f, 7f, 0, 0.5f, 1.3f),
-                    L("물살 강도 및 플레이어 가속 강화", 1f, 12f, 1, 3.0f, 3.5f, 7f, 0, 0.5f, 1.5f),
-                    L("쿨타임 감소", 1f, 9f, 1, 3.0f, 3.5f, 7f, 0, 0.5f, 1.5f),
-                    L("격류 2개", 1f, 9f, 2, 3.0f, 3.5f, 7f, 0, 0.5f, 1.5f),
-                    // TODO(미정): 격류 Lv.6 효과. 확정 전까지 수치만 소폭 강화
-                    L("(효과 미정) 물살 소폭 강화", 1.2f, 9f, 2, 3.2f, 3.7f, 7f, 0, 0.5f, 1.5f),
-                    L("더 거센 격류. 직접 피해 소폭 강화", 2f, 9f, 2, 3.4f, 4.5f, 7f, 0, 0.5f, 1.6f),
-                };
-                s.extras = new[] { X("length", 60f), X("searchRange", 8f), X("denseChance", 0.6f), X("angleSpread", 45f) };
+                FillWave(s);
+                s.color = deepWater; s.finalColor = water;
             }));
 
             skills.Add(Skill("Skill_Rain", overwrite, s =>
@@ -592,12 +606,12 @@ namespace ElementMage.EditorTools
             if (hasData)
             {
                 var db = AssetDatabase.LoadAssetAtPath<GameDatabase>(ProjectBuilder.DatabasePath);
-                if (db != null && db.dataVersion < ProjectBuilder.DataVersion && File.Exists(ProjectBuilder.IconDir + "/icon_heal.png"))
+                if (db != null && db.dataVersion < ProjectBuilder.DataVersion && File.Exists(ProjectBuilder.SpriteDir + "/wave_crest.png"))
                 {
                     int before = db.dataVersion;
                     ProjectBuilder.Build(false);
                     ProjectBuilder.Migrate(before);
-                    Debug.Log("[ElementMage] 데이터 구성을 갱신했습니다 (로비·스테이지·장비·경험치 오브·회복 카드).");
+                    Debug.Log("[ElementMage] 데이터 구성을 갱신했습니다 (경험치 오브·회복 카드·격류를 파도로 재기획).");
                 }
             }
             if (hasData && inBuildList) return;

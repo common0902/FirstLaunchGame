@@ -48,7 +48,7 @@ namespace ElementMage
         }
 
         /// <summary>
-        /// 이동속도 배율 요청 (격류 가속). 같은 프레임에 여러 번 들어오면 가장 큰 값만 쓴다.
+        /// 이동속도 배율 요청 (현재 사용처 없음: 격류 가속은 파도로 재기획하며 제거). 같은 프레임에 여러 번 들어오면 가장 큰 값만 쓴다.
         /// </summary>
         public void RequestSpeedBoost(float multiplier)
         {

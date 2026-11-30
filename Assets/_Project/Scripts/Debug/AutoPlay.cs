@@ -25,6 +25,7 @@ namespace ElementMage
     {
         string mode, outDir;
         float timeScale = 1f, maxSeconds = 240f;
+        string preferSkill;
         bool testRestart, restarted, finished;
         readonly List<float> shotTimes = new List<float>();
         readonly List<string> errors = new List<string>();
@@ -65,6 +66,7 @@ namespace ElementMage
             timeScale = EnvFloat("EM_TIMESCALE", 1f);
             maxSeconds = EnvFloat("EM_MAX_SECONDS", 240f);
             testRestart = EnvFloat("EM_TEST_RESTART", 0f) > 0f;
+            preferSkill = Environment.GetEnvironmentVariable("EM_PREFER");
             string shots = Environment.GetEnvironmentVariable("EM_SHOTS");
             if (!string.IsNullOrEmpty(shots))
                 foreach (string s in shots.Split(','))
@@ -270,6 +272,8 @@ namespace ElementMage
                 else if (o.type == LevelUpOptionType.Skill && o.skill.hasEvolution && o.nextLevel == o.skill.MaxLevel && !hasHidden) score -= 30f;
                 else if (o.type == LevelUpOptionType.Skill && o.skill.kind == SkillKind.Ultimate) score += 20f;
                 else if (o.type == LevelUpOptionType.Skill) score += 5f;
+                // EM_PREFER: 이름이 같은 스킬을 최우선으로 고른다 (특정 스킬 검증용)
+                if (!string.IsNullOrEmpty(preferSkill) && o.skill != null && o.skill.displayName == preferSkill) score += 500f;
                 if (score > bestScore) { bestScore = score; best = i; }
             }
             LevelUpOption chosen = options[best];
