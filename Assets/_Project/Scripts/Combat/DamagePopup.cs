@@ -43,7 +43,7 @@ namespace ElementMage
             activeCount++;
             p.tr.position = pos + new Vector2(Random.Range(-0.25f, 0.25f), 0.4f);
             p.text.text = Mathf.RoundToInt(amount).ToString();
-            p.color = element == Element.Fire ? db.fireColor : element == Element.Water ? db.waterColor : Color.white;
+            p.color = ElementInfo.ColorOf(db, element);
             p.text.color = p.color;
             p.time = 0f;
             // 큰 피해일수록 숫자가 크다

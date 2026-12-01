@@ -432,7 +432,8 @@ namespace ElementMage
             if (hits >= MaxHitsPerFrame) return;
             hits++;
             Color c = element == Element.Fire ? new Color(1f, 0.72f, 0.28f)
-                : element == Element.Water ? new Color(0.55f, 0.9f, 1f) : Color.white;
+                : element == Element.Water ? new Color(0.55f, 0.9f, 1f)
+                : element == Element.Grass ? new Color(0.65f, 1f, 0.45f) : Color.white;
             Emit(glow, pos, Vector2.zero, 0.75f, 0.12f, Gfx.WithAlpha(c, 0.75f));
             for (int i = 0; i < 3; i++)
             {

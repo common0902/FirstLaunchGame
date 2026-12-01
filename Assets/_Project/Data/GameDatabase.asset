@@ -22,6 +22,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d67fedf7e9fda9e4b83a264fab4a9630, type: 2}
   - {fileID: 11400000, guid: 0942aeffa78318341b9d6a8f00eabb41, type: 2}
   - {fileID: 11400000, guid: bdb00a0bd9da5b741a3966dfc9b9c044, type: 2}
+  - {fileID: 11400000, guid: 1bfc98d79a1a5d14ca80195983571925, type: 2}
+  - {fileID: 11400000, guid: 477e27dc17f0e2c44980a5e9bc3cf849, type: 2}
+  - {fileID: 11400000, guid: 31e405a9bfcd86c458e4cf802bc4a9a1, type: 2}
+  - {fileID: 11400000, guid: 4f121a1261ac16249816a44f6a1b69a9, type: 2}
+  - {fileID: 11400000, guid: e6eca841e5c63584fa3280783e909989, type: 2}
   - {fileID: 11400000, guid: 6de3d43de8634414fa3fb7961970ad44, type: 2}
   - {fileID: 11400000, guid: cdbbecf802f591048bc7edf9c21febdc, type: 2}
   passives:
@@ -61,7 +66,7 @@ MonoBehaviour:
   tabCodexIcon: {fileID: 21300000, guid: f4092b442cabfbb4395e062f8d781232, type: 3}
   lockIcon: {fileID: 21300000, guid: 8d8c2c627eb76f24fb2a490a8753aa42, type: 3}
   healIcon: {fileID: 21300000, guid: 8a527a15f07b3c54eaf5cbf0ac5a2f51, type: 3}
-  dataVersion: 5
+  dataVersion: 7
   spriteMaterial: {fileID: 2100000, guid: 38527d82c74cfbb42bee9d5b8321a27b, type: 2}
   player: {fileID: 21300000, guid: 2f9c9a3ca47f4864ebfcd4b4f90dcf8b, type: 3}
   xpOrb: {fileID: 21300000, guid: 8f2ffd55ea009f247adce0c672435980, type: 3}
@@ -79,9 +84,16 @@ MonoBehaviour:
   roundedOutline: {fileID: 21300000, guid: 5a5af3a054c599342a17a60c1e2f6a99, type: 3}
   fireEmblem: {fileID: 21300000, guid: 41ad4f801987b8e4495773ba696d70f0, type: 3}
   waterEmblem: {fileID: 21300000, guid: fabf806d8f3ce9548b20e1c927331e55, type: 3}
+  grassEmblem: {fileID: 21300000, guid: dd234b6bfe058c24db402ecaf7c674ab, type: 3}
+  rootBind: {fileID: 21300000, guid: 1fa9f506c8e980941879a2bd4ce336c5, type: 3}
+  sprout: {fileID: 21300000, guid: d903ef7630b213b4fb289f53469abf8e, type: 3}
+  bloom: {fileID: 21300000, guid: 02b4a407996b9184abddab17d5e36bec, type: 3}
   fireColor: {r: 1, g: 0.55, b: 0.15, a: 1}
   blueFlameColor: {r: 0.35, g: 0.7, b: 1, a: 1}
   waterColor: {r: 0.3, g: 0.85, b: 1, a: 1}
+  grassColor: {r: 0.45, g: 0.9, b: 0.3, a: 1}
   steamColor: {r: 0.92, g: 0.96, b: 1, a: 1}
   burnTint: {r: 1, g: 0.7, b: 0.5, a: 1}
   wetTint: {r: 0.6, g: 0.8, b: 1, a: 1}
+  seedTint: {r: 0.75, g: 1, b: 0.6, a: 1}
+  bloomColor: {r: 1, g: 0.55, b: 0.8, a: 1}

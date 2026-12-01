@@ -179,7 +179,7 @@ namespace ElementMage
             GameDatabase db = gm.Database;
             bool isNew = currentLevel == 0;
             int next = currentLevel + 1;
-            string elementName = skill.element == Element.Fire ? "불" : "물";
+            string elementName = ElementInfo.Name(skill.element);
             string effect = skill.GetStats(next).description;
             return new LevelUpOption
             {
@@ -194,7 +194,7 @@ namespace ElementMage
                 levelText = isNew ? "신규" : "Lv." + currentLevel + " → Lv." + next,
                 description = isNew ? skill.summary : effect,
                 icon = skill.icon,
-                accent = skill.element == Element.Fire ? db.fireColor : db.waterColor
+                accent = ElementInfo.ColorOf(db, skill.element)
             };
         }
 

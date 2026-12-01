@@ -59,9 +59,24 @@ MonoBehaviour:
   wetDuration: 3
   wetSlow: 0.1
   bossWetSlowFactor: 0.5
+  seedDuration: 4
+  seedSproutDamage: 6
+  seedSproutRadius: 1.1
+  seedSproutDelay: 0.15
+  bossRootSlow: 0.4
   reactionDamage: 18
   reactionRadius: 1.5
   reactionCooldown: 1
+  wildfireDamage: 14
+  wildfireSpreadRadius: 2.4
+  wildfireSpreadCount: 4
+  wildfireSpreadDamage: 6
+  wildfireChainDelay: 0.25
+  bloomDamage: 10
+  bloomRadius: 1.6
+  bloomRootDuration: 1.2
+  bloomHeal: 1.5
+  bloomHealInterval: 0.5
   ownedUpgradeWeight: 2
   newSkillWeight: 1
   newSkillWeightWhenFew: 3

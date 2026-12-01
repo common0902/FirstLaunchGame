@@ -58,13 +58,20 @@ namespace ElementMage
         [Tooltip("UI용 둥근 테두리 (9-slice)")] public Sprite roundedOutline;
         public Sprite fireEmblem;
         public Sprite waterEmblem;
+        public Sprite grassEmblem;
+        [Tooltip("속박된 적 발밑에 감기는 덩굴")] public Sprite rootBind;
+        [Tooltip("씨앗이 터질 때 돋는 새싹")] public Sprite sprout;
+        [Tooltip("개화 반응 꽃")] public Sprite bloom;
 
         [Header("색상")]
         public Color fireColor = new Color(1f, 0.55f, 0.15f);
         public Color blueFlameColor = new Color(0.35f, 0.7f, 1f);
         public Color waterColor = new Color(0.3f, 0.85f, 1f);
+        public Color grassColor = new Color(0.45f, 0.9f, 0.3f);
         public Color steamColor = new Color(0.92f, 0.96f, 1f);
         public Color burnTint = new Color(1f, 0.7f, 0.5f);
         public Color wetTint = new Color(0.6f, 0.8f, 1f);
+        public Color seedTint = new Color(0.75f, 1f, 0.6f);
+        public Color bloomColor = new Color(1f, 0.55f, 0.8f);
     }
 }

@@ -89,11 +89,44 @@ namespace ElementMage
         [Tooltip("보스가 받는 젖음 감속 비율")]
         public float bossWetSlowFactor = 0.5f;
 
+        [Header("풀 상태이상 (테스트 값)")]
+        [Tooltip("씨앗 지속 시간")]
+        public float seedDuration = 4f;
+        [Tooltip("씨앗이 심어진 적이 죽으면 새싹이 터지며 주는 피해 (원소 없음 → 연쇄는 씨앗 있는 적끼리만)")]
+        public float seedSproutDamage = 6f;
+        public float seedSproutRadius = 1.1f;
+        [Tooltip("죽은 뒤 새싹이 터지기까지의 지연 (연쇄가 눈에 보이게)")]
+        public float seedSproutDelay = 0.15f;
+        [Tooltip("보스가 속박 대신 받는 감속 비율")]
+        [Range(0f, 1f)] public float bossRootSlow = 0.4f;
+
         [Header("증발 폭발 (2-5)")]
         public float reactionDamage = 18f;
         public float reactionRadius = 1.5f;
-        [Tooltip("적별 재발동 대기 시간")]
+        [Tooltip("적별 재발동 대기 시간 (모든 원소 반응 공통)")]
         public float reactionCooldown = 1f;
+
+        [Header("산불 (풀+불, 테스트 값)")]
+        [Tooltip("반응이 일어난 적이 받는 피해")]
+        public float wildfireDamage = 14f;
+        [Tooltip("불이 옮겨붙는 반경")]
+        public float wildfireSpreadRadius = 2.4f;
+        [Tooltip("한 번에 옮겨붙는 최대 적 수")]
+        public int wildfireSpreadCount = 4;
+        [Tooltip("옮겨붙은 적이 받는 피해 (화상도 걸린다)")]
+        public float wildfireSpreadDamage = 6f;
+        [Tooltip("옮겨붙은 적에게 씨앗이 있으면 다음 산불이 일어나기까지의 지연")]
+        public float wildfireChainDelay = 0.25f;
+
+        [Header("개화 (풀+물, 테스트 값)")]
+        public float bloomDamage = 10f;
+        public float bloomRadius = 1.6f;
+        [Tooltip("꽃 주변 적 속박 시간")]
+        public float bloomRootDuration = 1.2f;
+        [Tooltip("개화 1회당 플레이어 회복량")]
+        public float bloomHeal = 1.5f;
+        [Tooltip("개화 회복의 최소 간격(초). 회복이 쏟아지지 않게 하는 상한")]
+        public float bloomHealInterval = 0.5f;
 
         [Header("레벨업 후보 가중치")]
         [Tooltip("보유 스킬 강화 카드 가중치")]

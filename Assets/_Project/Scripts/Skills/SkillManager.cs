@@ -81,6 +81,11 @@ namespace ElementMage
                 case SkillId.Torrent: return go.AddComponent<TorrentSkill>();
                 case SkillId.Rain: return go.AddComponent<RainSkill>();
                 case SkillId.FirePillar: return go.AddComponent<FirePillarSkill>();
+                case SkillId.VineChain: return go.AddComponent<VineChainSkill>();
+                case SkillId.Bramble: return go.AddComponent<BrambleSkill>();
+                case SkillId.Flytrap: return go.AddComponent<FlytrapSkill>();
+                case SkillId.LeafBlade: return go.AddComponent<LeafBladeSkill>();
+                case SkillId.WorldTree: return go.AddComponent<WorldTreeSkill>();
                 default: return go.AddComponent<AbyssVortexSkill>();
             }
         }

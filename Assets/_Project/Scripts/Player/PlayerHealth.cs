@@ -29,13 +29,27 @@ namespace ElementMage
         {
             MaxHp = gm.ConfigAsset.playerMaxHp * (1f + bonus);
             Hp = MaxHp;
+            HealedTotal = 0f;
         }
 
-        public void Heal(float amount)
+        /// <summary>이번 판에 회복한 총량 (테스트 보고용)</summary>
+        public float HealedTotal { get; private set; }
+
+        /// <param name="bigFx">false면 자주 일어나는 작은 회복(개화·세계수)용 가벼운 연출만 낸다</param>
+        public void Heal(float amount, bool bigFx = true)
         {
             if (IsDead || amount <= 0f) return;
+            float before = Hp;
             Hp = Mathf.Min(MaxHp, Hp + amount);
+            HealedTotal += Hp - before;
             Vector2 pos = transform.position;
+            if (!bigFx)
+            {
+                for (int i = 0; i < 4; i++)
+                    Vfx.Glow(pos + Random.insideUnitCircle * 0.45f, new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(1.2f, 2.2f)),
+                        Random.Range(0.1f, 0.18f), Random.Range(0.4f, 0.6f), new Color(0.5f, 1f, 0.6f, 0.85f));
+                return;
+            }
             Fx.Glow(pos, 2.4f, new Color(0.4f, 1f, 0.5f, 0.55f), 0.4f);
             Fx.Shockwave(pos, 1.6f, new Color(0.5f, 1f, 0.6f, 0.7f), 0.4f);
             for (int i = 0; i < 10; i++)

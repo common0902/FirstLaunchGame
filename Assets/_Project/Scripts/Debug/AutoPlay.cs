@@ -48,6 +48,15 @@ namespace ElementMage
             go.AddComponent<AutoPlay>().mode = m.ToLowerInvariant();
         }
 
+        static Element ParseElement(string s, Element fallback)
+        {
+            s = s.Trim();
+            if (s.StartsWith("fire")) return Element.Fire;
+            if (s.StartsWith("water")) return Element.Water;
+            if (s.StartsWith("grass")) return Element.Grass;
+            return fallback;
+        }
+
         static float EnvFloat(string key, float fallback)
         {
             string v = Environment.GetEnvironmentVariable(key);
@@ -152,8 +161,10 @@ namespace ElementMage
                         }
                         gm.Lobby.DebugShowPage(1);
                     }
-                    Element a = mode.StartsWith("water") ? Element.Water : Element.Fire;
-                    Element b = mode.EndsWith("fire") ? Element.Fire : Element.Water;
+                    // EM_AUTOPLAY = "fire+water", "grass+grass" 같은 형식
+                    string[] parts = mode.Split('+');
+                    Element a = ParseElement(parts[0], Element.Fire);
+                    Element b = ParseElement(parts.Length > 1 ? parts[1] : parts[0], Element.Water);
                     gm.ChooseElements(a, b);
                     pickDelay = 0.2f;
                     break;
@@ -288,7 +299,10 @@ namespace ElementMage
         {
             SkillManager skills = gm.Player.Skills;
             log.AppendLine("level=" + gm.Player.Experience.Level + " kills=" + gm.Kills +
-                           " reactions=" + DamageSystem.ReactionCount + " totalDamage=" + Mathf.RoundToInt(DamageSystem.TotalDamage));
+                           " reactions=" + DamageSystem.ReactionCount +
+                           " (steam=" + DamageSystem.SteamCount + " wildfire=" + DamageSystem.WildfireCount + " bloom=" + DamageSystem.BloomCount + ")" +
+                           " sprouts=" + GrassReactions.SproutCount + " healed=" + Mathf.RoundToInt(gm.Player.Health.HealedTotal) +
+                           " totalDamage=" + Mathf.RoundToInt(DamageSystem.TotalDamage));
             foreach (SkillBase s in skills.Actives)
                 log.AppendLine("  skill " + s.Data.displayName + " Lv." + s.Level + (s.Evolved ? " (evolved)" : ""));
             foreach (PassiveSlot p in skills.Passives)

@@ -112,8 +112,8 @@ namespace ElementMage
             BuildTabs(safe);
 
             stageIndex = Mathf.Clamp(SaveData.SelectedStage, 0, Mathf.Max(0, db.stages.Count - 1));
-            slotA = SaveData.SlotA == Element.Water ? Element.Water : Element.Fire;
-            slotB = SaveData.SlotB == Element.Fire ? Element.Fire : Element.Water;
+            slotA = ElementInfo.IsPlayable(SaveData.SlotA) ? SaveData.SlotA : Element.Fire;
+            slotB = ElementInfo.IsPlayable(SaveData.SlotB) ? SaveData.SlotB : Element.Water;
             RefreshBattle();
             RefreshEquipment();
         }
@@ -270,9 +270,9 @@ namespace ElementMage
             return icon;
         }
 
-        static Element Toggle(Element e) => e == Element.Fire ? Element.Water : Element.Fire;
+        static Element Toggle(Element e) => ElementInfo.Next(e);
 
-        /// <summary>장비 탭에서 원소 슬롯을 눌렀을 때: 불/물을 바꾸고 바로 저장한다</summary>
+        /// <summary>장비 탭에서 원소 슬롯을 눌렀을 때: 불 → 물 → 풀 순서로 바꾸고 바로 저장한다</summary>
         void ToggleElementSlot(bool first)
         {
             if (first) slotA = Toggle(slotA);
@@ -306,14 +306,11 @@ namespace ElementMage
             prevButton.gameObject.SetActive(stageIndex > 0);
             nextButton.gameObject.SetActive(stageIndex < db.stages.Count - 1);
 
-            Sprite spriteA = slotA == Element.Fire ? db.fireEmblem : db.waterEmblem;
-            Sprite spriteB = slotB == Element.Fire ? db.fireEmblem : db.waterEmblem;
+            Sprite spriteA = ElementInfo.Emblem(db, slotA);
+            Sprite spriteB = ElementInfo.Emblem(db, slotB);
             slotAIcon.sprite = spriteA;
             slotBIcon.sprite = spriteB;
-            string combo, detail;
-            if (slotA != slotB) { combo = "불 + 물"; detail = "양쪽 일반기 8개 · 원소 반응 '증발 폭발'"; }
-            else if (slotA == Element.Fire) { combo = "불 + 불"; detail = "불 일반기 4개 · 궁극기 '화염 기둥'"; }
-            else { combo = "물 + 물"; detail = "물 일반기 4개 · 궁극기 '심해 소용돌이'"; }
+            ElementInfo.Describe(slotA, slotB, out string combo, out string detail);
             comboText.text = combo + "\n" + detail;
             // 장비 탭의 원소 슬롯도 같은 상태를 보여 준다
             if (equipSlotAIcon != null)
@@ -490,8 +487,15 @@ namespace ElementMage
             RectTransform gridRoot = UIFactory.Rect("Grid", page);
             UIFactory.Place(gridRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -95f), new Vector2(980f, 1010f));
             var grid = gridRoot.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(482f, 130f);
-            grid.spacing = new Vector2(16f, 14f);
+            // 항목이 늘어나면(원소 추가) 칸 높이를 줄여 한 화면에 모두 들어가게 한다
+            int entries = 0;
+            foreach (SkillData skill in db.skills) if (skill != null) entries++;
+            foreach (PassiveData passive in db.passives) if (passive != null) entries++;
+            int rows = Mathf.Max(1, (entries + 1) / 2);
+            const float spacingY = 12f;
+            codexCellHeight = Mathf.Min(130f, (1010f - (rows - 1) * spacingY) / rows);
+            grid.cellSize = new Vector2(482f, codexCellHeight);
+            grid.spacing = new Vector2(16f, spacingY);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 2;
             grid.childAlignment = TextAnchor.UpperCenter;
@@ -499,8 +503,8 @@ namespace ElementMage
             foreach (SkillData skill in db.skills)
             {
                 if (skill == null) continue;
-                Color accent = skill.element == Element.Fire ? db.fireColor : db.waterColor;
-                string tag = (skill.element == Element.Fire ? "불" : "물") + (skill.kind == SkillKind.Ultimate ? " · 궁극기" : " · 일반기");
+                Color accent = ElementInfo.ColorOf(db, skill.element);
+                string tag = ElementInfo.Name(skill.element) + (skill.kind == SkillKind.Ultimate ? " · 궁극기" : " · 일반기");
                 string info = skill.displayName + " (" + tag + ")\n" + skill.summary;
                 AddCodexCell(gridRoot, skill.icon, skill.displayName, tag, accent, info);
             }
@@ -518,16 +522,20 @@ namespace ElementMage
             UIFactory.Stretch(codexInfo.rectTransform, 24f, 10f, 24f, 10f);
         }
 
+        float codexCellHeight = 130f;
+
         void AddCodexCell(Transform parent, Sprite icon, string name, string tag, Color accent, string info)
         {
+            float k = codexCellHeight / 130f;
             Button button = UIFactory.Button("Cell", parent, db.roundedRect, PanelColor, out Image bg);
             Image img = UIFactory.Image("Icon", bg.transform, icon, Color.white);
             img.preserveAspect = true;
-            UIFactory.Place(img.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(100f, 100f));
-            Text title = UIFactory.Label("Name", bg.transform, name, 36, Color.white, TextAnchor.UpperLeft, FontStyle.Bold);
-            UIFactory.Stretch(title.rectTransform, 134f, 22f, 10f, 50f);
-            Text sub = UIFactory.Label("Tag", bg.transform, tag, 26, Color.Lerp(accent, Color.white, 0.2f), TextAnchor.LowerLeft);
-            UIFactory.Stretch(sub.rectTransform, 134f, 60f, 10f, 22f);
+            UIFactory.Place(img.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(100f * k, 100f * k));
+            float left = 34f + 100f * k;
+            Text title = UIFactory.Label("Name", bg.transform, name, Mathf.RoundToInt(36 * Mathf.Max(0.8f, k)), Color.white, TextAnchor.UpperLeft, FontStyle.Bold);
+            UIFactory.Stretch(title.rectTransform, left, 22f * k, 10f, 50f * k);
+            Text sub = UIFactory.Label("Tag", bg.transform, tag, Mathf.RoundToInt(26 * Mathf.Max(0.85f, k)), Color.Lerp(accent, Color.white, 0.2f), TextAnchor.LowerLeft);
+            UIFactory.Stretch(sub.rectTransform, left, 60f * k, 10f, 22f * k);
             button.onClick.AddListener(() => codexInfo.text = info);
         }
     }

@@ -42,8 +42,16 @@ namespace ElementMage
         // 상태이상
         public float BurnTimer { get; private set; }
         public float WetTimer { get; private set; }
+        public float SeedTimer { get; private set; }
         public float NextReactionTime;
         float burnTickTimer;
+
+        // 속박(풀): 이 시간 동안 스스로 걷지 못한다. 외부 힘(파도·분출 등)으로는 밀린다. 보스는 감속만.
+        float rootTimer;
+        public bool IsRooted => rootTimer > 0f;
+        // 감속(가시밭 등): 남은 시간 동안 자체 이동 속도에 (1 - slowAmount)를 곱한다
+        float slowTimer, slowAmount;
+        SpriteRenderer rootSr;
 
         Rigidbody2D rb;
         CircleCollider2D col;
@@ -74,6 +82,8 @@ namespace ElementMage
             sr = Gfx.NewSprite("Visual", transform, null, Gfx.OrderEnemy, Color.white);
             visual = sr.transform;
             normalMaterial = sr.sharedMaterial;
+            rootSr = Gfx.NewSprite("Roots", transform, null, Gfx.OrderEnemy + 2, Color.white);
+            rootSr.gameObject.SetActive(false);
             byCollider[col] = this;
         }
 
@@ -97,8 +107,13 @@ namespace ElementMage
             ContactDamageMultiplier = 1f;
             BurnTimer = 0f;
             WetTimer = 0f;
+            SeedTimer = 0f;
             NextReactionTime = 0f;
             burnTickTimer = 0f;
+            rootTimer = 0f;
+            slowTimer = 0f;
+            slowAmount = 0f;
+            rootSr.gameObject.SetActive(false);
             continuousForce = Vector2.zero;
             impulse = Vector2.zero;
             impulseTimer = 0f;
@@ -149,6 +164,31 @@ namespace ElementMage
             sweptTimer = Mathf.Max(sweptTimer, duration);
         }
 
+        /// <summary>
+        /// 속박: duration 동안 스스로 걷지 못한다 (보스는 cfg.bossRootSlow만큼 감속).
+        /// 외부 힘은 그대로 받으므로 묶인 적도 파도·분출에는 밀린다 (2-3 규칙 유지).
+        /// </summary>
+        public void SetRooted(float duration)
+        {
+            if (duration <= 0f) return;
+            if (rootTimer <= 0f && !IsBoss && GameManager.Db.rootBind != null)
+            {
+                rootSr.sprite = GameManager.Db.rootBind;
+                rootSr.transform.localScale = Vector3.one * Gfx.ScaleForWidth(rootSr.sprite, Data.visualWidth * 1.25f);
+                rootSr.transform.localPosition = new Vector3(0f, -Data.visualWidth * 0.22f, 0f);
+                rootSr.gameObject.SetActive(true);
+            }
+            rootTimer = Mathf.Max(rootTimer, duration);
+        }
+
+        /// <summary>감속: duration 동안 자체 이동 속도를 amount 비율만큼 줄인다 (더 강한 쪽을 유지)</summary>
+        public void SetSlow(float amount, float duration)
+        {
+            if (amount <= 0f || duration <= 0f) return;
+            if (slowTimer <= 0f || amount >= slowAmount) slowAmount = Mathf.Clamp01(amount);
+            slowTimer = Mathf.Max(slowTimer, duration);
+        }
+
         // ---------- 갱신 ----------
 
         public void FixedTick(float dt, PlayerController player, GameConfig cfg)
@@ -173,9 +213,17 @@ namespace ElementMage
             {
                 float speed = Data.moveSpeed;
                 if (WetTimer > 0f) speed *= 1f - cfg.wetSlow * (IsBoss ? cfg.bossWetSlowFactor : 1f);
+                if (slowTimer > 0f) speed *= 1f - slowAmount * (IsBoss ? 0.5f : 1f);
+                if (rootTimer > 0f) speed = IsBoss ? speed * (1f - cfg.bossRootSlow) : 0f;
                 float dist = toPlayer.magnitude;
                 self = dist > 0.05f ? toPlayer / dist * speed : Vector2.zero;
             }
+            if (rootTimer > 0f)
+            {
+                rootTimer -= dt;
+                if (rootTimer <= 0f) rootSr.gameObject.SetActive(false);
+            }
+            if (slowTimer > 0f) slowTimer -= dt;
 
             // 2) 외부 힘: 순간형이 걸려 있으면 그 힘만, 아니면 지속형 합계(상한 적용)
             Vector2 ext;
@@ -215,6 +263,7 @@ namespace ElementMage
             GameConfig cfg = db.config;
 
             if (WetTimer > 0f) WetTimer -= dt;
+            if (SeedTimer > 0f) SeedTimer -= dt;
             if (BurnTimer > 0f)
             {
                 BurnTimer -= dt;
@@ -233,6 +282,7 @@ namespace ElementMage
             if (BurnTimer > 0f && WetTimer > 0f) c *= Color.Lerp(db.burnTint, db.wetTint, 0.5f);
             else if (BurnTimer > 0f) c *= db.burnTint;
             else if (WetTimer > 0f) c *= db.wetTint;
+            if (SeedTimer > 0f) c *= db.seedTint;
             sr.color = c;
 
             sr.flipX = player.Position.x < rb.position.x;
@@ -278,10 +328,14 @@ namespace ElementMage
 
         internal void SetWet(float duration) => WetTimer = duration;
 
-        internal void ClearStatuses()
+        internal void SetSeed(float duration) => SeedTimer = duration;
+
+        /// <summary>원소 반응이 일어날 때 재료가 된 상태이상만 지운다</summary>
+        internal void ConsumeStatuses(bool burn, bool wet, bool seed)
         {
-            BurnTimer = 0f;
-            WetTimer = 0f;
+            if (burn) BurnTimer = 0f;
+            if (wet) WetTimer = 0f;
+            if (seed) SeedTimer = 0f;
         }
 
         public void Teleport(Vector2 pos)
@@ -297,6 +351,7 @@ namespace ElementMage
             IsDead = true;
             Active.Remove(this);
             MoveOverride = null;
+            rootSr.gameObject.SetActive(false);
             if (dropXp)
             {
                 // 처치 즉시 경험치(아주 적은 기본 수입) + 확률로 등급 오브
@@ -307,6 +362,8 @@ namespace ElementMage
                     GameManager.I.Player.Experience.AddXp(killXp);
                 }
                 XpOrb.DropFromKill(Position, Data);
+                // 씨앗이 심어진 채 죽으면 잠시 뒤 새싹이 터진다
+                if (SeedTimer > 0f) Sprout.Spawn(Position);
                 Fx.Puff(Position, Data.visualWidth * 1.3f, Gfx.WithAlpha(Color.white, 0.7f));
                 Vfx.Death(Position, Data.visualWidth);
                 Juice.Shake(IsBoss ? 0.9f : 0.035f);

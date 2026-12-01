@@ -10,39 +10,42 @@ namespace ElementMage
     /// Lv.5 파도 2개 / Lv.6 많이 휩쓸수록 크게 부서짐 / Lv.7 해일.
     /// 수치: damage(부서짐 피해), cooldown, count(파도 수), area(파도 길이), speed(파도 속도, 지속형 힘 상한 이하),
     ///       range(밀려가는 거리), special(휩쓴 적 1마리당 부서짐 피해 증가율), special2(닿는 순간 피해)
-    /// extras: searchRange, captureThickness, crashThickness, crashBonusCap
+    /// 파도가 여러 개면 첫 파도와 같은 방향으로 waveDelay초 간격을 두고 연달아 나간다 (스프라이트가 겹치지 않게).
+    /// extras: searchRange, captureThickness, crashThickness, crashBonusCap, waveDelay(기본 0.5)
     /// </summary>
     public class TorrentSkill : SkillBase
     {
-        readonly List<Vector2> targets = new List<Vector2>(2);
+        // 뒤따라 나갈 파도 (같은 방향, waveDelay 간격)
+        int pendingWaves;
+        float pendingTimer;
+        Vector2 pendingDir;
 
         protected override bool TryActivate()
         {
-            SkillLevelStats s = Stats;
             float search = Data.Extra("searchRange", 8f);
             if (!Targeting.AnyInRange(player.Position, search)) return false;
 
-            int n = Mathf.Max(1, s.count);
-            targets.Clear();
-            Vector2 firstDir = player.Facing;
-            for (int i = 0; i < n; i++)
-            {
-                Vector2 dir;
-                if (Targeting.DensePoint(player.Position, search, 2f, out Vector2 point, targets, 4f) &&
-                    (point - player.Position).sqrMagnitude > 0.25f)
-                {
-                    targets.Add(point);
-                    dir = (point - player.Position).normalized;
-                }
-                else
-                {
-                    // 다른 밀집 지역이 없으면 첫 파도와 벌어진 방향으로
-                    dir = i == 0 ? firstDir : Gfx.Rotate(firstDir, 180f);
-                }
-                if (i == 0) firstDir = dir;
-                Pool<WaveFront>.Get().Launch(this, player.Position, dir);
-            }
+            Vector2 dir = player.Facing;
+            if (Targeting.DensePoint(player.Position, search, 2f, out Vector2 point) &&
+                (point - player.Position).sqrMagnitude > 0.25f)
+                dir = (point - player.Position).normalized;
+
+            Pool<WaveFront>.Get().Launch(this, player.Position, dir);
+            pendingWaves = Mathf.Max(1, Stats.count) - 1;
+            pendingTimer = Data.Extra("waveDelay", 0.5f);
+            pendingDir = dir;
             return true;
+        }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            if (pendingWaves <= 0) return;
+            pendingTimer -= dt;
+            if (pendingTimer > 0f) return;
+            pendingWaves--;
+            pendingTimer = Data.Extra("waveDelay", 0.5f);
+            Pool<WaveFront>.Get().Launch(this, player.Position, pendingDir);
         }
     }
 

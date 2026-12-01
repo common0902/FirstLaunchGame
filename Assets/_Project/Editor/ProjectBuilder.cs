@@ -23,12 +23,14 @@ namespace ElementMage.EditorTools
         internal const string IconDir = Root + "/Art/Icons";
         const string DataDir = Root + "/Data";
         /// <summary>데이터 구성이 바뀔 때마다 올린다. 에디터가 이 번호를 보고 빠진 데이터를 자동으로 채운다.</summary>
-        public const int DataVersion = 5;
+        public const int DataVersion = 7;
 
         /// <summary>
         /// 이미 있는 에셋에 새 버전의 기본값을 넣는다 (사용자가 바꾼 다른 수치는 건드리지 않는다).
         /// v3: 골렘 오브 드롭 확률 0.7
         /// v5: 격류 → 파도로 재기획 (격류 스킬 데이터를 파도 데이터로 덮어씀, 색은 유지)
+        /// v6: 파도 Lv.5를 같은 방향 연달아 2개로 (설명·waveDelay만)
+        /// v7: 풀 원소 추가 (새 스킬 에셋 5개는 Build(false)가 만든다. 기존 에셋은 손대지 않음)
         /// </summary>
         public static void Migrate(int fromVersion)
         {
@@ -42,6 +44,20 @@ namespace ElementMage.EditorTools
                 var wave = AssetDatabase.LoadAssetAtPath<SkillData>(DataDir + "/Skills/Skill_Torrent.asset");
                 if (wave != null) { FillWave(wave); EditorUtility.SetDirty(wave); }
             }
+            else if (fromVersion < 6)
+            {
+                // 파도 Lv.5: 다른 방향 → 같은 방향 연달아. 설명과 간격 값만 바꾸고 다른 수치는 그대로 둔다
+                var wave = AssetDatabase.LoadAssetAtPath<SkillData>(DataDir + "/Skills/Skill_Torrent.asset");
+                if (wave != null)
+                {
+                    if (wave.levels != null && wave.levels.Length >= 5) wave.levels[4].description = WaveLv5Text;
+                    var list = new System.Collections.Generic.List<ExtraParam>(wave.extras ?? new ExtraParam[0]);
+                    if (!list.Exists(x => x.key == "waveDelay")) list.Add(X("waveDelay", 0.5f));
+                    wave.extras = list.ToArray();
+                    wave.fieldGuide = WaveFieldGuide;
+                    EditorUtility.SetDirty(wave);
+                }
+            }
             AssetDatabase.SaveAssets();
         }
 
@@ -50,9 +66,7 @@ namespace ElementMage.EditorTools
         {
             s.id = SkillId.Torrent; s.displayName = "파도"; s.element = Element.Water; s.kind = SkillKind.Normal;
             s.summary = "적이 몰린 쪽으로 파도를 일으킨다. 닿은 적은 휩쓸려 함께 떠내려가고, 끝에서 부서지며 큰 피해를 준다.";
-            s.fieldGuide = "damage 부서짐 피해 / cooldown / count 파도 수 / area 파도 길이 / speed 파도 속도(지속형 힘 상한 6 이하)\n" +
-                           "range 밀려가는 거리 / special 휩쓴 적 1마리당 부서짐 피해 증가율 / special2 닿는 순간 피해\n" +
-                           "extras: searchRange 방향 탐색 반경, captureThickness 붙잡는 두께, crashThickness 부서짐 두께, crashBonusCap 피해 증가 최대 마리 수";
+            s.fieldGuide = WaveFieldGuide;
             s.icon = S("icon_torrent"); s.mainSprite = S("torrent"); s.effectSprite = S("wave_crest"); s.subSprite = null;
             s.levels = new[]
             {
@@ -60,12 +74,18 @@ namespace ElementMage.EditorTools
                 L("파도 길이 증가", 14f, 8f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
                 L("부서질 때 피해 증가", 22f, 8f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
                 L("쿨타임 감소", 22f, 6.5f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
-                L("서로 다른 방향으로 파도 2개", 22f, 6.5f, 2, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L(WaveLv5Text,22f, 6.5f, 2, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
                 L("많이 휩쓸수록 크게 부서진다 (휩쓴 적 1마리당 +6%, 최대 15마리)", 22f, 6.5f, 2, 5.5f, 5.5f, 0f, 7f, 0f, 0.06f, 2f),
                 L("해일: 더 길고 멀리 밀려가 크게 부서진다", 34f, 6.5f, 2, 7.5f, 6f, 0f, 9f, 0f, 0.06f, 3f),
             };
-            s.extras = new[] { X("searchRange", 8f), X("captureThickness", 0.9f), X("crashThickness", 2f), X("crashBonusCap", 15f) };
+            s.extras = new[] { X("searchRange", 8f), X("captureThickness", 0.9f), X("crashThickness", 2f), X("crashBonusCap", 15f), X("waveDelay", 0.5f) };
         }
+
+        const string WaveLv5Text = "같은 방향으로 파도 2개가 연달아";
+        const string WaveFieldGuide =
+            "damage 부서짐 피해 / cooldown / count 파도 수(같은 방향 연달아) / area 파도 길이 / speed 파도 속도(지속형 힘 상한 6 이하)\n" +
+            "range 밀려가는 거리 / special 휩쓴 적 1마리당 부서짐 피해 증가율 / special2 닿는 순간 피해\n" +
+            "extras: searchRange 방향 탐색 반경, captureThickness 붙잡는 두께, crashThickness 부서짐 두께, crashBonusCap 피해 증가 최대 마리 수, waveDelay 연달아 나가는 파도 간격(초)";
 
         [MenuItem("ElementMage/프로젝트 구성 다시 만들기 (수정한 수치 유지)")]
         static void BuildKeep()
@@ -209,6 +229,8 @@ namespace ElementMage.EditorTools
             Color blue = new Color(0.35f, 0.7f, 1f);
             Color water = new Color(0.3f, 0.85f, 1f);
             Color deepWater = new Color(0.25f, 0.55f, 1f);
+            Color grass = new Color(0.45f, 0.9f, 0.3f);
+            Color grassFinal = new Color(0.8f, 1f, 0.35f);
 
             // ---- 패시브
             PassiveData pArea = Passive("Passive_Area", PassiveType.Area, "광역 강화", "icon_area", 0.08f, "모든 스킬 범위 +{0}%", overwrite);
@@ -357,7 +379,100 @@ namespace ElementMage.EditorTools
                 };
             }));
 
+            // ---- 풀 일반기 (수치는 전부 테스트 값)
+            skills.Add(Skill("Skill_VineChain", overwrite, s =>
+            {
+                s.id = SkillId.VineChain; s.displayName = "덩굴 사슬"; s.element = Element.Grass; s.kind = SkillKind.Normal;
+                s.summary = "가장 가까운 적을 덩굴로 붙잡고 옆의 적으로 차례로 이어 간다. 맞은 적은 잠깐 묶인다.";
+                s.fieldGuide = "damage 마디당 피해 / cooldown / count 사슬 수 / area 다음 적으로 건너뛰는 거리 / range 첫 적 탐색 반경\nduration 속박 시간 / special 사슬 하나가 잇는 적 수 / special2 가시 폭발 반지름(0=없음)\nextras: hopDelay 마디 사이 간격, thornDamageRatio 가시 폭발 피해 비율";
+                s.icon = S("icon_vine_chain"); s.mainSprite = S("vine"); s.color = grass; s.finalColor = grassFinal;
+                s.levels = new[]
+                {
+                    L("덩굴 사슬 1줄 (적 3마리)", 8f, 2.2f, 1, 3.0f, 0, 0.6f, 7f, 0, 3, 0),
+                    L("피해량 증가", 11f, 2.2f, 1, 3.0f, 0, 0.6f, 7f, 0, 3, 0),
+                    L("사슬이 잇는 적 5마리", 11f, 2.2f, 1, 3.0f, 0, 0.6f, 7f, 0, 5, 0),
+                    L("속박 시간 증가", 11f, 2.2f, 1, 3.0f, 0, 1.0f, 7f, 0, 5, 0),
+                    L("다른 적에서 시작하는 사슬 2줄", 11f, 2.2f, 2, 3.0f, 0, 1.0f, 7f, 0, 5, 0),
+                    L("피해량 추가 증가", 15f, 2.2f, 2, 3.0f, 0, 1.0f, 7f, 0, 5, 0),
+                    L("가시 덩굴: 더 길게 잇고, 마디마다 가시가 터진다", 18f, 1.8f, 2, 3.4f, 0, 1.0f, 7f, 0, 6, 1.0f),
+                };
+                s.extras = new[] { X("hopDelay", 0.07f), X("thornDamageRatio", 0.6f) };
+            }));
+
+            skills.Add(Skill("Skill_Bramble", overwrite, s =>
+            {
+                s.id = SkillId.Bramble; s.displayName = "가시밭"; s.element = Element.Grass; s.kind = SkillKind.Normal;
+                s.summary = "지나간 자리에 가시덤불이 돋는다. 덤불을 밟은 적은 피해를 받고 느려진다.";
+                s.fieldGuide = "damage 틱당 피해 / cooldown 가만히 있을 때 덤불이 돋는 간격 / count 동시에 남는 덤불 수 / area 덤불 반지름\nduration 덤불 지속 / tickInterval / range 덤불 사이 이동 거리 / special 감속 비율 / special2 사라질 때 가시 폭발 피해(0=없음)";
+                s.icon = S("icon_bramble"); s.mainSprite = S("thorn_patch"); s.color = grass; s.finalColor = grassFinal;
+                s.levels = new[]
+                {
+                    L("지나간 자리에 가시덤불", 3f, 1.0f, 6, 0.7f, 0, 3f, 1.1f, 0.5f, 0.25f, 0),
+                    L("피해량 증가", 4.5f, 1.0f, 6, 0.7f, 0, 3f, 1.1f, 0.5f, 0.25f, 0),
+                    L("덤불 크기 증가", 4.5f, 1.0f, 6, 0.95f, 0, 3f, 1.1f, 0.5f, 0.25f, 0),
+                    L("덤불이 더 오래, 더 많이 남는다", 4.5f, 1.0f, 9, 0.95f, 0, 4.5f, 1.1f, 0.5f, 0.25f, 0),
+                    L("감속 강화", 4.5f, 1.0f, 9, 0.95f, 0, 4.5f, 1.1f, 0.5f, 0.4f, 0),
+                    L("피해량 추가 증가", 6.5f, 1.0f, 9, 0.95f, 0, 4.5f, 1.1f, 0.5f, 0.4f, 0),
+                    L("가시 덩굴숲: 덤불이 사라질 때 가시가 솟구친다", 7.5f, 1.0f, 10, 1.05f, 0, 4.5f, 1.1f, 0.5f, 0.4f, 14f),
+                };
+            }));
+
+            skills.Add(Skill("Skill_Flytrap", overwrite, s =>
+            {
+                s.id = SkillId.Flytrap; s.displayName = "식인꽃"; s.element = Element.Grass; s.kind = SkillKind.Normal;
+                s.summary = "발밑에 식인꽃을 심는다. 꽃은 그 자리를 지키며 가까운 적에게 씨앗을 쏜다.";
+                s.fieldGuide = "damage 씨앗 피해 / cooldown / count 심는 꽃 수 / area 꽃 크기 / speed 씨앗 속도 / duration 꽃 수명\nrange 사거리 / tickInterval 발사 간격 / special 한 번에 쏘는 씨앗 수\nextras: spreadAngle 여러 발 각도 간격, plantOffset 꽃 사이 거리, searchRange 심기 전 적 확인 반경";
+                s.icon = S("icon_flytrap"); s.mainSprite = S("flytrap"); s.subSprite = S("seed_shot"); s.color = grass; s.finalColor = grassFinal;
+                s.levels = new[]
+                {
+                    L("식인꽃 1송이", 7f, 6f, 1, 1.1f, 9f, 5f, 6f, 0.8f, 1, 0),
+                    L("피해량 증가", 10f, 6f, 1, 1.1f, 9f, 5f, 6f, 0.8f, 1, 0),
+                    L("꽃이 더 오래 버틴다", 10f, 6f, 1, 1.1f, 9f, 7f, 6f, 0.8f, 1, 0),
+                    L("발사 간격 감소", 10f, 6f, 1, 1.1f, 9f, 7f, 6f, 0.6f, 1, 0),
+                    L("식인꽃 2송이", 10f, 6f, 2, 1.1f, 9f, 7f, 6f, 0.6f, 1, 0),
+                    L("피해량 추가 증가", 13f, 6f, 2, 1.1f, 9f, 7f, 6f, 0.6f, 1, 0),
+                    L("거대 식인꽃: 씨앗 3갈래, 사거리 증가", 15f, 6f, 2, 1.5f, 10f, 7f, 7f, 0.6f, 3, 0),
+                };
+                s.extras = new[] { X("spreadAngle", 16f), X("plantOffset", 1.4f), X("searchRange", 9f) };
+            }));
+
+            skills.Add(Skill("Skill_LeafBlade", overwrite, s =>
+            {
+                s.id = SkillId.LeafBlade; s.displayName = "잎날 회오리"; s.element = Element.Grass; s.kind = SkillKind.Normal;
+                s.summary = "잎날이 플레이어 주위를 돌며 가까이 온 적을 벤다.";
+                s.fieldGuide = "damage 1회 피해 / count 잎날 수 / area 회전 반경 / speed 회전 속도(도/초) / tickInterval 적별 재피격 간격\nspecial 잎날 판정 반지름 / special2 폭풍 확장 배율(0=없음)\nextras: stormPeriod 폭풍 한 주기(초), leafSize 잎날 표시 길이";
+                s.icon = S("icon_leaf_blade"); s.mainSprite = S("leaf_blade"); s.color = grass; s.finalColor = grassFinal;
+                s.levels = new[]
+                {
+                    L("잎날 2장", 5f, 0, 2, 1.6f, 200f, 0, 0, 0.5f, 0.45f, 0),
+                    L("피해량 증가", 7f, 0, 2, 1.6f, 200f, 0, 0, 0.5f, 0.45f, 0),
+                    L("잎날 3장", 7f, 0, 3, 1.6f, 200f, 0, 0, 0.5f, 0.45f, 0),
+                    L("회전 반경·속도 증가", 7f, 0, 3, 2.0f, 240f, 0, 0, 0.5f, 0.45f, 0),
+                    L("잎날 4장", 7f, 0, 4, 2.0f, 240f, 0, 0, 0.5f, 0.45f, 0),
+                    L("피해량 추가 증가", 9.5f, 0, 4, 2.0f, 240f, 0, 0, 0.5f, 0.45f, 0),
+                    L("잎날 폭풍: 잎날 5장, 회전 반경이 주기적으로 크게 넓어진다", 11f, 0, 5, 2.0f, 260f, 0, 0, 0.5f, 0.55f, 2.2f),
+                };
+                s.extras = new[] { X("stormPeriod", 3f), X("leafSize", 0.75f) };
+            }));
+
             // ---- 전용 궁극기 (최대 Lv.5)
+            skills.Add(Skill("Skill_WorldTree", overwrite, s =>
+            {
+                s.id = SkillId.WorldTree; s.displayName = "세계수"; s.element = Element.Grass; s.kind = SkillKind.Ultimate;
+                s.summary = "적이 몰린 곳에 거대한 나무가 솟는다. 범위 안의 적을 뿌리로 묶고 체력을 빨아들여 플레이어를 회복시킨다.";
+                s.fieldGuide = "damage 틱당 피해 / cooldown / area 반지름 / duration / tickInterval / range 탐색 반경\nspecial 붙잡은 적 1마리당 틱 회복량 / special2 틱당 회복 상한\nextras: finalBurstMul Lv.5 씨앗 폭풍 피해 배율(틱 피해 × 이 값)";
+                s.icon = S("icon_world_tree"); s.mainSprite = S("world_tree"); s.subSprite = S("root"); s.color = grass; s.finalColor = grassFinal;
+                s.levels = new[]
+                {
+                    L("세계수: 범위 안의 적을 묶고 체력을 빨아들인다", 4f, 15f, 1, 2.8f, 0, 6f, 8f, 0.6f, 0.15f, 2f),
+                    L("범위 증가", 4f, 15f, 1, 3.6f, 0, 6f, 8f, 0.6f, 0.15f, 2f),
+                    L("흡수 피해 증가", 6f, 15f, 1, 3.6f, 0, 6f, 8f, 0.6f, 0.15f, 2f),
+                    L("회복량 증가", 6f, 15f, 1, 3.6f, 0, 6f, 8f, 0.6f, 0.25f, 3f),
+                    L("생명의 나무: 사라질 때 씨앗 폭풍 (범위 안 모든 적에게 큰 피해)", 7.5f, 15f, 1, 3.6f, 0, 6f, 8f, 0.6f, 0.25f, 3f),
+                };
+                s.extras = new[] { X("finalBurstMul", 4f) };
+            }));
+
             skills.Add(Skill("Skill_FirePillar", overwrite, s =>
             {
                 s.id = SkillId.FirePillar; s.displayName = "화염 기둥"; s.element = Element.Fire; s.kind = SkillKind.Ultimate;
@@ -447,6 +562,7 @@ namespace ElementMage.EditorTools
                 db.fireColor = fire;
                 db.blueFlameColor = blue;
                 db.waterColor = water;
+                db.grassColor = grass;
             }
             db.spriteMaterial = material;
             db.player = S("player");
@@ -465,6 +581,10 @@ namespace ElementMage.EditorTools
             db.roundedOutline = S("ui_outline");
             db.fireEmblem = S("emblem_fire");
             db.waterEmblem = S("emblem_water");
+            db.grassEmblem = S("emblem_grass");
+            db.rootBind = S("root_bind");
+            db.sprout = S("sprout");
+            db.bloom = S("bloom");
             EditorUtility.SetDirty(db);
             return db;
         }
@@ -606,12 +726,13 @@ namespace ElementMage.EditorTools
             if (hasData)
             {
                 var db = AssetDatabase.LoadAssetAtPath<GameDatabase>(ProjectBuilder.DatabasePath);
-                if (db != null && db.dataVersion < ProjectBuilder.DataVersion && File.Exists(ProjectBuilder.SpriteDir + "/wave_crest.png"))
+                // 새 아트가 생성된 뒤에만 갱신한다 (가장 마지막에 추가된 그림으로 확인)
+                if (db != null && db.dataVersion < ProjectBuilder.DataVersion && File.Exists(ProjectBuilder.SpriteDir + "/world_tree.png"))
                 {
                     int before = db.dataVersion;
                     ProjectBuilder.Build(false);
                     ProjectBuilder.Migrate(before);
-                    Debug.Log("[ElementMage] 데이터 구성을 갱신했습니다 (경험치 오브·회복 카드·격류를 파도로 재기획).");
+                    Debug.Log("[ElementMage] 데이터 구성을 갱신했습니다 (풀 원소 추가).");
                 }
             }
             if (hasData && inBuildList) return;

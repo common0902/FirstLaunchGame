@@ -726,3 +726,183 @@ for ($y = 40; $y -lt 480; $y += 46) {
 Draw-OpenCurve $g (Col 170 255 255 255) 4 @(70, 30, 86, 120, 74, 220, 88, 320, 72, 420, 84, 490) 0.5
 Save-Canvas $c $spr 'wave_crest'
 Write-Output 'wave crest done'
+
+# ---------------------------------------------------------------- 풀 원소
+$gDark = Col 255 30 92 38; $gMid = Col 255 84 178 60; $gLight = Col 255 172 232 108; $gPale = Col 255 222 250 170
+$bark = Col 255 104 70 42; $barkLight = Col 255 150 104 62
+$petal = Col 255 246 132 190; $petalLight = Col 255 255 200 228; $pollen = Col 255 255 220 90
+
+# 잎 하나 (원점에서 +X로 뻗음, 잎맥 포함)
+function Draw-Leaf($g, [double]$len, [double]$wid, $dark, $mid, $vein) {
+    Fill-Teardrop $g $dark $len $wid
+    Push $g ($len * 0.06) 0; Fill-Teardrop $g $mid ($len * 0.88) ($wid * 0.78); Pop $g
+    Draw-Line $g $vein ([Math]::Max(1.5, $wid * 0.07)) ($len * 0.1) 0 ($len * 0.86) 0
+}
+
+# 원소 문장: 위로 솟은 큰 잎 + 작은 새잎
+$c = New-Canvas 128 128; $g = $c.G
+Fill-Glow $g 64 70 62 (Col 150 150 240 110) (Col 0 60 160 40)
+Push $g 64 118 -90; Draw-Leaf $g 104 66 $gDark $gMid $gPale; Pop $g
+Push $g 62 104 -140; Draw-Leaf $g 40 24 $gDark $gLight $gPale; Pop $g
+Fill-Ellipse $g (Col 200 240 255 220) 52 50 6 11
+Save-Canvas $c $ico 'emblem_grass'
+
+# 속박: 발밑을 감는 덩굴 고리 (위에서 비스듬히 본 타원)
+$c = New-Canvas 128 64; $g = $c.G
+$p = New-Pen $gDark 11; $g.DrawEllipse($p, [single]10, [single]12, [single]108, [single]40); $p.Dispose()
+$p = New-Pen $gMid 6; $g.DrawEllipse($p, [single]10, [single]12, [single]108, [single]40); $p.Dispose()
+foreach ($a in @(20, 95, 160, 230, 300)) {
+    $r = [Math]::PI * $a / 180; $x = 64 + [Math]::Cos($r) * 54; $y = 32 + [Math]::Sin($r) * 20
+    Push $g $x $y ($a - 60); Draw-Leaf $g 22 12 $gDark $gLight $gPale; Pop $g
+}
+Save-Canvas $c $spr 'root_bind'
+
+# 새싹 (씨앗이 터질 때)
+$c = New-Canvas 64 64; $g = $c.G
+Draw-Line $g $gDark 6 32 60 32 30
+Push $g 32 32 -150; Draw-Leaf $g 26 16 $gDark $gLight $gPale; Pop $g
+Push $g 32 30 -30; Draw-Leaf $g 28 17 $gDark $gMid $gPale; Pop $g
+Save-Canvas $c $spr 'sprout'
+
+# 개화 꽃 (위에서 본 꽃)
+function Draw-Bloom($g, [double]$cx, [double]$cy, [double]$s) {
+    for ($i = 0; $i -lt 6; $i++) { Push $g $cx $cy ($i * 60 + 30) $s; Draw-Leaf $g 70 44 $gDark $gMid $gLight; Pop $g }
+    for ($i = 0; $i -lt 6; $i++) { Push $g $cx $cy ($i * 60) $s; Fill-Teardrop $g $petal 100 70; Push $g 8 0; Fill-Teardrop $g $petalLight 66 40; Pop $g; Pop $g }
+    Fill-Circle $g (Col 255 230 150 40) $cx $cy (24 * $s)
+    Fill-Circle $g $pollen $cx $cy (17 * $s)
+    for ($i = 0; $i -lt 8; $i++) { $r = [Math]::PI * $i / 4; Fill-Circle $g (Col 255 255 245 190) ($cx + [Math]::Cos($r) * 10 * $s) ($cy + [Math]::Sin($r) * 10 * $s) (3 * $s) }
+}
+$c = New-Canvas 256 256; Draw-Bloom $c.G 128 128 1.15; Save-Canvas $c $spr 'bloom'
+
+# 덩굴 마디 (가로로 늘려 쓰는 띠. 왼쪽이 시작점)
+$c = New-Canvas 256 48; $g = $c.G
+$vineCurve = @(0, 24, 40, 14, 86, 32, 128, 16, 172, 32, 214, 15, 256, 24)
+Draw-OpenCurve $g $gDark 16 $vineCurve
+Draw-OpenCurve $g $gMid 9 $vineCurve
+Draw-OpenCurve $g (Col 200 200 245 150) 3 @(0, 21, 40, 11, 86, 29, 128, 13, 172, 29, 214, 12, 256, 21)
+foreach ($x in @(44, 130, 214)) { Push $g $x 14 -35; Draw-Leaf $g 22 13 $gDark $gLight $gPale; Pop $g }
+foreach ($x in @(88, 172)) { Push $g $x 32 40; Draw-Leaf $g 20 12 $gDark $gLight $gPale; Pop $g }
+Save-Canvas $c $spr 'vine'
+
+# 가시밭 (위에서 본 가시덤불)
+function Draw-Bramble($g, [double]$cx, [double]$cy, [double]$s) {
+    Fill-Glow $g $cx $cy (120 * $s) (Col 120 40 80 20) (Col 0 40 80 20)
+    for ($k = 0; $k -lt 5; $k++) {
+        $v = New-Object 'System.Collections.Generic.List[double]'
+        $a0 = $k * 72
+        for ($t = 0; $t -le 1.0001; $t += 0.125) {
+            $r = (18 + 92 * $t) * $s; $a = ($a0 + $t * 140) * [Math]::PI / 180
+            $v.Add($cx + [Math]::Cos($a) * $r); $v.Add($cy + [Math]::Sin($a) * $r)
+        }
+        Draw-OpenCurve $g $gDark (16 * $s) $v.ToArray()
+        Draw-OpenCurve $g (Col 255 70 130 46) (8 * $s) $v.ToArray()
+        # 가시
+        for ($t = 0.2; $t -le 0.95; $t += 0.18) {
+            $r = (18 + 92 * $t) * $s; $a = ($a0 + $t * 140) * [Math]::PI / 180
+            $x = $cx + [Math]::Cos($a) * $r; $y = $cy + [Math]::Sin($a) * $r
+            $deg = $a0 + $t * 140 + 90
+            Push $g $x $y $deg $s; Fill-Poly $g (Col 255 236 226 180) @(-5, 0, 0, -18, 5, 0); Pop $g
+            Push $g $x $y ($deg + 180) $s; Fill-Poly $g (Col 255 236 226 180) @(-4, 0, 0, -13, 4, 0); Pop $g
+        }
+    }
+    Fill-Circle $g $bark $cx $cy (16 * $s)
+    for ($k = 0; $k -lt 4; $k++) { Push $g $cx $cy ($k * 90 + 45) $s; Push $g 20 0; Draw-Leaf $g 30 18 $gDark $gMid $gLight; Pop $g; Pop $g }
+}
+$c = New-Canvas 256 256; Draw-Bramble $c.G 128 128 1; Save-Canvas $c $spr 'thorn_patch'
+
+# 식인꽃 (옆에서 본 모습, 입이 오른쪽)
+function Draw-Flytrap($g, [double]$s) {
+    # 줄기와 잎
+    Draw-OpenCurve $g $gDark (14 * $s) @((80 * $s), (150 * $s), (72 * $s), (112 * $s), (82 * $s), (78 * $s))
+    Draw-OpenCurve $g $gMid (7 * $s) @((80 * $s), (150 * $s), (72 * $s), (112 * $s), (82 * $s), (78 * $s))
+    Push $g (76 * $s) (132 * $s) 200 $s; Draw-Leaf $g 46 26 $gDark $gMid $gLight; Pop $g
+    Push $g (78 * $s) (126 * $s) -20 $s; Draw-Leaf $g 50 28 $gDark $gMid $gLight; Pop $g
+    # 머리: 위턱과 아래턱
+    $upper = @(40, 70, 70, 28, 118, 30, 146, 56, 120, 60, 84, 62)
+    $lower = @(40, 74, 84, 70, 120, 74, 140, 92, 108, 104, 64, 100)
+    for ($i = 0; $i -lt $upper.Length; $i++) { $upper[$i] *= $s; $lower[$i] *= $s }
+    Fill-Curve $g (Col 255 150 30 60) $lower 0.4
+    Fill-Curve $g $gDark $upper 0.4
+    Fill-Curve $g $gDark $lower 0.4
+    Push $g (2 * $s) (-2 * $s); Fill-Curve $g $gMid $upper 0.4; Pop $g
+    # 입 안 (붉은색)과 이빨
+    Fill-Curve $g (Col 255 220 60 90) @((60 * $s), (68 * $s), (110 * $s), (60 * $s), (136 * $s), (68 * $s), (110 * $s), (80 * $s), (64 * $s), (78 * $s)) 0.4
+    foreach ($x in @(72, 88, 104, 120)) {
+        Fill-Poly $g (Col 255 250 248 230) @(($x * $s), (62 * $s), (($x + 5) * $s), (74 * $s), (($x + 10) * $s), (61 * $s))
+        Fill-Poly $g (Col 255 250 248 230) @((($x - 2) * $s), (80 * $s), (($x + 4) * $s), (70 * $s), (($x + 9) * $s), (80 * $s))
+    }
+    # 머리 무늬와 눈
+    Fill-Circle $g $gLight (84 * $s) (42 * $s) (6 * $s); Fill-Circle $g $gLight (104 * $s) (36 * $s) (5 * $s)
+    Fill-Circle $g $white (118 * $s) (44 * $s) (7 * $s); Fill-Circle $g $outline (120 * $s) (44 * $s) (3.5 * $s)
+}
+$c = New-Canvas 160 160; Draw-Flytrap $c.G 1; Save-Canvas $c $spr 'flytrap'
+
+# 씨앗 탄 (+X 방향)
+$c = New-Canvas 48 32; $g = $c.G
+Push $g 4 16; Fill-Teardrop $g (Col 255 70 50 30) 42 26; Pop $g
+Push $g 8 16; Fill-Teardrop $g (Col 255 150 120 60) 34 18; Pop $g
+Fill-Ellipse $g (Col 220 240 220 160) 30 12 5 3
+Save-Canvas $c $spr 'seed_shot'
+
+# 잎날 (+X 방향, 끝이 날카롭다)
+$c = New-Canvas 96 48; $g = $c.G
+Push $g 2 24; Draw-Leaf $g 92 40 $gDark $gMid $gPale; Pop $g
+Fill-Curve $g (Col 170 240 255 200) @(30, 18, 60, 14, 86, 22, 60, 19) 0.4
+Save-Canvas $c $spr 'leaf_blade'
+
+# 뿌리 마디 (가로로 늘려 씀, 왼쪽이 굵다)
+$c = New-Canvas 256 32; $g = $c.G
+Fill-Poly $g $bark @(0, 4, 120, 9, 256, 15, 256, 17, 120, 23, 0, 28)
+Fill-Poly $g $barkLight @(0, 10, 120, 13, 250, 16, 120, 18, 0, 20)
+foreach ($x in @(60, 150, 210)) { Draw-Line $g $bark 3 $x 14 ($x + 16) 4; Draw-Line $g $bark 3 ($x + 20) 18 ($x + 34) 28 }
+Save-Canvas $c $spr 'root'
+
+# 세계수 (정면에서 본 큰 나무, 캔버스 아래쪽이 밑동)
+function Draw-WorldTree($g, [double]$s) {
+    # 줄기와 뿌리
+    Fill-Poly $g $bark @((206 * $s), (500 * $s), (226 * $s), (330 * $s), (230 * $s), (250 * $s), (282 * $s), (250 * $s), (286 * $s), (330 * $s), (306 * $s), (500 * $s), (360 * $s), (508 * $s), (152 * $s), (508 * $s))
+    Fill-Poly $g $barkLight @((238 * $s), (490 * $s), (246 * $s), (340 * $s), (250 * $s), (262 * $s), (262 * $s), (262 * $s), (264 * $s), (340 * $s), (272 * $s), (490 * $s))
+    Draw-OpenCurve $g $bark (14 * $s) @((240 * $s), (300 * $s), (190 * $s), (250 * $s), (150 * $s), (232 * $s))
+    Draw-OpenCurve $g $bark (14 * $s) @((270 * $s), (290 * $s), (330 * $s), (240 * $s), (370 * $s), (226 * $s))
+    # 수관: 층층이 겹친 잎 덩어리
+    $blobs = @(
+        @(256, 150, 120), @(150, 190, 92), @(362, 190, 92), @(196, 96, 84), @(316, 96, 84), @(256, 60, 70),
+        @(110, 250, 66), @(402, 250, 66), @(256, 220, 96)
+    )
+    foreach ($b in $blobs) { Fill-Circle $g $gDark ($b[0] * $s) ($b[1] * $s) (($b[2] + 8) * $s) }
+    foreach ($b in $blobs) { Fill-Circle $g $gMid ($b[0] * $s) ($b[1] * $s) ($b[2] * $s) }
+    foreach ($b in $blobs) { Fill-Circle $g $gLight (($b[0] - $b[2] * 0.3) * $s) (($b[1] - $b[2] * 0.35) * $s) (($b[2] * 0.45) * $s) }
+    # 빛나는 열매
+    foreach ($f in @(@(190, 170), @(300, 120), @(340, 230), @(150, 250), @(250, 90), @(230, 240))) {
+        Fill-Glow $g ($f[0] * $s) ($f[1] * $s) (20 * $s) (Col 230 255 240 160) (Col 0 255 220 90)
+        Fill-Circle $g $pollen ($f[0] * $s) ($f[1] * $s) (7 * $s)
+    }
+}
+$c = New-Canvas 512 512; Draw-WorldTree $c.G 1; Save-Canvas $c $spr 'world_tree'
+
+# 풀 아이콘
+$grassTop = Col 255 40 118 44; $grassBot = Col 255 16 54 24; $grassBorder = Col 255 170 240 110
+
+$c = New-Icon $grassTop $grassBot $grassBorder; $g = $c.G
+$chain = @(14, 100, 40, 70, 64, 84, 88, 50, 114, 30)
+Draw-OpenCurve $g $gDark 15 $chain; Draw-OpenCurve $g $gMid 8 $chain
+foreach ($pt in @(@(40, 70), @(88, 50))) { Push $g $pt[0] $pt[1] -60; Draw-Leaf $g 22 13 $gDark $gLight $gPale; Pop $g }
+foreach ($pt in @(@(64, 84), @(114, 30))) { Fill-Circle $g (Col 255 200 60 70) $pt[0] $pt[1] 9; Fill-Circle $g (Col 255 255 150 150) ($pt[0] - 2) ($pt[1] - 2) 4 }
+Save-Canvas $c $ico 'icon_vine_chain'
+
+$c = New-Icon $grassTop $grassBot $grassBorder; Draw-Bramble $c.G 64 64 0.5; Save-Canvas $c $ico 'icon_bramble'
+
+$c = New-Icon $grassTop $grassBot $grassBorder; Push $c.G -4 -8 0 0.82; Draw-Flytrap $c.G 1; Pop $c.G; Save-Canvas $c $ico 'icon_flytrap'
+
+$c = New-Icon $grassTop $grassBot $grassBorder; $g = $c.G
+Stroke-Circle $g (Col 120 200 255 150) 4 64 64 34
+foreach ($a in @(0, 120, 240)) {
+    $r = [Math]::PI * $a / 180
+    Push $g (64 + [Math]::Cos($r) * 34) (64 + [Math]::Sin($r) * 34) ($a + 90) 0.55; $g.TranslateTransform(-46, -24)
+    Push $g 2 24; Draw-Leaf $g 92 40 $gDark $gMid $gPale; Pop $g
+    Pop $g
+}
+Save-Canvas $c $ico 'icon_leaf_blade'
+
+$c = New-Icon $grassTop $grassBot (Col 255 255 230 120); Push $c.G 6 4 0 0.226; Draw-WorldTree $c.G 1; Pop $c.G; Save-Canvas $c $ico 'icon_world_tree'
+Write-Output 'grass art done'

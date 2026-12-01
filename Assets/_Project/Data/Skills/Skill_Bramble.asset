@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e65154a53a0b682408a0f5f904924243, type: 3}
+  m_Name: Skill_Bramble
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.SkillData
+  id: 11
+  displayName: "\uAC00\uC2DC\uBC2D"
+  element: 3
+  kind: 0
+  icon: {fileID: 21300000, guid: 6b5c13661dd595943808d5e0b2f48841, type: 3}
+  summary: "\uC9C0\uB098\uAC04 \uC790\uB9AC\uC5D0 \uAC00\uC2DC\uB364\uBD88\uC774 \uB3CB\uB294\uB2E4. \uB364\uBD88\uC744 \uBC1F\uC740 \uC801\uC740 \uD53C\uD574\uB97C \uBC1B\uACE0 \uB290\uB824\uC9C4\uB2E4."
+  fieldGuide: "damage \uD2F1\uB2F9 \uD53C\uD574 / cooldown \uAC00\uB9CC\uD788 \uC788\uC744 \uB54C \uB364\uBD88\uC774 \uB3CB\uB294 \uAC04\uACA9 / count \uB3D9\uC2DC\uC5D0 \uB0A8\uB294 \uB364\uBD88 \uC218 / area \uB364\uBD88 \uBC18\uC9C0\uB984\nduration \uB364\uBD88 \uC9C0\uC18D / tickInterval / range \uB364\uBD88 \uC0AC\uC774 \uC774\uB3D9 \uAC70\uB9AC / special \uAC10\uC18D \uBE44\uC728 / special2 \uC0AC\uB77C\uC9C8 \uB54C \uAC00\uC2DC \uD3ED\uBC1C \uD53C\uD574(0=\uC5C6\uC74C)"
+  mainSprite: {fileID: 21300000, guid: 4dc04805680b8a84fbc7497c626b7ebe, type: 3}
+  subSprite: {fileID: 0}
+  effectSprite: {fileID: 0}
+  color: {r: 0.45, g: 0.9, b: 0.3, a: 1}
+  finalColor: {r: 0.8, g: 1, b: 0.35, a: 1}
+  levels:
+  - description: "\uC9C0\uB098\uAC04 \uC790\uB9AC\uC5D0 \uAC00\uC2DC\uB364\uBD88"
+    damage: 3
+    cooldown: 1
+    count: 6
+    area: 0.7
+    speed: 0
+    duration: 3
+    range: 1.1
+    tickInterval: 0.5
+    special: 0.25
+    special2: 0
+  - description: "\uD53C\uD574\uB7C9 \uC99D\uAC00"
+    damage: 4.5
+    cooldown: 1
+    count: 6
+    area: 0.7
+    speed: 0
+    duration: 3
+    range: 1.1
+    tickInterval: 0.5
+    special: 0.25
+    special2: 0
+  - description: "\uB364\uBD88 \uD06C\uAE30 \uC99D\uAC00"
+    damage: 4.5
+    cooldown: 1
+    count: 6
+    area: 0.95
+    speed: 0
+    duration: 3
+    range: 1.1
+    tickInterval: 0.5
+    special: 0.25
+    special2: 0
+  - description: "\uB364\uBD88\uC774 \uB354 \uC624\uB798, \uB354 \uB9CE\uC774 \uB0A8\uB294\uB2E4"
+    damage: 4.5
+    cooldown: 1
+    count: 9
+    area: 0.95
+    speed: 0
+    duration: 4.5
+    range: 1.1
+    tickInterval: 0.5
+    special: 0.25
+    special2: 0
+  - description: "\uAC10\uC18D \uAC15\uD654"
+    damage: 4.5
+    cooldown: 1
+    count: 9
+    area: 0.95
+    speed: 0
+    duration: 4.5
+    range: 1.1
+    tickInterval: 0.5
+    special: 0.4
+    special2: 0
+  - description: "\uD53C\uD574\uB7C9 \uCD94\uAC00 \uC99D\uAC00"
+    damage: 6.5
+    cooldown: 1
+    count: 9
+    area: 0.95
+    speed: 0
+    duration: 4.5
+    range: 1.1
+    tickInterval: 0.5
+    special: 0.4
+    special2: 0
+  - description: "\uAC00\uC2DC \uB369\uAD74\uC232: \uB364\uBD88\uC774 \uC0AC\uB77C\uC9C8 \uB54C \uAC00\uC2DC\uAC00 \uC19F\uAD6C\uCE5C\uB2E4"
+    damage: 7.5
+    cooldown: 1
+    count: 10
+    area: 1.05
+    speed: 0
+    duration: 4.5
+    range: 1.1
+    tickInterval: 0.5
+    special: 0.4
+    special2: 14
+  extras: []
+  hasEvolution: 0
+  evolutionName: 
+  evolutionDescription: 
+  evolutionIcon: {fileID: 0}
+  evolutionRequiredPassive: {fileID: 0}
+  evolutionStats:
+    description: 
+    damage: 0
+    cooldown: 0
+    count: 0
+    area: 0
+    speed: 0
+    duration: 0
+    range: 0
+    tickInterval: 0
+    special: 0
+    special2: 0

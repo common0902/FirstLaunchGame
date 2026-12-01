@@ -11,16 +11,22 @@ namespace ElementMage
         static readonly List<Enemy> reactionBuffer = new List<Enemy>(32);
 
         public static float TotalDamage;
+        /// <summary>원소 반응 전체 횟수 (증발·산불·개화 합계)</summary>
         public static int ReactionCount;
+        public static int SteamCount, WildfireCount, BloomCount;
 
         public static void ResetStatics()
         {
             TotalDamage = 0f;
             ReactionCount = 0;
+            SteamCount = 0;
+            WildfireCount = 0;
+            BloomCount = 0;
+            GrassReactions.ResetStatics();
         }
 
         /// <summary>
-        /// 적에게 피해를 준다. applyStatus가 true면 원소에 맞는 상태이상(불=화상, 물=젖음)을 100% 부여한다.
+        /// 적에게 피해를 준다. applyStatus가 true면 원소에 맞는 상태이상(불=화상, 물=젖음, 풀=씨앗)을 100% 부여한다.
         /// </summary>
         /// <returns>이 피해로 적이 죽었으면 true</returns>
         public static bool Deal(Enemy enemy, float amount, Element element, bool applyStatus = true)
@@ -45,25 +51,56 @@ namespace ElementMage
                 GameConfig cfg = GameManager.Config;
                 if (element == Element.Fire) enemy.SetBurn(cfg.burnDuration);
                 else if (element == Element.Water) enemy.SetWet(cfg.wetDuration);
+                else if (element == Element.Grass) enemy.SetSeed(cfg.seedDuration);
                 TryReaction(enemy, cfg);
             }
             return enemy.IsDead;
         }
 
         /// <summary>
-        /// 증발 폭발(2-5): 화상과 젖음이 함께 걸린 순간 두 상태를 소모하고 범위 폭발.
-        /// 적별 재발동 대기 시간이 있어 난사되지 않는다.
+        /// 원소 반응: 서로 다른 두 원소의 상태이상이 함께 걸린 순간 두 상태를 소모하고 반응이 일어난다.
+        /// - 화상 + 젖음 = 증발 폭발(2-5): 그 자리 범위 폭발
+        /// - 씨앗 + 화상 = 산불: 불이 주변 적에게 번져 옮겨붙는다
+        /// - 씨앗 + 젖음 = 개화: 꽃이 피어 주변 적을 묶고 플레이어를 조금 회복시킨다
+        /// 적별 재발동 대기 시간이 있어 난사되지 않는다. 한 판에는 원소가 2개뿐이라 반응도 한 종류만 일어난다.
         /// </summary>
-        static void TryReaction(Enemy enemy, GameConfig cfg)
+        internal static void TryReaction(Enemy enemy, GameConfig cfg)
         {
-            if (enemy.BurnTimer <= 0f || enemy.WetTimer <= 0f) return;
+            bool burn = enemy.BurnTimer > 0f, wet = enemy.WetTimer > 0f, seed = enemy.SeedTimer > 0f;
             if (Time.time < enemy.NextReactionTime) return;
 
-            enemy.ClearStatuses();
+            if (burn && wet)
+            {
+                enemy.ConsumeStatuses(true, true, false);
+                MarkReaction(enemy, cfg);
+                SteamCount++;
+                Steam(enemy.Position, cfg);
+            }
+            else if (seed && burn)
+            {
+                enemy.ConsumeStatuses(true, false, true);
+                MarkReaction(enemy, cfg);
+                WildfireCount++;
+                GrassReactions.Wildfire(enemy, cfg);
+            }
+            else if (seed && wet)
+            {
+                enemy.ConsumeStatuses(false, true, true);
+                MarkReaction(enemy, cfg);
+                BloomCount++;
+                GrassReactions.Bloom(enemy.Position, cfg);
+            }
+        }
+
+        static void MarkReaction(Enemy enemy, GameConfig cfg)
+        {
             enemy.NextReactionTime = Time.time + cfg.reactionCooldown;
             ReactionCount++;
+        }
 
-            Vector2 center = enemy.Position;
+        /// <summary>증발 폭발 (2-5)</summary>
+        static void Steam(Vector2 center, GameConfig cfg)
+        {
             GameDatabase db = GameManager.Db;
             Fx.Explosion(center, cfg.reactionRadius, db.steamColor);
             Fx.Shockwave(center, cfg.reactionRadius * 1.2f, Gfx.WithAlpha(db.steamColor, 0.8f), 0.35f);
