@@ -12,7 +12,7 @@ namespace ElementMage
         Fireball, FlameSword, FlameRing, Meteor,
         WaterSwarm, WaterJet, Torrent, Rain,
         FirePillar, AbyssVortex,
-        VineChain, Bramble, Flytrap, LeafBlade, WorldTree
+        VineChain, Bramble, Flytrap, ThornShield, WorldTree
     }
 
     public enum PassiveType { Area, Damage, Cooldown, MoveSpeed }

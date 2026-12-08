@@ -108,23 +108,23 @@ namespace ElementMage
 
         [Header("산불 (풀+불, 테스트 값)")]
         [Tooltip("반응이 일어난 적이 받는 피해")]
-        public float wildfireDamage = 14f;
+        public float wildfireDamage = 25f;
         [Tooltip("불이 옮겨붙는 반경")]
-        public float wildfireSpreadRadius = 2.4f;
+        public float wildfireSpreadRadius = 3f;
         [Tooltip("한 번에 옮겨붙는 최대 적 수")]
-        public int wildfireSpreadCount = 4;
+        public int wildfireSpreadCount = 5;
         [Tooltip("옮겨붙은 적이 받는 피해 (화상도 걸린다)")]
-        public float wildfireSpreadDamage = 6f;
+        public float wildfireSpreadDamage = 12f;
         [Tooltip("옮겨붙은 적에게 씨앗이 있으면 다음 산불이 일어나기까지의 지연")]
         public float wildfireChainDelay = 0.25f;
 
         [Header("개화 (풀+물, 테스트 값)")]
-        public float bloomDamage = 10f;
-        public float bloomRadius = 1.6f;
+        public float bloomDamage = 18f;
+        public float bloomRadius = 2.2f;
         [Tooltip("꽃 주변 적 속박 시간")]
-        public float bloomRootDuration = 1.2f;
+        public float bloomRootDuration = 1.5f;
         [Tooltip("개화 1회당 플레이어 회복량")]
-        public float bloomHeal = 1.5f;
+        public float bloomHeal = 2f;
         [Tooltip("개화 회복의 최소 간격(초). 회복이 쏟아지지 않게 하는 상한")]
         public float bloomHealInterval = 0.5f;
 

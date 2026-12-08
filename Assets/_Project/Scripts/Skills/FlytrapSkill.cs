@@ -1,23 +1,27 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace ElementMage
 {
     /// <summary>
-    /// 식인꽃: 플레이어 발밑에 꽃 포탑을 심는다. 꽃은 몇 초 동안 사거리 안의 가장 가까운 적에게 씨앗을 쏜다.
-    /// 플레이어가 떠나도 그 자리를 지키는 설치형. Lv.5 꽃 2송이 / Lv.7 거대 식인꽃: 씨앗 3갈래.
-    /// 수치: damage(씨앗 피해), cooldown, count(심는 꽃 수), area(꽃 크기), speed(씨앗 속도), duration(꽃 수명),
-    ///       range(사거리), tickInterval(발사 간격), special(한 번에 쏘는 씨앗 수)
-    /// extras: spreadAngle(여러 발일 때 각도 간격), plantOffset(꽃 2송이 이상일 때 벌어지는 거리), searchRange(심기 전 적 확인 반경)
+    /// 식인꽃: 플레이어 발밑에 식인꽃을 심는다. 꽃은 그 자리를 지키며 가까이 온 적에게 목을 쭉 뻗어 깨문다.
+    /// 깨무는 피해 × 삼킴 배율 이하로 체력이 남은 일반 적은 통째로 삼키고(즉사), 대신 잠깐 씹느라 쉰다. 보스는 깨물기만.
+    /// 적이 플레이어를 쫓아오므로 꽃을 심어 두면 쫓아오던 적이 꽃 앞을 지나며 물린다 (설치형 근접).
+    /// Lv.5 꽃 2송이 / Lv.7 거대 식인꽃: 머리 2개.
+    /// 수치: damage(깨물기 피해), cooldown, count(심는 꽃 수), area(꽃 크기), speed(꽃 하나의 머리 수),
+    ///       duration(꽃 수명), range(목이 닿는 거리), tickInterval(깨문 뒤 다음 깨물기까지),
+    ///       special(삼킴 배율: 남은 체력 ≤ 깨물기 피해 × 이 값이면 삼킨다, 0=삼키지 않음), special2(삼킨 뒤 씹는 시간)
+    /// extras: plantOffset(꽃 2송이 이상일 때 벌어지는 거리), searchRange(심기 전 적 확인 반경), lungeTime(목을 뻗는 시간)
     /// </summary>
     public class FlytrapSkill : SkillBase
     {
+        public static int Swallowed;
+
         protected override bool TryActivate()
         {
             SkillLevelStats s = Stats;
             if (!Targeting.AnyInRange(player.Position, Data.Extra("searchRange", 9f))) return false;
             int n = Mathf.Max(1, s.count);
-            float offset = Data.Extra("plantOffset", 1.4f);
+            float offset = Data.Extra("plantOffset", 1.6f);
             Vector2 side = new Vector2(-player.Facing.y, player.Facing.x);
             for (int i = 0; i < n; i++)
             {
@@ -31,44 +35,94 @@ namespace ElementMage
 
     public class FlytrapPlant : Pooled
     {
-        SpriteRenderer sr, shadow;
+        const int MaxHeads = 2;
+        enum HeadState { Idle, Lunge, Return, Chew }
+
+        class Head
+        {
+            public SpriteRenderer sr, neck;
+            public Vector2 rootOffset;       // 목이 시작되는 곳 (꽃 중심 기준)
+            public Vector2 restOffset;       // 쉬고 있을 때 머리 위치
+            public Vector2 current;          // 지금 머리 위치 (꽃 중심 기준)
+            public Vector2 from, to;
+            public HeadState state;
+            public float timer, wait;
+            public Enemy target;
+            public int targetUid;
+            public bool closed, swallowed;
+        }
+
+        readonly Head[] heads = new Head[MaxHeads];
+        SpriteRenderer basePlant, shadow;
         Transform tr;
         FlytrapSkill skill;
         Vector2 pos;
-        float life, time, fireTimer, fireInterval, range, size, bite;
-        int shots;
-        float spread;
+        float life, time, size, reach, biteInterval, damage, swallowMul, chewTime, lungeTime;
+        int headCount;
+        Color color;
 
         protected override void OnCreated()
         {
             tr = transform;
             GameDatabase db = GameManager.Db;
             shadow = Gfx.NewSprite("Shadow", tr, db.softCircle, Gfx.OrderZone, new Color(0f, 0f, 0f, 0.3f));
-            sr = Gfx.NewSprite("Flower", tr, null, Gfx.OrderEnemy - 1, Color.white);
+            basePlant = Gfx.NewSprite("Base", tr, null, Gfx.OrderEnemy - 2, Color.white);
+            for (int i = 0; i < MaxHeads; i++)
+            {
+                var h = new Head();
+                h.neck = Gfx.NewSprite("Neck", tr, null, Gfx.OrderEnemy - 1, Color.white);
+                h.sr = Gfx.NewSprite("Head", tr, null, Gfx.OrderEnemy + 4, Color.white);
+                heads[i] = h;
+            }
         }
 
         public void Launch(FlytrapSkill owner, Vector2 at)
         {
             skill = owner;
             SkillLevelStats s = owner.Stats;
+            SkillData data = owner.Data;
             pos = at;
             life = Mathf.Max(0.5f, s.duration);
-            fireInterval = Mathf.Max(0.1f, s.tickInterval);
-            range = s.range;
             size = owner.Area(s.area);
-            shots = Mathf.Max(1, Mathf.RoundToInt(s.special));
-            spread = owner.Data.Extra("spreadAngle", 16f);
+            reach = owner.Area(s.range);
+            biteInterval = Mathf.Max(0.1f, s.tickInterval);
+            damage = owner.Dmg(s.damage);
+            swallowMul = s.special;
+            chewTime = s.special2;
+            lungeTime = data.Extra("lungeTime", 0.1f);
+            headCount = Mathf.Clamp(Mathf.RoundToInt(s.speed), 1, MaxHeads);
+            color = owner.MainColor;
             time = 0f;
-            fireTimer = 0.35f;
-            bite = 0f;
             tr.position = pos;
-            sr.sprite = owner.Data.mainSprite;
-            sr.flipX = false;
-            Gfx.SetDiameter(shadow.transform, shadow.sprite, size * 0.9f);
-            shadow.transform.localPosition = new Vector3(0f, -size * 0.38f, 0f);
+
+            basePlant.sprite = GameManager.Db.sprout;
+            basePlant.transform.localScale = Vector3.one * Gfx.ScaleForWidth(basePlant.sprite, size * 0.9f);
+            basePlant.transform.localPosition = new Vector3(0f, -size * 0.1f, 0f);
+            Gfx.SetDiameter(shadow.transform, shadow.sprite, size * 1.1f);
+            shadow.transform.localPosition = new Vector3(0f, -size * 0.35f, 0f);
+
+            for (int i = 0; i < MaxHeads; i++)
+            {
+                Head h = heads[i];
+                bool on = i < headCount;
+                h.sr.gameObject.SetActive(on);
+                h.neck.gameObject.SetActive(on);
+                if (!on) continue;
+                float side = headCount == 1 ? 0f : (i == 0 ? -1f : 1f);
+                h.rootOffset = new Vector2(side * size * 0.15f, -size * 0.1f);
+                h.restOffset = new Vector2(side * size * 0.45f, size * 0.45f);
+                h.current = h.restOffset;
+                h.state = HeadState.Idle;
+                h.wait = 0.2f + i * 0.25f;
+                h.target = null;
+                h.closed = false;
+                h.sr.sprite = data.mainSprite;
+                h.sr.flipX = side < 0f;
+                h.neck.sprite = data.effectSprite;
+            }
             Apply();
-            Vfx.Burst(pos, owner.MainColor, 6, 1f, 3f, 0.08f, 0.16f, 0.25f, 0.45f);
-            Vfx.SmokePuff(pos, new Color(0.45f, 0.34f, 0.22f, 0.3f), 2, 0.3f, 0.6f, 0.5f);
+            Vfx.Burst(pos, color, 8, 1f, 3f, 0.08f, 0.16f, 0.25f, 0.45f);
+            Vfx.SmokePuff(pos, new Color(0.45f, 0.34f, 0.22f, 0.3f), 3, 0.3f, 0.7f, 0.5f);
         }
 
         void Update()
@@ -78,41 +132,134 @@ namespace ElementMage
             time += dt;
             if (time >= life || skill == null)
             {
-                Vfx.Burst(pos, skill != null ? skill.MainColor : Color.green, 5, 1f, 2.5f, 0.08f, 0.14f, 0.3f, 0.5f);
+                Vfx.Burst(pos, color, 6, 1f, 2.5f, 0.08f, 0.14f, 0.3f, 0.5f);
                 Release();
                 return;
             }
-            if (bite > 0f) bite = Mathf.Max(0f, bite - dt * 5f);
-
-            fireTimer -= dt;
-            if (fireTimer <= 0f)
-            {
-                Enemy target = Targeting.Nearest(pos, range);
-                if (target != null)
-                {
-                    fireTimer = fireInterval;
-                    Fire(target);
-                }
-                else fireTimer = 0.15f;
-            }
+            for (int i = 0; i < headCount; i++) TickHead(heads[i], dt, i);
             Apply();
         }
 
-        void Fire(Enemy target)
+        bool TargetedByOther(Head self, Enemy e)
         {
-            SkillLevelStats s = skill.Stats;
-            Vector2 mouth = pos + Vector2.up * size * 0.2f;
-            Vector2 dir = (target.Position - mouth).normalized;
-            sr.flipX = dir.x < 0f;
-            bite = 1f;
-            float damage = skill.Dmg(s.damage);
-            for (int i = 0; i < shots; i++)
+            for (int i = 0; i < headCount; i++)
+                if (heads[i] != self && heads[i].target == e && heads[i].state == HeadState.Lunge) return true;
+            return false;
+        }
+
+        void TickHead(Head h, float dt, int index)
+        {
+            switch (h.state)
             {
-                float a = shots == 1 ? 0f : (i - (shots - 1) * 0.5f) * spread;
-                Pool<SeedShot>.Get().Launch(mouth, Gfx.Rotate(dir, a), s.speed, damage, range * 1.25f, skill.MainColor,
-                    skill.Data.subSprite, skill.IsFinal ? 0.36f : 0.28f);
+                case HeadState.Idle:
+                {
+                    h.closed = false;
+                    // 쉬는 동안 살랑거린다
+                    h.current = h.restOffset + new Vector2(Mathf.Sin(time * 3f + index) * 0.05f, Mathf.Sin(time * 4f + index * 2f) * 0.06f) * size;
+                    h.wait -= dt;
+                    if (h.wait > 0f) break;
+                    Enemy target = FindTarget(h);
+                    if (target == null) { h.wait = 0.1f; break; }
+                    h.target = target;
+                    h.targetUid = target.Uid;
+                    h.from = h.current;
+                    h.state = HeadState.Lunge;
+                    h.timer = 0f;
+                    break;
+                }
+                case HeadState.Lunge:
+                {
+                    h.timer += dt;
+                    bool alive = h.target != null && !h.target.IsDead && h.target.Uid == h.targetUid;
+                    if (alive) h.to = h.target.Position - pos;
+                    float t = Mathf.Clamp01(h.timer / lungeTime);
+                    h.current = Vector2.LerpUnclamped(h.from, h.to, 1f - (1f - t) * (1f - t));
+                    if (t >= 1f)
+                    {
+                        Chomp(h, alive);
+                        h.state = HeadState.Return;
+                        h.timer = 0f;
+                        h.from = h.current;
+                    }
+                    break;
+                }
+                case HeadState.Return:
+                {
+                    h.timer += dt;
+                    float t = Mathf.Clamp01(h.timer / 0.18f);
+                    h.current = Vector2.Lerp(h.from, h.restOffset, t * t);
+                    if (t >= 1f)
+                    {
+                        h.timer = 0f;
+                        if (h.swallowed && chewTime > 0f) { h.state = HeadState.Chew; h.wait = chewTime; }
+                        else { h.state = HeadState.Idle; h.wait = biteInterval; }
+                        h.swallowed = false;
+                    }
+                    break;
+                }
+                case HeadState.Chew:
+                {
+                    // 우물우물 씹는다: 입을 여닫으며 통통 튄다
+                    h.wait -= dt;
+                    h.timer += dt;
+                    h.closed = Mathf.Repeat(h.timer, 0.24f) < 0.12f;
+                    h.current = h.restOffset + new Vector2(0f, (h.closed ? -0.04f : 0.03f) * size);
+                    if (h.wait <= 0f) { h.state = HeadState.Idle; h.wait = biteInterval * 0.5f; }
+                    break;
+                }
             }
-            Vfx.SparksCone(mouth, dir, 25f, Color.Lerp(skill.MainColor, Color.white, 0.4f), 2, 3f, 6f);
+        }
+
+        Enemy FindTarget(Head h)
+        {
+            Vector2 root = pos + h.rootOffset;
+            Enemy best = null;
+            float bestSqr = reach * reach;
+            var list = Enemy.Active;
+            for (int i = 0; i < list.Count; i++)
+            {
+                Enemy e = list[i];
+                float d = (e.Position - root).sqrMagnitude;
+                if (d > bestSqr || TargetedByOther(h, e)) continue;
+                bestSqr = d;
+                best = e;
+            }
+            return best;
+        }
+
+        void Chomp(Head h, bool alive)
+        {
+            h.closed = true;
+            Vector2 p = pos + h.current;
+            Enemy e = h.target;
+            h.target = null;
+            if (!alive || (e.Position - p).sqrMagnitude > 0.8f * 0.8f + e.Radius * e.Radius)
+            {
+                // 헛물기
+                Vfx.SparksCone(p, Vector2.up, 60f, Color.Lerp(color, Color.white, 0.5f), 2, 2f, 4f);
+                return;
+            }
+
+            GameDatabase db = GameManager.Db;
+            bool swallow = !e.IsBoss && swallowMul > 0f && e.Hp <= damage * swallowMul;
+            if (swallow)
+            {
+                // 꿀꺽: 통째로 삼킨다
+                FlytrapSkill.Swallowed++;
+                h.swallowed = true;
+                Vfx.Burst(p, db.grassColor, 10, 2f, 5f, 0.12f, 0.24f, 0.3f, 0.5f);
+                Fx.Shockwave(p, 1f, Gfx.WithAlpha(Color.Lerp(color, Color.white, 0.4f), 0.8f), 0.25f);
+                DamagePopup.ShowText(p, "꿀꺽!", Color.Lerp(color, Color.white, 0.35f), 1.15f, 0.08f);
+                e.Kill(true);
+                Juice.Shake(0.12f);
+            }
+            else
+            {
+                DamageSystem.Deal(e, damage, Element.Grass);
+                Vfx.Sparks(p, new Color(1f, 0.95f, 0.8f), 6, 4f, 9f);
+                Fx.Glow(p, 1.4f, Gfx.WithAlpha(color, 0.5f), 0.18f);
+                Juice.Shake(0.07f);
+            }
         }
 
         void Apply()
@@ -120,66 +267,39 @@ namespace ElementMage
             float grow = Mathf.Clamp01(time / 0.25f);
             float fade = Mathf.Clamp01((life - time) / 0.3f);
             float pop = 1f - (1f - grow) * (1f - grow) * (1f - grow);
-            float squash = bite * bite;
-            float k = Gfx.ScaleForWidth(sr.sprite, size) * pop;
-            sr.transform.localScale = new Vector3(k * (1f + squash * 0.2f), k * (1f - squash * 0.12f), 1f);
-            sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(time * 3f) * 4f);
-            sr.color = new Color(1f, 1f, 1f, fade);
+            Color c = new Color(1f, 1f, 1f, fade);
+            basePlant.color = c;
             shadow.color = new Color(0f, 0f, 0f, 0.3f * fade);
-        }
-    }
+            SkillData data = skill != null ? skill.Data : null;
 
-    /// <summary>식인꽃이 쏘는 씨앗. 처음 닿는 적 하나에게 피해를 주고 사라진다.</summary>
-    public class SeedShot : Pooled
-    {
-        static readonly List<Enemy> buffer = new List<Enemy>(8);
-        SpriteRenderer sr;
-        Transform tr;
-        Vector2 pos, vel;
-        float damage, maxDist, traveled, radius;
-        Color color;
-
-        protected override void OnCreated()
-        {
-            tr = transform;
-            sr = Gfx.NewSprite("Seed", tr, null, Gfx.OrderProjectile, Color.white);
-        }
-
-        public void Launch(Vector2 from, Vector2 dir, float speed, float dmg, float distance, Color c, Sprite sprite, float size)
-        {
-            pos = from;
-            vel = dir * Mathf.Max(1f, speed);
-            damage = dmg;
-            maxDist = distance;
-            traveled = 0f;
-            radius = size * 0.6f;
-            color = c;
-            sr.sprite = sprite;
-            tr.position = pos;
-            tr.rotation = Quaternion.Euler(0f, 0f, Gfx.Angle(dir));
-            tr.localScale = Vector3.one * Gfx.ScaleForWidth(sprite, size);
-        }
-
-        void Update()
-        {
-            float dt = Time.deltaTime;
-            if (dt <= 0f) return;
-            Vector2 step = vel * dt;
-            pos += step;
-            traveled += step.magnitude;
-            tr.position = pos;
-            if (Random.value < 0.5f)
-                Vfx.Glow(pos, -vel * 0.1f, 0.12f, 0.2f, Gfx.WithAlpha(color, 0.6f));
-
-            EnemyQuery.Circle(pos, radius, buffer);
-            if (buffer.Count > 0)
+            for (int i = 0; i < headCount; i++)
             {
-                DamageSystem.Deal(buffer[0], damage, Element.Grass);
-                Vfx.Burst(pos, color, 4, 1.5f, 3.5f, 0.06f, 0.12f, 0.15f, 0.3f);
-                Release();
-                return;
+                Head h = heads[i];
+                Vector2 head = h.current * pop;
+                Vector2 root = h.rootOffset;
+                Vector2 d = head - root;
+
+                // 목: 뿌리에서 머리까지 늘어나는 덩굴
+                float len = Mathf.Max(0.05f, d.magnitude);
+                Transform nt = h.neck.transform;
+                nt.localPosition = root + d * 0.5f;
+                nt.localRotation = Quaternion.Euler(0f, 0f, Gfx.Angle(d));
+                nt.localScale = Gfx.ScaleFor(h.neck.sprite, len, size * 0.2f);
+                h.neck.color = c;
+
+                // 머리: 입 방향(오른쪽 기준)으로 기울인다
+                if (data != null) h.sr.sprite = h.closed ? data.subSprite : data.mainSprite;
+                Vector2 face = h.state == HeadState.Lunge || h.state == HeadState.Return ? d : new Vector2(h.restOffset.x >= 0f ? 1f : -1f, 0.3f);
+                bool left = face.x < 0f;
+                h.sr.flipX = left;
+                float tilt = Mathf.Clamp(Gfx.Angle(new Vector2(Mathf.Abs(face.x), face.y)), -40f, 40f);
+                Transform ht = h.sr.transform;
+                ht.localPosition = head;
+                ht.localRotation = Quaternion.Euler(0f, 0f, left ? -tilt : tilt);
+                float k = Gfx.ScaleForWidth(h.sr.sprite, size * 0.85f) * Mathf.Max(0.2f, pop);
+                ht.localScale = new Vector3(k, k, 1f);
+                h.sr.color = c;
             }
-            if (traveled >= maxDist) Release();
         }
     }
 }

@@ -11,6 +11,9 @@ namespace ElementMage
         /// <summary>테스트용 무적</summary>
         public static bool DebugInvincible;
 
+        /// <summary>피격 직전에 불린다. true를 돌려주면 피해 없이 막은 것으로 본다 (가시 껍질)</summary>
+        public System.Func<bool> BlockHit;
+
         GameManager gm;
         SpriteRenderer sr;
         float invincibleTimer;
@@ -41,8 +44,12 @@ namespace ElementMage
             if (IsDead || amount <= 0f) return;
             float before = Hp;
             Hp = Mathf.Min(MaxHp, Hp + amount);
-            HealedTotal += Hp - before;
+            float healed = Hp - before;
+            HealedTotal += healed;
             Vector2 pos = transform.position;
+            // 실제로 회복된 양을 초록 숫자로 보여 준다 (체력이 가득이면 뜨지 않는다)
+            if (healed >= 0.5f)
+                DamagePopup.ShowText(pos + Vector2.right * 0.4f, "+" + Mathf.RoundToInt(Mathf.Max(1f, healed)), new Color(0.45f, 1f, 0.5f), 1.1f, 0.05f);
             if (!bigFx)
             {
                 for (int i = 0; i < 4; i++)
@@ -62,6 +69,8 @@ namespace ElementMage
             if (IsDead || invincibleTimer > 0f || amount <= 0f) return;
             if (gm.State != GameState.Playing) return;
             invincibleTimer = gm.ConfigAsset.playerHitInvincibleTime;
+            // 가시 껍질 등 피격을 대신 막는 효과 (테스트 무적이어도 발동해 자동 플레이로 확인할 수 있게)
+            if (BlockHit != null && BlockHit()) return;
             flashTimer = 0.2f;
             if (DebugInvincible) return;
 

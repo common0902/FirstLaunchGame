@@ -23,6 +23,10 @@ namespace ElementMage
             WildfireCount = 0;
             BloomCount = 0;
             GrassReactions.ResetStatics();
+            FlytrapSkill.Swallowed = 0;
+            ThornShieldSkill.Blocks = 0;
+            ThornShieldSkill.Breaks = 0;
+            WorldTreeSkill.HealedInside = 0f;
         }
 
         /// <summary>
@@ -109,6 +113,7 @@ namespace ElementMage
             Vfx.Sparks(center, db.fireColor, 5, 5f, 11f);
             Vfx.Burst(center, db.waterColor, 6, 2f, 6f, 0.1f, 0.2f, 0.3f, 0.55f);
             Juice.HitStop(0.035f);
+            DamagePopup.ShowText(center, "증발!", db.steamColor);
 
             // 반응 피해는 원소 없음 → 상태이상을 걸지 않으므로 연쇄 반응이 일어나지 않는다
             EnemyQuery.Circle(center, cfg.reactionRadius, reactionBuffer);

@@ -4,21 +4,23 @@ using UnityEngine;
 namespace ElementMage
 {
     /// <summary>
-    /// 세계수 (풀 궁극기): 적이 몰린 곳에 거대한 나무가 솟는다. 범위 안의 적을 뿌리로 묶고(보스는 감속)
-    /// 주기적으로 체력을 빨아들여 피해를 주고, 붙잡은 적 수만큼 플레이어를 회복시킨다 (틱당 상한).
+    /// 세계수 (풀 궁극기): 플레이어 발밑에 거대한 나무가 솟아 "거점"이 된다. 나무는 움직이지 않는다.
+    /// 플레이어가 거점 안에 있는 동안 계속 회복한다 → 거점 안에서 버틸지, 나가서 싸울지 고르게 된다.
+    /// 거점에 들어온 적은 뿌리에 묶이고(보스는 감속) 체력을 빨린다.
     /// Lv.5 생명의 나무: 사라질 때 씨앗 폭풍 — 범위 안 모든 적에게 큰 피해와 씨앗.
-    /// 수치: damage(틱당 피해), cooldown, area(반지름), duration, tickInterval, range(탐색 반경),
-    ///       special(붙잡은 적 1마리당 틱 회복량), special2(틱당 회복 상한)
+    /// 수치: damage(틱당 흡수 피해), cooldown, area(거점 반지름), duration, tickInterval, range(발동 전 적 확인 반경),
+    ///       special(플레이어가 안에 있을 때 틱당 회복량)
     /// extras: finalBurstMul(씨앗 폭풍 피해 = 틱 피해 × 이 값)
     /// </summary>
     public class WorldTreeSkill : SkillBase
     {
+        public static float HealedInside;
+
         protected override bool TryActivate()
         {
             SkillLevelStats s = Stats;
-            float radius = Area(s.area);
-            if (!Targeting.DensePoint(player.Position, s.range, radius * 0.6f, out Vector2 point)) return false;
-            Pool<WorldTreeZone>.Get().Launch(this, point, radius);
+            if (!Targeting.AnyInRange(player.Position, s.range)) return false;
+            Pool<WorldTreeZone>.Get().Launch(this, player.Position, Area(s.area));
             return true;
         }
     }
@@ -34,8 +36,8 @@ namespace ElementMage
         Transform tr;
         WorldTreeSkill skill;
         Vector2 center;
-        float radius, duration, time, tickTimer, tickInterval, damage, healPer, healCap, burstMul;
-        bool final;
+        float radius, duration, time, tickTimer, tickInterval, damage, healPer, burstMul;
+        bool final, playerInside;
         Color color;
 
         protected override void OnCreated()
@@ -61,7 +63,7 @@ namespace ElementMage
             tickInterval = Mathf.Max(0.1f, s.tickInterval);
             damage = owner.Dmg(s.damage);
             healPer = s.special;
-            healCap = s.special2;
+            playerInside = true;
             burstMul = owner.Data.Extra("finalBurstMul", 4f);
             final = owner.IsFinal;
             color = owner.MainColor;
@@ -114,22 +116,23 @@ namespace ElementMage
         void Drain()
         {
             EnemyQuery.Circle(center, radius, buffer);
-            int grabbed = 0;
             for (int i = 0; i < buffer.Count; i++)
             {
                 Enemy e = buffer[i];
-                grabbed++;
                 if (DamageSystem.Deal(e, damage, Element.Grass)) continue;
                 e.SetRooted(tickInterval + 0.2f);
                 // 적에게서 나무로 빨려 드는 생명력
                 if (i < 12)
                     Vfx.Glow(e.Position, (center - e.Position) * 1.6f, 0.16f, 0.5f, new Color(0.6f, 1f, 0.55f, 0.8f));
             }
-            if (grabbed > 0 && healPer > 0f)
+            // 거점 안의 플레이어는 계속 회복한다
+            PlayerController player = GameManager.I.Player;
+            playerInside = (player.Position - center).sqrMagnitude <= radius * radius;
+            if (playerInside && healPer > 0f)
             {
-                PlayerController player = GameManager.I.Player;
-                float heal = Mathf.Min(healPer * grabbed, healCap > 0f ? healCap : float.MaxValue);
-                player.Health.Heal(heal, false);
+                float before = player.Health.HealedTotal;
+                player.Health.Heal(healPer, false);
+                WorldTreeSkill.HealedInside += player.Health.HealedTotal - before;
                 Vfx.Glow(center, (player.Position - center) * 2f, 0.3f, 0.5f, new Color(0.6f, 1f, 0.6f, 0.9f));
             }
             Fx.Shockwave(center, radius * 0.9f, Gfx.WithAlpha(color, 0.35f), 0.4f);
@@ -164,16 +167,18 @@ namespace ElementMage
             float fade = Mathf.Clamp01((duration - time) / 0.5f);
             float pop = 1f - Mathf.Pow(1f - grow, 3f);
 
-            float treeW = radius * 1.25f * (0.2f + 0.8f * pop);
+            // 플레이어가 나무 밑동에 서 있으므로 나무는 작게, 반투명으로 (플레이어는 나무 위에 그려진다)
+            float treeW = radius * 0.9f * (0.2f + 0.8f * pop);
             tree.transform.localScale = Vector3.one * Gfx.ScaleForWidth(tree.sprite, treeW);
-            tree.transform.localPosition = new Vector3(0f, treeW * 0.3f, 0f);
+            tree.transform.localPosition = new Vector3(0f, treeW * 0.32f, 0f);
             tree.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(time * 1.4f) * 2f);
-            // 큰 나무가 전장을 가리지 않게 반투명으로
-            tree.color = new Color(1f, 1f, 1f, 0.7f * fade);
+            tree.color = new Color(1f, 1f, 1f, 0.6f * fade);
 
+            // 거점 경계: 플레이어가 안에 있으면 밝게, 밖이면 흐리게 깜빡여 "돌아오라"를 알린다
+            float edgeA = playerInside ? 0.75f : 0.3f + 0.25f * Mathf.Abs(Mathf.Sin(time * 5f));
             Gfx.SetDiameter(floor.transform, floor.sprite, radius * 2.3f);
-            floor.color = Gfx.WithAlpha(new Color(0.2f, 0.45f, 0.12f), 0.35f * fade);
-            edge.color = Gfx.WithAlpha(color, 0.6f * fade * pop);
+            floor.color = Gfx.WithAlpha(new Color(0.2f, 0.45f, 0.12f), (playerInside ? 0.42f : 0.3f) * fade);
+            edge.color = Gfx.WithAlpha(color, edgeA * fade * pop);
             Gfx.SetDiameter(glow.transform, glow.sprite, radius * (1.6f + 0.1f * Mathf.Sin(time * 4f)));
             glow.color = Gfx.WithAlpha(color, (final ? 0.3f : 0.2f) * fade);
 

@@ -52,6 +52,8 @@ namespace ElementMage
         // 감속(가시밭 등): 남은 시간 동안 자체 이동 속도에 (1 - slowAmount)를 곱한다
         float slowTimer, slowAmount;
         SpriteRenderer rootSr;
+        // 씨앗이 심어진 적 머리 위의 새싹 표시
+        SpriteRenderer seedSr;
 
         Rigidbody2D rb;
         CircleCollider2D col;
@@ -84,6 +86,8 @@ namespace ElementMage
             normalMaterial = sr.sharedMaterial;
             rootSr = Gfx.NewSprite("Roots", transform, null, Gfx.OrderEnemy + 2, Color.white);
             rootSr.gameObject.SetActive(false);
+            seedSr = Gfx.NewSprite("Seed", transform, null, Gfx.OrderEnemy + 3, Color.white);
+            seedSr.gameObject.SetActive(false);
             byCollider[col] = this;
         }
 
@@ -114,6 +118,7 @@ namespace ElementMage
             slowTimer = 0f;
             slowAmount = 0f;
             rootSr.gameObject.SetActive(false);
+            seedSr.gameObject.SetActive(false);
             continuousForce = Vector2.zero;
             impulse = Vector2.zero;
             impulseTimer = 0f;
@@ -263,7 +268,13 @@ namespace ElementMage
             GameConfig cfg = db.config;
 
             if (WetTimer > 0f) WetTimer -= dt;
-            if (SeedTimer > 0f) SeedTimer -= dt;
+            if (SeedTimer > 0f)
+            {
+                SeedTimer -= dt;
+                // 새싹이 머리 위에서 살랑거리다 씨앗이 끝나면 사라진다
+                if (SeedTimer <= 0f) seedSr.gameObject.SetActive(false);
+                else seedSr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 6f + Uid) * 12f);
+            }
             if (BurnTimer > 0f)
             {
                 BurnTimer -= dt;
@@ -328,14 +339,28 @@ namespace ElementMage
 
         internal void SetWet(float duration) => WetTimer = duration;
 
-        internal void SetSeed(float duration) => SeedTimer = duration;
+        internal void SetSeed(float duration)
+        {
+            if (SeedTimer <= 0f && GameManager.Db.sprout != null)
+            {
+                seedSr.sprite = GameManager.Db.sprout;
+                seedSr.transform.localScale = Vector3.one * Gfx.ScaleForWidth(seedSr.sprite, Mathf.Clamp(Data.visualWidth * 0.42f, 0.35f, 0.8f));
+                seedSr.transform.localPosition = new Vector3(0f, Data.visualWidth * 0.55f, 0f);
+                seedSr.gameObject.SetActive(true);
+            }
+            SeedTimer = duration;
+        }
 
         /// <summary>원소 반응이 일어날 때 재료가 된 상태이상만 지운다</summary>
         internal void ConsumeStatuses(bool burn, bool wet, bool seed)
         {
             if (burn) BurnTimer = 0f;
             if (wet) WetTimer = 0f;
-            if (seed) SeedTimer = 0f;
+            if (seed)
+            {
+                SeedTimer = 0f;
+                seedSr.gameObject.SetActive(false);
+            }
         }
 
         public void Teleport(Vector2 pos)
@@ -352,6 +377,7 @@ namespace ElementMage
             Active.Remove(this);
             MoveOverride = null;
             rootSr.gameObject.SetActive(false);
+            seedSr.gameObject.SetActive(false);
             if (dropXp)
             {
                 // 처치 즉시 경험치(아주 적은 기본 수입) + 확률로 등급 오브

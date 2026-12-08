@@ -23,7 +23,7 @@ namespace ElementMage.EditorTools
         internal const string IconDir = Root + "/Art/Icons";
         const string DataDir = Root + "/Data";
         /// <summary>데이터 구성이 바뀔 때마다 올린다. 에디터가 이 번호를 보고 빠진 데이터를 자동으로 채운다.</summary>
-        public const int DataVersion = 7;
+        public const int DataVersion = 8;
 
         /// <summary>
         /// 이미 있는 에셋에 새 버전의 기본값을 넣는다 (사용자가 바꾼 다른 수치는 건드리지 않는다).
@@ -31,6 +31,7 @@ namespace ElementMage.EditorTools
         /// v5: 격류 → 파도로 재기획 (격류 스킬 데이터를 파도 데이터로 덮어씀, 색은 유지)
         /// v6: 파도 Lv.5를 같은 방향 연달아 2개로 (설명·waveDelay만)
         /// v7: 풀 원소 추가 (새 스킬 에셋 5개는 Build(false)가 만든다. 기존 에셋은 손대지 않음)
+        /// v8: 풀 재기획 (가시밭·식인꽃·세계수 데이터 덮어씀, 잎날 회오리 → 가시 껍질, 산불·개화 수치 상향)
         /// </summary>
         public static void Migrate(int fromVersion)
         {
@@ -58,7 +59,113 @@ namespace ElementMage.EditorTools
                     EditorUtility.SetDirty(wave);
                 }
             }
+            if (fromVersion < 8)
+            {
+                // 풀 원소 재기획: 가시밭·식인꽃·세계수는 동작이 바뀌어 수치 의미도 달라졌으므로 새 데이터로 덮는다.
+                // 잎날 회오리는 가시 껍질로 대체 (가시 껍질 에셋은 Build(false)가 이미 만들었다)
+                Refill(DataDir + "/Skills/Skill_Bramble.asset", FillBramble);
+                Refill(DataDir + "/Skills/Skill_Flytrap.asset", FillFlytrap);
+                Refill(DataDir + "/Skills/Skill_WorldTree.asset", FillWorldTree);
+                AssetDatabase.DeleteAsset(DataDir + "/Skills/Skill_LeafBlade.asset");
+                // 원소 반응이 눈에 띄도록 올린 값
+                var config = AssetDatabase.LoadAssetAtPath<GameConfig>(DataDir + "/GameConfig.asset");
+                if (config != null)
+                {
+                    var d = ScriptableObject.CreateInstance<GameConfig>();
+                    config.wildfireDamage = d.wildfireDamage; config.wildfireSpreadRadius = d.wildfireSpreadRadius;
+                    config.wildfireSpreadCount = d.wildfireSpreadCount; config.wildfireSpreadDamage = d.wildfireSpreadDamage;
+                    config.bloomDamage = d.bloomDamage; config.bloomRadius = d.bloomRadius;
+                    config.bloomRootDuration = d.bloomRootDuration; config.bloomHeal = d.bloomHeal;
+                    UnityEngine.Object.DestroyImmediate(d);
+                    EditorUtility.SetDirty(config);
+                }
+            }
             AssetDatabase.SaveAssets();
+        }
+
+        static readonly Color GrassColor = new Color(0.45f, 0.9f, 0.3f);
+        static readonly Color GrassFinalColor = new Color(0.8f, 1f, 0.35f);
+
+        /// <summary>가시밭: 덤불 안에서 움직인 거리에 비례한 피해. 수치는 테스트 값.</summary>
+        static void FillBramble(SkillData s)
+        {
+            s.id = SkillId.Bramble; s.displayName = "가시밭"; s.element = Element.Grass; s.kind = SkillKind.Normal;
+            s.summary = "지나간 자리에 가시덤불이 돋는다. 덤불 안에서 빨리 움직이는 적일수록 더 많이 찔린다.";
+            s.fieldGuide = "damage 틱당 기본 피해(묶인 적도 받음) / cooldown 가만히 있을 때 덤불이 돋는 간격 / count 동시에 남는 덤불 수 / area 덤불 반지름\nduration 덤불 지속 / tickInterval / range 덤불 사이 이동 거리 / special 덤불 안에서 움직인 거리 1칸당 추가 피해 / special2 사라질 때 가시 폭발 피해(0=없음)\nextras: maxMovePerTick 한 틱에 피해로 치는 이동 거리 상한(보스 돌진 피해 상한)";
+            s.icon = S("icon_bramble"); s.mainSprite = S("thorn_patch"); s.subSprite = null; s.effectSprite = null;
+            s.color = GrassColor; s.finalColor = GrassFinalColor;
+            s.levels = new[]
+            {
+                L("지나간 자리에 가시덤불 (빨리 지나가는 적일수록 더 찔린다)", 1.5f, 1.0f, 6, 0.7f, 0, 3f, 1.3f, 0.4f, 5f, 0),
+                L("피해량 증가", 2f, 1.0f, 6, 0.7f, 0, 3f, 1.3f, 0.4f, 7f, 0),
+                L("덤불 크기 증가", 2f, 1.0f, 6, 0.9f, 0, 3f, 1.5f, 0.4f, 7f, 0),
+                L("덤불이 더 오래, 더 많이 남는다", 2f, 1.0f, 9, 0.9f, 0, 4.5f, 1.5f, 0.4f, 7f, 0),
+                L("빠르게 지날수록 더 아프다", 2f, 1.0f, 9, 0.9f, 0, 4.5f, 1.5f, 0.4f, 10f, 0),
+                L("피해량 추가 증가", 3f, 1.0f, 9, 0.9f, 0, 4.5f, 1.5f, 0.4f, 12f, 0),
+                L("가시 덩굴숲: 덤불이 사라질 때 가시가 솟구친다", 3.5f, 1.0f, 10, 1.0f, 0, 4.5f, 1.6f, 0.4f, 13f, 14f),
+            };
+            s.extras = new[] { X("maxMovePerTick", 3f) };
+        }
+
+        /// <summary>식인꽃: 목을 뻗어 깨물고 약한 적은 삼킨다. 수치는 테스트 값.</summary>
+        static void FillFlytrap(SkillData s)
+        {
+            s.id = SkillId.Flytrap; s.displayName = "식인꽃"; s.element = Element.Grass; s.kind = SkillKind.Normal;
+            s.summary = "발밑에 식인꽃을 심는다. 꽃은 가까이 온 적을 목을 뻗어 콱 깨물고, 약한 적은 통째로 삼킨다.";
+            s.fieldGuide = "damage 깨물기 피해 / cooldown / count 심는 꽃 수 / area 꽃 크기 / speed 꽃 하나의 머리 수(최대 2) / duration 꽃 수명\nrange 목이 닿는 거리 / tickInterval 다음 깨물기까지 / special 삼킴 배율(남은 체력 ≤ 깨물기 피해 × 이 값이면 삼킴, 보스 제외, 0=안 삼킴) / special2 삼킨 뒤 씹는 시간\nextras: plantOffset 꽃 사이 거리, searchRange 심기 전 적 확인 반경, lungeTime 목을 뻗는 시간";
+            s.icon = S("icon_flytrap"); s.mainSprite = S("flytrap_head"); s.subSprite = S("flytrap_closed"); s.effectSprite = S("vine");
+            s.color = GrassColor; s.finalColor = GrassFinalColor;
+            s.levels = new[]
+            {
+                L("식인꽃 1송이: 가까이 온 적을 깨물고, 약한 적은 삼킨다", 18f, 7f, 1, 1.3f, 1, 6f, 2.5f, 0.7f, 1.5f, 1.2f),
+                L("피해량 증가", 24f, 7f, 1, 1.3f, 1, 6f, 2.5f, 0.7f, 1.5f, 1.2f),
+                L("꽃이 더 오래 버틴다", 24f, 7f, 1, 1.3f, 1, 8f, 2.5f, 0.7f, 1.5f, 1.2f),
+                L("더 빨리 깨물고, 더 빨리 씹는다", 24f, 7f, 1, 1.3f, 1, 8f, 2.5f, 0.5f, 1.5f, 0.8f),
+                L("식인꽃 2송이", 24f, 7f, 2, 1.3f, 1, 8f, 2.5f, 0.5f, 1.5f, 0.8f),
+                L("더 큰 적도 삼킨다", 24f, 7f, 2, 1.3f, 1, 8f, 2.5f, 0.5f, 2.2f, 0.8f),
+                L("거대 식인꽃: 머리 2개, 목이 더 길다", 30f, 7f, 2, 1.6f, 2, 8f, 3.2f, 0.5f, 2.2f, 0.8f),
+            };
+            s.extras = new[] { X("plantOffset", 1.6f), X("searchRange", 9f), X("lungeTime", 0.1f) };
+        }
+
+        /// <summary>가시 껍질 (구 잎날 회오리). 수치는 테스트 값.</summary>
+        static void FillThornShield(SkillData s)
+        {
+            s.id = SkillId.ThornShield; s.displayName = "가시 껍질"; s.element = Element.Grass; s.kind = SkillKind.Normal;
+            s.summary = "가시 껍질이 공격을 대신 막는다. 막을 때마다 가시가 터져 주변 적을 찌르고 밀어낸다. 껍질은 시간이 지나면 다시 찬다.";
+            s.fieldGuide = "damage 막을 때 가시 피해 / cooldown 껍질 1겹이 다시 차는 시간 / count 최대 껍질 수 / area 가시 폭발 반지름\nspeed 밀어내는 힘 / duration 마지막 껍질이 깨질 때 속박 시간 / special2 마지막 껍질이 깨질 때 폭발 피해 배율(0=없음)\nextras: shellSize 껍질 표시 지름";
+            s.icon = S("icon_thorn_shield"); s.mainSprite = S("thorn_shield"); s.subSprite = null; s.effectSprite = null;
+            s.color = GrassColor; s.finalColor = GrassFinalColor;
+            s.levels = new[]
+            {
+                L("가시 껍질: 공격 1번을 막고 가시가 터진다", 12f, 8f, 1, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("가시 피해 증가", 18f, 8f, 1, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("껍질 2겹", 18f, 8f, 2, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("껍질이 더 빨리 다시 찬다", 18f, 6f, 2, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("껍질 3겹", 18f, 6f, 3, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("가시 피해·범위 증가", 26f, 6f, 3, 2.2f, 4f, 0, 0, 0, 0, 0),
+                L("가시 요새: 마지막 껍질이 깨질 때 큰 가시 폭발, 주변 적을 묶는다", 30f, 5f, 3, 2.2f, 5f, 2f, 0, 0, 0, 3f),
+            };
+            s.extras = new[] { X("shellSize", 1.7f) };
+        }
+
+        /// <summary>세계수: 플레이어 발밑의 거점. 수치는 테스트 값.</summary>
+        static void FillWorldTree(SkillData s)
+        {
+            s.id = SkillId.WorldTree; s.displayName = "세계수"; s.element = Element.Grass; s.kind = SkillKind.Ultimate;
+            s.summary = "발밑에 거대한 나무가 솟아 거점이 된다. 거점 안에 있으면 계속 회복하고, 들어온 적은 뿌리에 묶여 체력을 빨린다.";
+            s.fieldGuide = "damage 틱당 흡수 피해 / cooldown / area 거점 반지름 / duration / tickInterval / range 발동 전 적 확인 반경\nspecial 플레이어가 거점 안에 있을 때 틱당 회복량\nextras: finalBurstMul Lv.5 씨앗 폭풍 피해 배율(틱 피해 × 이 값)";
+            s.icon = S("icon_world_tree"); s.mainSprite = S("world_tree"); s.subSprite = S("root"); s.effectSprite = null;
+            s.color = GrassColor; s.finalColor = GrassFinalColor;
+            s.levels = new[]
+            {
+                L("세계수: 발밑에 거점. 안에 있으면 회복, 들어온 적은 묶고 체력을 빨아들인다", 4f, 18f, 1, 3.0f, 0, 7f, 8f, 0.6f, 1.5f, 0),
+                L("거점 크기 증가", 4f, 18f, 1, 3.8f, 0, 7f, 8f, 0.6f, 1.5f, 0),
+                L("흡수 피해 증가", 6f, 18f, 1, 3.8f, 0, 7f, 8f, 0.6f, 1.5f, 0),
+                L("회복량 증가, 더 오래 선다", 6f, 18f, 1, 3.8f, 0, 8f, 8f, 0.6f, 2.5f, 0),
+                L("생명의 나무: 사라질 때 씨앗 폭풍 (범위 안 모든 적에게 큰 피해)", 7.5f, 18f, 1, 3.8f, 0, 8f, 8f, 0.6f, 2.5f, 0),
+            };
+            s.extras = new[] { X("finalBurstMul", 4f) };
         }
 
         /// <summary>파도 (구 격류) 데이터. 수치는 테스트 값.</summary>
@@ -116,6 +223,16 @@ namespace ElementMage.EditorTools
         {
             Build(true);
             Debug.Log("ELEMENTMAGE_BUILD_DONE");
+        }
+
+        /// <summary>배치 모드용: 에디터를 열 때 자동으로 일어나는 데이터 갱신(Build(false) + Migrate)을 그대로 실행한다 (마이그레이션 검증용)</summary>
+        public static void MigrateBatch()
+        {
+            var db = AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabasePath);
+            int before = db != null ? db.dataVersion : 0;
+            Build(false);
+            Migrate(before);
+            Debug.Log("ELEMENTMAGE_MIGRATE_DONE from=" + before + " to=" + DataVersion);
         }
 
         public static void Build(bool overwriteData)
@@ -399,79 +516,12 @@ namespace ElementMage.EditorTools
                 s.extras = new[] { X("hopDelay", 0.07f), X("thornDamageRatio", 0.6f) };
             }));
 
-            skills.Add(Skill("Skill_Bramble", overwrite, s =>
-            {
-                s.id = SkillId.Bramble; s.displayName = "가시밭"; s.element = Element.Grass; s.kind = SkillKind.Normal;
-                s.summary = "지나간 자리에 가시덤불이 돋는다. 덤불을 밟은 적은 피해를 받고 느려진다.";
-                s.fieldGuide = "damage 틱당 피해 / cooldown 가만히 있을 때 덤불이 돋는 간격 / count 동시에 남는 덤불 수 / area 덤불 반지름\nduration 덤불 지속 / tickInterval / range 덤불 사이 이동 거리 / special 감속 비율 / special2 사라질 때 가시 폭발 피해(0=없음)";
-                s.icon = S("icon_bramble"); s.mainSprite = S("thorn_patch"); s.color = grass; s.finalColor = grassFinal;
-                s.levels = new[]
-                {
-                    L("지나간 자리에 가시덤불", 3f, 1.0f, 6, 0.7f, 0, 3f, 1.1f, 0.5f, 0.25f, 0),
-                    L("피해량 증가", 4.5f, 1.0f, 6, 0.7f, 0, 3f, 1.1f, 0.5f, 0.25f, 0),
-                    L("덤불 크기 증가", 4.5f, 1.0f, 6, 0.95f, 0, 3f, 1.1f, 0.5f, 0.25f, 0),
-                    L("덤불이 더 오래, 더 많이 남는다", 4.5f, 1.0f, 9, 0.95f, 0, 4.5f, 1.1f, 0.5f, 0.25f, 0),
-                    L("감속 강화", 4.5f, 1.0f, 9, 0.95f, 0, 4.5f, 1.1f, 0.5f, 0.4f, 0),
-                    L("피해량 추가 증가", 6.5f, 1.0f, 9, 0.95f, 0, 4.5f, 1.1f, 0.5f, 0.4f, 0),
-                    L("가시 덩굴숲: 덤불이 사라질 때 가시가 솟구친다", 7.5f, 1.0f, 10, 1.05f, 0, 4.5f, 1.1f, 0.5f, 0.4f, 14f),
-                };
-            }));
-
-            skills.Add(Skill("Skill_Flytrap", overwrite, s =>
-            {
-                s.id = SkillId.Flytrap; s.displayName = "식인꽃"; s.element = Element.Grass; s.kind = SkillKind.Normal;
-                s.summary = "발밑에 식인꽃을 심는다. 꽃은 그 자리를 지키며 가까운 적에게 씨앗을 쏜다.";
-                s.fieldGuide = "damage 씨앗 피해 / cooldown / count 심는 꽃 수 / area 꽃 크기 / speed 씨앗 속도 / duration 꽃 수명\nrange 사거리 / tickInterval 발사 간격 / special 한 번에 쏘는 씨앗 수\nextras: spreadAngle 여러 발 각도 간격, plantOffset 꽃 사이 거리, searchRange 심기 전 적 확인 반경";
-                s.icon = S("icon_flytrap"); s.mainSprite = S("flytrap"); s.subSprite = S("seed_shot"); s.color = grass; s.finalColor = grassFinal;
-                s.levels = new[]
-                {
-                    L("식인꽃 1송이", 7f, 6f, 1, 1.1f, 9f, 5f, 6f, 0.8f, 1, 0),
-                    L("피해량 증가", 10f, 6f, 1, 1.1f, 9f, 5f, 6f, 0.8f, 1, 0),
-                    L("꽃이 더 오래 버틴다", 10f, 6f, 1, 1.1f, 9f, 7f, 6f, 0.8f, 1, 0),
-                    L("발사 간격 감소", 10f, 6f, 1, 1.1f, 9f, 7f, 6f, 0.6f, 1, 0),
-                    L("식인꽃 2송이", 10f, 6f, 2, 1.1f, 9f, 7f, 6f, 0.6f, 1, 0),
-                    L("피해량 추가 증가", 13f, 6f, 2, 1.1f, 9f, 7f, 6f, 0.6f, 1, 0),
-                    L("거대 식인꽃: 씨앗 3갈래, 사거리 증가", 15f, 6f, 2, 1.5f, 10f, 7f, 7f, 0.6f, 3, 0),
-                };
-                s.extras = new[] { X("spreadAngle", 16f), X("plantOffset", 1.4f), X("searchRange", 9f) };
-            }));
-
-            skills.Add(Skill("Skill_LeafBlade", overwrite, s =>
-            {
-                s.id = SkillId.LeafBlade; s.displayName = "잎날 회오리"; s.element = Element.Grass; s.kind = SkillKind.Normal;
-                s.summary = "잎날이 플레이어 주위를 돌며 가까이 온 적을 벤다.";
-                s.fieldGuide = "damage 1회 피해 / count 잎날 수 / area 회전 반경 / speed 회전 속도(도/초) / tickInterval 적별 재피격 간격\nspecial 잎날 판정 반지름 / special2 폭풍 확장 배율(0=없음)\nextras: stormPeriod 폭풍 한 주기(초), leafSize 잎날 표시 길이";
-                s.icon = S("icon_leaf_blade"); s.mainSprite = S("leaf_blade"); s.color = grass; s.finalColor = grassFinal;
-                s.levels = new[]
-                {
-                    L("잎날 2장", 5f, 0, 2, 1.6f, 200f, 0, 0, 0.5f, 0.45f, 0),
-                    L("피해량 증가", 7f, 0, 2, 1.6f, 200f, 0, 0, 0.5f, 0.45f, 0),
-                    L("잎날 3장", 7f, 0, 3, 1.6f, 200f, 0, 0, 0.5f, 0.45f, 0),
-                    L("회전 반경·속도 증가", 7f, 0, 3, 2.0f, 240f, 0, 0, 0.5f, 0.45f, 0),
-                    L("잎날 4장", 7f, 0, 4, 2.0f, 240f, 0, 0, 0.5f, 0.45f, 0),
-                    L("피해량 추가 증가", 9.5f, 0, 4, 2.0f, 240f, 0, 0, 0.5f, 0.45f, 0),
-                    L("잎날 폭풍: 잎날 5장, 회전 반경이 주기적으로 크게 넓어진다", 11f, 0, 5, 2.0f, 260f, 0, 0, 0.5f, 0.55f, 2.2f),
-                };
-                s.extras = new[] { X("stormPeriod", 3f), X("leafSize", 0.75f) };
-            }));
+            skills.Add(Skill("Skill_Bramble", overwrite, FillBramble));
+            skills.Add(Skill("Skill_Flytrap", overwrite, FillFlytrap));
+            skills.Add(Skill("Skill_ThornShield", overwrite, FillThornShield));
 
             // ---- 전용 궁극기 (최대 Lv.5)
-            skills.Add(Skill("Skill_WorldTree", overwrite, s =>
-            {
-                s.id = SkillId.WorldTree; s.displayName = "세계수"; s.element = Element.Grass; s.kind = SkillKind.Ultimate;
-                s.summary = "적이 몰린 곳에 거대한 나무가 솟는다. 범위 안의 적을 뿌리로 묶고 체력을 빨아들여 플레이어를 회복시킨다.";
-                s.fieldGuide = "damage 틱당 피해 / cooldown / area 반지름 / duration / tickInterval / range 탐색 반경\nspecial 붙잡은 적 1마리당 틱 회복량 / special2 틱당 회복 상한\nextras: finalBurstMul Lv.5 씨앗 폭풍 피해 배율(틱 피해 × 이 값)";
-                s.icon = S("icon_world_tree"); s.mainSprite = S("world_tree"); s.subSprite = S("root"); s.color = grass; s.finalColor = grassFinal;
-                s.levels = new[]
-                {
-                    L("세계수: 범위 안의 적을 묶고 체력을 빨아들인다", 4f, 15f, 1, 2.8f, 0, 6f, 8f, 0.6f, 0.15f, 2f),
-                    L("범위 증가", 4f, 15f, 1, 3.6f, 0, 6f, 8f, 0.6f, 0.15f, 2f),
-                    L("흡수 피해 증가", 6f, 15f, 1, 3.6f, 0, 6f, 8f, 0.6f, 0.15f, 2f),
-                    L("회복량 증가", 6f, 15f, 1, 3.6f, 0, 6f, 8f, 0.6f, 0.25f, 3f),
-                    L("생명의 나무: 사라질 때 씨앗 폭풍 (범위 안 모든 적에게 큰 피해)", 7.5f, 15f, 1, 3.6f, 0, 6f, 8f, 0.6f, 0.25f, 3f),
-                };
-                s.extras = new[] { X("finalBurstMul", 4f) };
-            }));
+            skills.Add(Skill("Skill_WorldTree", overwrite, FillWorldTree));
 
             skills.Add(Skill("Skill_FirePillar", overwrite, s =>
             {
@@ -612,6 +662,14 @@ namespace ElementMage.EditorTools
             return e;
         }
 
+        static void Refill(string path, System.Action<SkillData> fill)
+        {
+            var s = AssetDatabase.LoadAssetAtPath<SkillData>(path);
+            if (s == null) return;
+            fill(s);
+            EditorUtility.SetDirty(s);
+        }
+
         static SkillData Skill(string file, bool overwrite, System.Action<SkillData> fill)
         {
             SkillData s = LoadOrCreate<SkillData>(DataDir + "/Skills/" + file + ".asset", out bool created);
@@ -727,12 +785,12 @@ namespace ElementMage.EditorTools
             {
                 var db = AssetDatabase.LoadAssetAtPath<GameDatabase>(ProjectBuilder.DatabasePath);
                 // 새 아트가 생성된 뒤에만 갱신한다 (가장 마지막에 추가된 그림으로 확인)
-                if (db != null && db.dataVersion < ProjectBuilder.DataVersion && File.Exists(ProjectBuilder.SpriteDir + "/world_tree.png"))
+                if (db != null && db.dataVersion < ProjectBuilder.DataVersion && File.Exists(ProjectBuilder.SpriteDir + "/thorn_shield.png"))
                 {
                     int before = db.dataVersion;
                     ProjectBuilder.Build(false);
                     ProjectBuilder.Migrate(before);
-                    Debug.Log("[ElementMage] 데이터 구성을 갱신했습니다 (풀 원소 추가).");
+                    Debug.Log("[ElementMage] 데이터 구성을 갱신했습니다 (풀 원소 재기획).");
                 }
             }
             if (hasData && inBuildList) return;

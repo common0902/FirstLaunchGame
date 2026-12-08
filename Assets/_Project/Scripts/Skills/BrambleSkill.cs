@@ -4,12 +4,14 @@ using UnityEngine;
 namespace ElementMage
 {
     /// <summary>
-    /// 가시밭: 플레이어가 지나간 자리에 가시덤불이 돋는다. 밟은 적은 주기적으로 피해를 받고 느려진다.
-    /// 쫓아오는 적이 플레이어 경로를 밟게 되므로 도망치며 싸우는 스킬. 가만히 있으면 발밑에만 돋는다.
+    /// 가시밭: 플레이어가 지나간 자리에 가시덤불이 돋는다. 덤불 안에서 빨리 움직이는 적일수록 더 많이 찔린다
+    /// (틱 사이 실제로 움직인 거리에 비례). 박쥐처럼 빠른 적과, 덤불을 가로질러 돌진하는 보스에게 특히 아프다.
+    /// 묶여서 못 움직이는 적도 기본 피해는 받는다. 감속은 없다 (느려지면 피해가 줄어 스스로를 약하게 만들기 때문).
     /// Lv.7 가시 덩굴숲: 덤불이 사라질 때 가시가 솟구쳐 범위 피해.
-    /// 수치: damage(틱당 피해), cooldown(가만히 있을 때 덤불이 돋는 간격), count(동시에 유지되는 덤불 수),
+    /// 수치: damage(틱당 기본 피해), cooldown(가만히 있을 때 덤불이 돋는 간격), count(동시에 유지되는 덤불 수),
     ///       area(덤불 반지름), duration(덤불 지속), tickInterval, range(덤불 사이 이동 거리),
-    ///       special(감속 비율), special2(사라질 때 가시 폭발 피해, 0=없음)
+    ///       special(움직인 거리 1칸당 추가 피해), special2(사라질 때 가시 폭발 피해, 0=없음)
+    /// extras: maxMovePerTick(한 틱에 피해로 치는 이동 거리 상한 — 보스 돌진 피해 상한)
     /// </summary>
     public class BrambleSkill : SkillBase
     {
@@ -82,7 +84,11 @@ namespace ElementMage
         Transform tr;
         public BrambleSkill Owner { get; private set; }
         public Vector2 Center { get; private set; }
-        float radius, life, time, tickTimer, tickInterval, damage, slow, burstDamage;
+        // 덤불 안 적의 지난 틱 위치 (움직인 거리 계산용)
+        readonly Dictionary<int, Vector2> lastPos = new Dictionary<int, Vector2>(32);
+        readonly HashSet<int> seen = new HashSet<int>();
+        readonly List<int> stale = new List<int>(16);
+        float radius, life, time, tickTimer, tickInterval, damage, perUnit, maxMove, burstDamage;
         bool withering;
         Color color;
 
@@ -102,8 +108,10 @@ namespace ElementMage
             life = Mathf.Max(0.3f, s.duration);
             tickInterval = Mathf.Max(0.05f, s.tickInterval);
             damage = skill.Dmg(s.damage);
-            slow = s.special;
+            perUnit = skill.Dmg(s.special);
+            maxMove = skill.Data.Extra("maxMovePerTick", 3f);
             burstDamage = skill.Dmg(s.special2);
+            lastPos.Clear();
             color = skill.MainColor;
             time = 0f;
             tickTimer = tickInterval * 0.5f;
@@ -142,14 +150,30 @@ namespace ElementMage
             {
                 tickTimer += tickInterval;
                 EnemyQuery.Circle(Center, radius, buffer);
+                seen.Clear();
+                Color bright = Color.Lerp(color, Color.white, 0.45f);
                 for (int i = 0; i < buffer.Count; i++)
                 {
                     Enemy e = buffer[i];
-                    if (DamageSystem.Deal(e, damage, Element.Grass)) continue;
-                    e.SetSlow(slow, tickInterval + 0.15f);
+                    Vector2 p = e.Position;
+                    seen.Add(e.Uid);
+                    // 처음 들어온 적은 덤불 가장자리에서 들어왔다고 보고 거리를 잰다
+                    float moved = lastPos.TryGetValue(e.Uid, out Vector2 prev)
+                        ? (p - prev).magnitude
+                        : Mathf.Max(0f, radius - (p - Center).magnitude);
+                    lastPos[e.Uid] = p;
+                    moved = Mathf.Min(moved, maxMove);
+                    float dmg = damage + perUnit * moved;
+                    // 빠르게 가로지른 적: 가시가 크게 박힌다
+                    if (moved >= 1.2f) Vfx.SparksCone(p, Vector2.up, 80f, bright, 4, 3f, 7f);
+                    DamageSystem.Deal(e, dmg, Element.Grass);
                 }
+                // 덤불을 벗어난 적은 기록에서 지운다
+                stale.Clear();
+                foreach (var kv in lastPos) if (!seen.Contains(kv.Key)) stale.Add(kv.Key);
+                for (int i = 0; i < stale.Count; i++) lastPos.Remove(stale[i]);
                 if (buffer.Count > 0)
-                    Vfx.SparksCone(Center, Vector2.up, 70f, Color.Lerp(color, Color.white, 0.4f), 2, 2f, 4.5f);
+                    Vfx.SparksCone(Center, Vector2.up, 70f, bright, 2, 2f, 4.5f);
             }
             Apply();
         }

@@ -302,6 +302,8 @@ namespace ElementMage
                            " reactions=" + DamageSystem.ReactionCount +
                            " (steam=" + DamageSystem.SteamCount + " wildfire=" + DamageSystem.WildfireCount + " bloom=" + DamageSystem.BloomCount + ")" +
                            " sprouts=" + GrassReactions.SproutCount + " healed=" + Mathf.RoundToInt(gm.Player.Health.HealedTotal) +
+                           " swallowed=" + FlytrapSkill.Swallowed + " blocks=" + ThornShieldSkill.Blocks + "/" + ThornShieldSkill.Breaks +
+                           " treeHeal=" + Mathf.RoundToInt(WorldTreeSkill.HealedInside) +
                            " totalDamage=" + Mathf.RoundToInt(DamageSystem.TotalDamage));
             foreach (SkillBase s in skills.Actives)
                 log.AppendLine("  skill " + s.Data.displayName + " Lv." + s.Level + (s.Evolved ? " (evolved)" : ""));

@@ -32,12 +32,13 @@ namespace ElementMage
             Color fire = db.fireColor;
             Color hot = Color.Lerp(fire, Color.white, 0.5f);
 
-            // 반응이 일어난 자리: 불꽃이 확 일어나고 잎사귀가 타며 흩어진다
-            Fx.Glow(center, 2.6f, Gfx.WithAlpha(fire, 0.6f), 0.3f);
-            Fx.Shockwave(center, 1.3f, Gfx.WithAlpha(hot, 0.7f), 0.3f);
-            Vfx.SparksCone(center, Vector2.up, 50f, hot, 6, 4f, 9f);
-            Vfx.Burst(center, Color.Lerp(db.grassColor, fire, 0.6f), 6, 1.5f, 4f, 0.1f, 0.2f, 0.4f, 0.7f);
-            Vfx.SmokePuff(center, new Color(0.2f, 0.17f, 0.15f, 0.3f), 3, 0.4f, 1f, 0.8f);
+            // 반응이 일어난 자리: 불길이 확 솟고 타는 잎사귀가 흩어진다
+            Fx.Explosion(center, 1.2f, fire);
+            Vfx.SparksCone(center, Vector2.up, 50f, hot, 10, 5f, 11f);
+            Vfx.Burst(center, Color.Lerp(db.grassColor, fire, 0.6f), 10, 1.5f, 5f, 0.12f, 0.24f, 0.4f, 0.8f);
+            for (int i = 0; i < 6; i++)
+                Vfx.Glow(center + Random.insideUnitCircle * 0.5f, Vector2.up * Random.Range(2f, 4f), Random.Range(0.3f, 0.5f), 0.5f, fire);
+            DamagePopup.ShowText(center, "산불!", hot);
             DamageSystem.Deal(source, cfg.wildfireDamage, Element.None, false);
 
             // 가까운 적부터 몇 마리에게 옮겨붙는다
@@ -64,14 +65,17 @@ namespace ElementMage
                 Vector2 to = e.Position;
                 // 불길이 옮겨 가는 줄기
                 Vector2 delta = to - center;
-                int steps = Mathf.Clamp(Mathf.RoundToInt(delta.magnitude * 3f), 3, 8);
+                int steps = Mathf.Clamp(Mathf.RoundToInt(delta.magnitude * 4f), 4, 12);
                 for (int s = 1; s <= steps; s++)
                 {
                     float t = s / (float)steps;
-                    Vector2 p = center + delta * t + Vector2.up * Mathf.Sin(t * Mathf.PI) * 0.5f;
-                    Vfx.Glow(p, Vector2.up * Random.Range(0.4f, 1.2f), Random.Range(0.18f, 0.3f), Random.Range(0.25f, 0.4f), fire);
+                    Vector2 p = center + delta * t + Vector2.up * Mathf.Sin(t * Mathf.PI) * 0.7f;
+                    Vfx.Glow(p, Vector2.up * Random.Range(0.6f, 1.6f), Random.Range(0.28f, 0.42f), Random.Range(0.35f, 0.5f), fire);
+                    Vfx.Glow(p, Vector2.up * Random.Range(0.6f, 1.6f), Random.Range(0.12f, 0.2f), 0.3f, hot);
                 }
-                Vfx.Sparks(to, hot, 3, 3f, 7f);
+                // 옮겨붙은 자리에서도 불이 확 붙는다
+                Fx.Glow(to, 1.6f, Gfx.WithAlpha(fire, 0.6f), 0.3f);
+                Vfx.Sparks(to, hot, 5, 3f, 8f);
 
                 if (DamageSystem.Deal(e, cfg.wildfireSpreadDamage, Element.None, false)) continue;
                 e.SetBurn(cfg.burnDuration);
@@ -85,8 +89,10 @@ namespace ElementMage
         {
             GameDatabase db = GameManager.Db;
             BloomFx.Play(center, cfg.bloomRadius);
-            Vfx.Burst(center, db.bloomColor, 8, 1.5f, 4.5f, 0.12f, 0.24f, 0.4f, 0.7f);
-            Vfx.Burst(center, db.grassColor, 5, 1f, 3f, 0.1f, 0.18f, 0.4f, 0.6f);
+            Fx.Shockwave(center, cfg.bloomRadius, Gfx.WithAlpha(db.bloomColor, 0.8f), 0.4f);
+            Vfx.Burst(center, db.bloomColor, 14, 1.5f, 5f, 0.14f, 0.28f, 0.5f, 0.9f);
+            Vfx.Burst(center, db.grassColor, 8, 1f, 3.5f, 0.1f, 0.2f, 0.4f, 0.7f);
+            DamagePopup.ShowText(center, "개화!", Color.Lerp(db.bloomColor, Color.white, 0.3f));
 
             EnemyQuery.Circle(center, cfg.bloomRadius, buffer);
             for (int i = 0; i < buffer.Count; i++)
