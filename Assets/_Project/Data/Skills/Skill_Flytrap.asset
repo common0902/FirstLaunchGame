@@ -17,98 +17,98 @@ MonoBehaviour:
   element: 3
   kind: 0
   icon: {fileID: 21300000, guid: 9ac9adea4e92ec542a423e914e1ccef1, type: 3}
-  summary: "\uBC1C\uBC11\uC5D0 \uC2DD\uC778\uAF43\uC744 \uC2EC\uB294\uB2E4. \uAF43\uC740 \uADF8 \uC790\uB9AC\uB97C \uC9C0\uD0A4\uBA70 \uAC00\uAE4C\uC6B4 \uC801\uC5D0\uAC8C \uC528\uC557\uC744 \uC3DC\uB2E4."
-  fieldGuide: "damage \uC528\uC557 \uD53C\uD574 / cooldown / count \uC2EC\uB294 \uAF43 \uC218 / area \uAF43 \uD06C\uAE30 / speed \uC528\uC557 \uC18D\uB3C4 / duration \uAF43 \uC218\uBA85\nrange \uC0AC\uAC70\uB9AC / tickInterval \uBC1C\uC0AC \uAC04\uACA9 / special \uD55C \uBC88\uC5D0 \uC3D8\uB294 \uC528\uC557 \uC218\nextras: spreadAngle \uC5EC\uB7EC \uBC1C \uAC01\uB3C4 \uAC04\uACA9, plantOffset \uAF43 \uC0AC\uC774 \uAC70\uB9AC, searchRange \uC2EC\uAE30 \uC804 \uC801 \uD655\uC778 \uBC18\uACBD"
-  mainSprite: {fileID: 21300000, guid: 0f80f396f749ba2479ee4690a96a22d2, type: 3}
-  subSprite: {fileID: 21300000, guid: 67feacbb189bae9428e28cd0c69a6411, type: 3}
-  effectSprite: {fileID: 0}
+  summary: "\uBC1C\uBC11\uC5D0 \uC2DD\uC778\uAF43\uC744 \uC2EC\uB294\uB2E4. \uAF43\uC740 \uAC00\uAE4C\uC774 \uC628 \uC801\uC744 \uBAA9\uC744 \uBED7\uC5B4 \uCF71 \uAE68\uBB3C\uACE0, \uC57D\uD55C \uC801\uC740 \uD1B5\uC9F8\uB85C \uC0BC\uD0A8\uB2E4."
+  fieldGuide: "damage \uAE68\uBB3C\uAE30 \uD53C\uD574 / cooldown / count \uC2EC\uB294 \uAF43 \uC218 / area \uAF43 \uD06C\uAE30 / speed \uAF43 \uD558\uB098\uC758 \uBA38\uB9AC \uC218(\uCD5C\uB300 2) / duration \uAF43 \uC218\uBA85\nrange \uBAA9\uC774 \uB2FF\uB294 \uAC70\uB9AC / tickInterval \uB2E4\uC74C \uAE68\uBB3C\uAE30\uAE4C\uC9C0 / special \uC0BC\uD0B4 \uBC30\uC728(\uB0A8\uC740 \uCCB4\uB825 \u2264 \uAE68\uBB3C\uAE30 \uD53C\uD574 \xD7 \uC774 \uAC12\uC774\uBA74 \uC0BC\uD0B4, \uBCF4\uC2A4 \uC81C\uC678, 0=\uC548 \uC0BC\uD0B4) / special2 \uC0BC\uD0A8 \uB4A4 \uC539\uB294 \uC2DC\uAC04\nextras: plantOffset \uAF43 \uC0AC\uC774 \uAC70\uB9AC, searchRange \uC2EC\uAE30 \uC804 \uC801 \uD655\uC778 \uBC18\uACBD, lungeTime \uBAA9\uC744 \uBED7\uB294 \uC2DC\uAC04"
+  mainSprite: {fileID: 21300000, guid: c0d628366b2054148954328e482a2045, type: 3}
+  subSprite: {fileID: 21300000, guid: c4d47135e22e17d4795c9a94b7bfe1d6, type: 3}
+  effectSprite: {fileID: 21300000, guid: 868f577f17ce39a4b92c109549962ceb, type: 3}
   color: {r: 0.45, g: 0.9, b: 0.3, a: 1}
   finalColor: {r: 0.8, g: 1, b: 0.35, a: 1}
   levels:
-  - description: "\uC2DD\uC778\uAF43 1\uC1A1\uC774"
-    damage: 7
-    cooldown: 6
+  - description: "\uC2DD\uC778\uAF43 1\uC1A1\uC774: \uAC00\uAE4C\uC774 \uC628 \uC801\uC744 \uAE68\uBB3C\uACE0, \uC57D\uD55C \uC801\uC740 \uC0BC\uD0A8\uB2E4"
+    damage: 18
+    cooldown: 7
     count: 1
-    area: 1.1
-    speed: 9
-    duration: 5
-    range: 6
-    tickInterval: 0.8
-    special: 1
-    special2: 0
+    area: 1.3
+    speed: 1
+    duration: 6
+    range: 2.5
+    tickInterval: 0.7
+    special: 1.5
+    special2: 1.2
   - description: "\uD53C\uD574\uB7C9 \uC99D\uAC00"
-    damage: 10
-    cooldown: 6
+    damage: 24
+    cooldown: 7
     count: 1
-    area: 1.1
-    speed: 9
-    duration: 5
-    range: 6
-    tickInterval: 0.8
-    special: 1
-    special2: 0
+    area: 1.3
+    speed: 1
+    duration: 6
+    range: 2.5
+    tickInterval: 0.7
+    special: 1.5
+    special2: 1.2
   - description: "\uAF43\uC774 \uB354 \uC624\uB798 \uBC84\uD2F4\uB2E4"
-    damage: 10
-    cooldown: 6
+    damage: 24
+    cooldown: 7
     count: 1
-    area: 1.1
-    speed: 9
-    duration: 7
-    range: 6
-    tickInterval: 0.8
-    special: 1
-    special2: 0
-  - description: "\uBC1C\uC0AC \uAC04\uACA9 \uAC10\uC18C"
-    damage: 10
-    cooldown: 6
+    area: 1.3
+    speed: 1
+    duration: 8
+    range: 2.5
+    tickInterval: 0.7
+    special: 1.5
+    special2: 1.2
+  - description: "\uB354 \uBE68\uB9AC \uAE68\uBB3C\uACE0, \uB354 \uBE68\uB9AC \uC539\uB294\uB2E4"
+    damage: 24
+    cooldown: 7
     count: 1
-    area: 1.1
-    speed: 9
-    duration: 7
-    range: 6
-    tickInterval: 0.6
-    special: 1
-    special2: 0
+    area: 1.3
+    speed: 1
+    duration: 8
+    range: 2.5
+    tickInterval: 0.5
+    special: 1.5
+    special2: 0.8
   - description: "\uC2DD\uC778\uAF43 2\uC1A1\uC774"
-    damage: 10
-    cooldown: 6
+    damage: 24
+    cooldown: 7
     count: 2
-    area: 1.1
-    speed: 9
-    duration: 7
-    range: 6
-    tickInterval: 0.6
-    special: 1
-    special2: 0
-  - description: "\uD53C\uD574\uB7C9 \uCD94\uAC00 \uC99D\uAC00"
-    damage: 13
-    cooldown: 6
+    area: 1.3
+    speed: 1
+    duration: 8
+    range: 2.5
+    tickInterval: 0.5
+    special: 1.5
+    special2: 0.8
+  - description: "\uB354 \uD070 \uC801\uB3C4 \uC0BC\uD0A8\uB2E4"
+    damage: 24
+    cooldown: 7
     count: 2
-    area: 1.1
-    speed: 9
-    duration: 7
-    range: 6
-    tickInterval: 0.6
-    special: 1
-    special2: 0
-  - description: "\uAC70\uB300 \uC2DD\uC778\uAF43: \uC528\uC557 3\uAC08\uB798, \uC0AC\uAC70\uB9AC \uC99D\uAC00"
-    damage: 15
-    cooldown: 6
+    area: 1.3
+    speed: 1
+    duration: 8
+    range: 2.5
+    tickInterval: 0.5
+    special: 2.2
+    special2: 0.8
+  - description: "\uAC70\uB300 \uC2DD\uC778\uAF43: \uBA38\uB9AC 2\uAC1C, \uBAA9\uC774 \uB354 \uAE38\uB2E4"
+    damage: 30
+    cooldown: 7
     count: 2
-    area: 1.5
-    speed: 10
-    duration: 7
-    range: 7
-    tickInterval: 0.6
-    special: 3
-    special2: 0
+    area: 1.6
+    speed: 2
+    duration: 8
+    range: 3.2
+    tickInterval: 0.5
+    special: 2.2
+    special2: 0.8
   extras:
-  - key: spreadAngle
-    value: 16
   - key: plantOffset
-    value: 1.4
+    value: 1.6
   - key: searchRange
     value: 9
+  - key: lungeTime
+    value: 0.1
   hasEvolution: 0
   evolutionName: 
   evolutionDescription: 

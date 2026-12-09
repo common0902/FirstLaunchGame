@@ -17,92 +17,94 @@ MonoBehaviour:
   element: 3
   kind: 0
   icon: {fileID: 21300000, guid: 6b5c13661dd595943808d5e0b2f48841, type: 3}
-  summary: "\uC9C0\uB098\uAC04 \uC790\uB9AC\uC5D0 \uAC00\uC2DC\uB364\uBD88\uC774 \uB3CB\uB294\uB2E4. \uB364\uBD88\uC744 \uBC1F\uC740 \uC801\uC740 \uD53C\uD574\uB97C \uBC1B\uACE0 \uB290\uB824\uC9C4\uB2E4."
-  fieldGuide: "damage \uD2F1\uB2F9 \uD53C\uD574 / cooldown \uAC00\uB9CC\uD788 \uC788\uC744 \uB54C \uB364\uBD88\uC774 \uB3CB\uB294 \uAC04\uACA9 / count \uB3D9\uC2DC\uC5D0 \uB0A8\uB294 \uB364\uBD88 \uC218 / area \uB364\uBD88 \uBC18\uC9C0\uB984\nduration \uB364\uBD88 \uC9C0\uC18D / tickInterval / range \uB364\uBD88 \uC0AC\uC774 \uC774\uB3D9 \uAC70\uB9AC / special \uAC10\uC18D \uBE44\uC728 / special2 \uC0AC\uB77C\uC9C8 \uB54C \uAC00\uC2DC \uD3ED\uBC1C \uD53C\uD574(0=\uC5C6\uC74C)"
+  summary: "\uC9C0\uB098\uAC04 \uC790\uB9AC\uC5D0 \uAC00\uC2DC\uB364\uBD88\uC774 \uB3CB\uB294\uB2E4. \uB364\uBD88 \uC548\uC5D0\uC11C \uBE68\uB9AC \uC6C0\uC9C1\uC774\uB294 \uC801\uC77C\uC218\uB85D \uB354 \uB9CE\uC774 \uCC14\uB9B0\uB2E4."
+  fieldGuide: "damage \uD2F1\uB2F9 \uAE30\uBCF8 \uD53C\uD574(\uBB36\uC778 \uC801\uB3C4 \uBC1B\uC74C) / cooldown \uAC00\uB9CC\uD788 \uC788\uC744 \uB54C \uB364\uBD88\uC774 \uB3CB\uB294 \uAC04\uACA9 / count \uB3D9\uC2DC\uC5D0 \uB0A8\uB294 \uB364\uBD88 \uC218 / area \uB364\uBD88 \uBC18\uC9C0\uB984\nduration \uB364\uBD88 \uC9C0\uC18D / tickInterval / range \uB364\uBD88 \uC0AC\uC774 \uC774\uB3D9 \uAC70\uB9AC / special \uB364\uBD88 \uC548\uC5D0\uC11C \uC6C0\uC9C1\uC778 \uAC70\uB9AC 1\uCE78\uB2F9 \uCD94\uAC00 \uD53C\uD574 / special2 \uC0AC\uB77C\uC9C8 \uB54C \uAC00\uC2DC \uD3ED\uBC1C \uD53C\uD574(0=\uC5C6\uC74C)\nextras: maxMovePerTick \uD55C \uD2F1\uC5D0 \uD53C\uD574\uB85C \uCE58\uB294 \uC774\uB3D9 \uAC70\uB9AC \uC0C1\uD55C(\uBCF4\uC2A4 \uB3CC\uC9C4 \uD53C\uD574 \uC0C1\uD55C)"
   mainSprite: {fileID: 21300000, guid: 4dc04805680b8a84fbc7497c626b7ebe, type: 3}
   subSprite: {fileID: 0}
   effectSprite: {fileID: 0}
   color: {r: 0.45, g: 0.9, b: 0.3, a: 1}
   finalColor: {r: 0.8, g: 1, b: 0.35, a: 1}
   levels:
-  - description: "\uC9C0\uB098\uAC04 \uC790\uB9AC\uC5D0 \uAC00\uC2DC\uB364\uBD88"
-    damage: 3
+  - description: "\uC9C0\uB098\uAC04 \uC790\uB9AC\uC5D0 \uAC00\uC2DC\uB364\uBD88 (\uBE68\uB9AC \uC9C0\uB098\uAC00\uB294 \uC801\uC77C\uC218\uB85D \uB354 \uCC14\uB9B0\uB2E4)"
+    damage: 1.5
     cooldown: 1
     count: 6
     area: 0.7
     speed: 0
     duration: 3
-    range: 1.1
-    tickInterval: 0.5
-    special: 0.25
+    range: 1.3
+    tickInterval: 0.4
+    special: 5
     special2: 0
   - description: "\uD53C\uD574\uB7C9 \uC99D\uAC00"
-    damage: 4.5
+    damage: 2
     cooldown: 1
     count: 6
     area: 0.7
     speed: 0
     duration: 3
-    range: 1.1
-    tickInterval: 0.5
-    special: 0.25
+    range: 1.3
+    tickInterval: 0.4
+    special: 7
     special2: 0
   - description: "\uB364\uBD88 \uD06C\uAE30 \uC99D\uAC00"
-    damage: 4.5
+    damage: 2
     cooldown: 1
     count: 6
-    area: 0.95
+    area: 0.9
     speed: 0
     duration: 3
-    range: 1.1
-    tickInterval: 0.5
-    special: 0.25
+    range: 1.5
+    tickInterval: 0.4
+    special: 7
     special2: 0
   - description: "\uB364\uBD88\uC774 \uB354 \uC624\uB798, \uB354 \uB9CE\uC774 \uB0A8\uB294\uB2E4"
-    damage: 4.5
+    damage: 2
     cooldown: 1
     count: 9
-    area: 0.95
+    area: 0.9
     speed: 0
     duration: 4.5
-    range: 1.1
-    tickInterval: 0.5
-    special: 0.25
+    range: 1.5
+    tickInterval: 0.4
+    special: 7
     special2: 0
-  - description: "\uAC10\uC18D \uAC15\uD654"
-    damage: 4.5
+  - description: "\uBE60\uB974\uAC8C \uC9C0\uB0A0\uC218\uB85D \uB354 \uC544\uD504\uB2E4"
+    damage: 2
     cooldown: 1
     count: 9
-    area: 0.95
+    area: 0.9
     speed: 0
     duration: 4.5
-    range: 1.1
-    tickInterval: 0.5
-    special: 0.4
+    range: 1.5
+    tickInterval: 0.4
+    special: 10
     special2: 0
   - description: "\uD53C\uD574\uB7C9 \uCD94\uAC00 \uC99D\uAC00"
-    damage: 6.5
+    damage: 3
     cooldown: 1
     count: 9
-    area: 0.95
+    area: 0.9
     speed: 0
     duration: 4.5
-    range: 1.1
-    tickInterval: 0.5
-    special: 0.4
+    range: 1.5
+    tickInterval: 0.4
+    special: 12
     special2: 0
   - description: "\uAC00\uC2DC \uB369\uAD74\uC232: \uB364\uBD88\uC774 \uC0AC\uB77C\uC9C8 \uB54C \uAC00\uC2DC\uAC00 \uC19F\uAD6C\uCE5C\uB2E4"
-    damage: 7.5
+    damage: 3.5
     cooldown: 1
     count: 10
-    area: 1.05
+    area: 1
     speed: 0
     duration: 4.5
-    range: 1.1
-    tickInterval: 0.5
-    special: 0.4
+    range: 1.6
+    tickInterval: 0.4
+    special: 13
     special2: 14
-  extras: []
+  extras:
+  - key: maxMovePerTick
+    value: 3
   hasEvolution: 0
   evolutionName: 
   evolutionDescription: 

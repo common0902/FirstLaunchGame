@@ -67,15 +67,15 @@ MonoBehaviour:
   reactionDamage: 18
   reactionRadius: 1.5
   reactionCooldown: 1
-  wildfireDamage: 14
-  wildfireSpreadRadius: 2.4
-  wildfireSpreadCount: 4
-  wildfireSpreadDamage: 6
+  wildfireDamage: 25
+  wildfireSpreadRadius: 3
+  wildfireSpreadCount: 5
+  wildfireSpreadDamage: 12
   wildfireChainDelay: 0.25
-  bloomDamage: 10
-  bloomRadius: 1.6
-  bloomRootDuration: 1.2
-  bloomHeal: 1.5
+  bloomDamage: 18
+  bloomRadius: 2.2
+  bloomRootDuration: 1.5
+  bloomHeal: 2
   bloomHealInterval: 0.5
   ownedUpgradeWeight: 2
   newSkillWeight: 1
