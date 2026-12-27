@@ -1,0 +1,100 @@
+using UnityEngine;
+
+namespace ElementMage
+{
+    /// <summary>
+    /// 캐릭터 비주얼 골격. Animator가 움직이는 노드와 코드가 다루는 노드를 분리한다.
+    ///   Body   : 코드 담당 (크기, 좌우 반전, 휩쓸림 회전). Animator 컴포넌트가 붙는다. 원점은 발밑
+    ///   Motion : 애니메이션 레이어 0 (대기·걷기·이동·사망)
+    ///   React  : 애니메이션 레이어 1 (공격·피격). 노드가 달라서 맞아도 걷기가 끊기지 않는다
+    ///   Visual : 스프라이트. 그림을 바꿔도 클립은 그대로 쓸 수 있다
+    /// Body의 크기가 캐릭터 폭이므로 클립 안의 위치 1 = 캐릭터 폭 1배.
+    /// </summary>
+    public class SpriteRig
+    {
+        public static readonly int MoveState = Animator.StringToHash("Move");
+        public static readonly int DieState = Animator.StringToHash("Die");
+        static readonly int MovingParam = Animator.StringToHash("Moving");
+        static readonly int MoveSpeedParam = Animator.StringToHash("MoveSpeed");
+        static readonly int HitParam = Animator.StringToHash("Hit");
+        static readonly int CastParam = Animator.StringToHash("Cast");
+        static readonly int DieParam = Animator.StringToHash("Die");
+
+        /// <summary>그림에서 발(그림자 중심)이 중심보다 아래에 있는 비율</summary>
+        const float FootRatio = 0.4f;
+
+        public readonly SpriteRenderer Renderer;
+        public readonly Animator Animator;
+        public bool FacingLeft { get; private set; }
+
+        readonly Transform body, visual;
+        float width = 1f;
+        float moveSpeed = 1f;
+        bool hasController;
+
+        public SpriteRig(Transform parent, int order)
+        {
+            body = new GameObject("Body").transform;
+            body.SetParent(parent, false);
+            var motion = new GameObject("Motion").transform;
+            motion.SetParent(body, false);
+            var react = new GameObject("React").transform;
+            react.SetParent(motion, false);
+            Renderer = Gfx.NewSprite("Visual", react, null, order, Color.white);
+            visual = Renderer.transform;
+            Animator = body.gameObject.AddComponent<Animator>();
+            Animator.applyRootMotion = false;
+        }
+
+        public void Setup(Sprite sprite, float worldWidth, RuntimeAnimatorController controller)
+        {
+            Renderer.sprite = sprite;
+            width = Mathf.Max(0.01f, worldWidth);
+            float k = Gfx.ScaleForWidth(sprite, 1f);
+            visual.localScale = Vector3.one * k;
+            float foot = sprite != null ? sprite.bounds.size.y * k * FootRatio : FootRatio;
+            visual.localPosition = new Vector3(0f, foot, 0f);
+            body.localPosition = new Vector3(0f, -foot * width, 0f);
+            body.localRotation = Quaternion.identity;
+            SetFacing(false);
+
+            hasController = controller != null;
+            if (Animator.runtimeAnimatorController != controller) Animator.runtimeAnimatorController = controller;
+            Animator.enabled = hasController;
+            moveSpeed = -1f;
+            SetMoveSpeed(1f);
+        }
+
+        /// <summary>좌우 반전. 몸 전체를 뒤집으므로 기울이는 동작도 바라보는 쪽에 맞춰진다.</summary>
+        public void SetFacing(bool left)
+        {
+            FacingLeft = left;
+            body.localScale = new Vector3(left ? -width : width, width, 1f);
+        }
+
+        public void SetTilt(float degrees) => body.localRotation = Quaternion.Euler(0f, 0f, degrees);
+
+        public void SetMoving(bool moving)
+        {
+            if (hasController) Animator.SetBool(MovingParam, moving);
+        }
+
+        /// <summary>걷기·이동 클립의 재생 배속</summary>
+        public void SetMoveSpeed(float multiplier)
+        {
+            if (!hasController || Mathf.Abs(multiplier - moveSpeed) < 0.03f) return;
+            moveSpeed = multiplier;
+            Animator.SetFloat(MoveSpeedParam, multiplier);
+        }
+
+        public void Hit() { if (hasController) Animator.SetTrigger(HitParam); }
+        public void Cast() { if (hasController) Animator.SetTrigger(CastParam); }
+        public void Die() { if (hasController) Animator.SetTrigger(DieParam); }
+
+        /// <summary>레이어 0의 상태를 바로 재생한다 (적의 이동 시작 시점을 흩뜨리거나, 사망 모션 재생용)</summary>
+        public void Play(int state, float normalizedTime)
+        {
+            if (hasController) Animator.Play(state, 0, normalizedTime);
+        }
+    }
+}

@@ -58,9 +58,7 @@ namespace ElementMage
         Rigidbody2D rb;
         CircleCollider2D col;
         SpriteRenderer sr;
-        Transform visual;
-        float baseScale;
-        float hitPop;
+        SpriteRig rig;
         float flashTimer;
         Material normalMaterial;
 
@@ -81,8 +79,10 @@ namespace ElementMage
             rb.linearDamping = 0f;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             col = gameObject.AddComponent<CircleCollider2D>();
-            sr = Gfx.NewSprite("Visual", transform, null, Gfx.OrderEnemy, Color.white);
-            visual = sr.transform;
+            rig = new SpriteRig(transform, Gfx.OrderEnemy);
+            // 화면 밖의 적은 애니메이션 계산을 건너뛴다
+            rig.Animator.cullingMode = AnimatorCullingMode.CullCompletely;
+            sr = rig.Renderer;
             normalMaterial = sr.sharedMaterial;
             rootSr = Gfx.NewSprite("Roots", transform, null, Gfx.OrderEnemy + 2, Color.white);
             rootSr.gameObject.SetActive(false);
@@ -123,7 +123,6 @@ namespace ElementMage
             impulse = Vector2.zero;
             impulseTimer = 0f;
             sweptTimer = 0f;
-            hitPop = 0f;
             flashTimer = 0f;
             sr.sharedMaterial = normalMaterial;
 
@@ -133,11 +132,11 @@ namespace ElementMage
             rb.mass = IsBoss ? 200f : 1f;
             col.radius = Radius;
 
-            sr.sprite = data.sprite;
+            rig.Setup(data.sprite, data.visualWidth, data.animator);
+            // 같은 종류의 적이 한꺼번에 똑같이 움직이지 않도록 시작 시점을 흩뜨린다
+            rig.Play(SpriteRig.MoveState, Random.value);
             sr.color = data.tint;
             sr.sortingOrder = IsBoss ? Gfx.OrderEnemy + 1 : Gfx.OrderEnemy;
-            baseScale = Gfx.ScaleForWidth(data.sprite, data.visualWidth);
-            visual.localScale = Vector3.one * baseScale;
 
             if (!byCollider.ContainsKey(col)) byCollider[col] = this;
             Active.Add(this);
@@ -229,6 +228,8 @@ namespace ElementMage
                 if (rootTimer <= 0f) rootSr.gameObject.SetActive(false);
             }
             if (slowTimer > 0f) slowTimer -= dt;
+            // 느려지면 동작도 느려지고, 묶이면 제자리에서 꿈틀댄다
+            rig.SetMoveSpeed(Mathf.Clamp(self.magnitude / Mathf.Max(0.1f, Data.moveSpeed), 0.35f, 1.8f));
 
             // 2) 외부 힘: 순간형이 걸려 있으면 그 힘만, 아니면 지속형 합계(상한 적용)
             Vector2 ext;
@@ -296,22 +297,13 @@ namespace ElementMage
             if (SeedTimer > 0f) c *= db.seedTint;
             sr.color = c;
 
-            sr.flipX = player.Position.x < rb.position.x;
+            rig.SetFacing(player.Position.x < rb.position.x);
             // 휩쓸린 적은 물살에 뒤집히듯 흔들린다
-            visual.localRotation = sweptTimer > 0f
-                ? Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 18f + Uid) * 22f)
-                : Quaternion.identity;
+            rig.SetTilt(sweptTimer > 0f ? Mathf.Sin(Time.time * 18f + Uid) * 22f : 0f);
             if (flashTimer > 0f)
             {
                 flashTimer -= dt;
                 if (flashTimer <= 0f) sr.sharedMaterial = normalMaterial;
-            }
-            if (hitPop > 0f)
-            {
-                // 맞는 순간 옆으로 눌렸다가 돌아오는 탄성
-                hitPop = Mathf.Max(0f, hitPop - dt * 7f);
-                float squash = hitPop * hitPop;
-                visual.localScale = new Vector3(baseScale * (1f + squash * 0.3f), baseScale * (1f - squash * 0.16f), baseScale);
             }
         }
 
@@ -322,7 +314,7 @@ namespace ElementMage
         {
             Hp -= amount;
             if (!feedback) return;
-            hitPop = 1f;
+            rig.Hit();
             Material flash = Vfx.Flash;
             if (flash != null)
             {
@@ -392,6 +384,7 @@ namespace ElementMage
                 if (SeedTimer > 0f) Sprout.Spawn(Position);
                 Fx.Puff(Position, Data.visualWidth * 1.3f, Gfx.WithAlpha(Color.white, 0.7f));
                 Vfx.Death(Position, Data.visualWidth);
+                EnemyCorpse.Spawn(Data, Position, rig.FacingLeft);
                 Juice.Shake(IsBoss ? 0.9f : 0.035f);
             }
             gameObject.SetActive(false);

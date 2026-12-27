@@ -24,22 +24,20 @@ namespace ElementMage
 
         GameManager gm;
         Transform tr;
-        SpriteRenderer sr;
         float speedBoost = 1f;
-        float baseScale;
-        float bobTime;
+        SpriteRig rig;
+        float nextCastAnim;
 
         public void Init(GameManager manager)
         {
             gm = manager;
             tr = transform;
             GameDatabase db = gm.Database;
-            sr = Gfx.NewSprite("Visual", tr, db.player, Gfx.OrderPlayer, Color.white);
-            baseScale = Gfx.ScaleForWidth(db.player, 1.1f);
-            sr.transform.localScale = Vector3.one * baseScale;
+            rig = new SpriteRig(tr, Gfx.OrderPlayer);
+            rig.Setup(db.player, 1.1f, db.playerAnimator);
 
             Health = gameObject.AddComponent<PlayerHealth>();
-            Health.Init(gm, sr);
+            Health.Init(gm, rig.Renderer);
             Experience = gameObject.AddComponent<PlayerExperience>();
             Experience.Init(gm);
             Skills = gameObject.AddComponent<SkillManager>();
@@ -65,7 +63,6 @@ namespace ElementMage
             if (MoveDir != Vector2.zero) Facing = MoveDir;
 
             float speed = gm.ConfigAsset.playerMoveSpeed * Skills.MoveSpeedMul * speedBoost;
-            bool boosted = speedBoost > 1.001f;
             speedBoost = 1f;
 
             Vector2 pos = Position + input * (speed * Time.deltaTime);
@@ -73,12 +70,30 @@ namespace ElementMage
             Position = pos;
             tr.position = pos;
 
-            // 비주얼: 좌우 반전, 걷는 동안 살짝 통통 튀기
-            if (Mathf.Abs(input.x) > 0.05f) sr.flipX = input.x < 0f;
-            if (MoveDir != Vector2.zero) bobTime += Time.deltaTime * (boosted ? 16f : 11f);
-            float bob = MoveDir != Vector2.zero ? Mathf.Abs(Mathf.Sin(bobTime)) * 0.06f : 0f;
-            sr.transform.localPosition = new Vector3(0f, bob, 0f);
-            sr.transform.localScale = new Vector3(baseScale, baseScale * (1f + bob * 0.5f), 1f);
+            // 비주얼: 좌우 반전과 Animator 상태만 넘긴다. 실제 움직임은 애니메이션 클립에 있다
+            if (Mathf.Abs(input.x) > 0.05f) rig.SetFacing(input.x < 0f);
+            rig.SetMoving(MoveDir != Vector2.zero);
+            if (MoveDir != Vector2.zero)
+                rig.SetMoveSpeed(Mathf.Clamp(input.magnitude * speed / Mathf.Max(0.1f, gm.ConfigAsset.playerMoveSpeed), 0.5f, 1.8f));
+        }
+
+        /// <summary>스킬을 쓸 때의 몸짓. 스킬이 여러 개라 너무 잦아지지 않게 간격을 둔다.</summary>
+        public void PlayCast()
+        {
+            if (Time.time < nextCastAnim) return;
+            nextCastAnim = Time.time + 0.35f;
+            rig.Cast();
+        }
+
+        public void PlayHit() => rig.Hit();
+
+        public void PlayDie()
+        {
+            // 죽으면 곧바로 결과 화면이 떠 시간이 멈추므로 실제 시간으로 재생한다
+            rig.Animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+            // 멈춘 스킬 이펙트에 가려지지 않게 앞으로 꺼낸다
+            rig.Renderer.sortingOrder = Gfx.OrderFx + 5;
+            rig.Die();
         }
 
         Vector2 ReadInput()

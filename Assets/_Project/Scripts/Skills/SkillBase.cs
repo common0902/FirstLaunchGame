@@ -53,7 +53,9 @@ namespace ElementMage
             cooldownTimer -= dt;
             if (cooldownTimer > 0f) return;
             // 발동 조건(대상 없음 등)이 안 맞으면 잠시 뒤 다시 시도
-            cooldownTimer = TryActivate() ? CooldownTime : 0.15f;
+            bool activated = TryActivate();
+            cooldownTimer = activated ? CooldownTime : 0.15f;
+            if (activated) player.PlayCast();
         }
 
         public virtual void FixedTick(float dt) { }

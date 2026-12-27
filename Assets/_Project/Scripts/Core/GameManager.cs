@@ -252,7 +252,18 @@ namespace ElementMage
             Joystick.ResetInput();
             LevelUpScreen.Hide();
             Hud.HideBanner();
+            StartCoroutine(ShowResult(victory));
+        }
+
+        /// <summary>결과 화면이 떴는지 (사망 동작이 끝나기를 기다리는 동안은 false)</summary>
+        public bool ResultShown { get; private set; }
+
+        /// <summary>시간이 멈춘 채로 사망 동작을 보여 준 뒤 결과 화면을 띄운다</summary>
+        System.Collections.IEnumerator ShowResult(bool victory)
+        {
+            if (ConfigAsset.resultDelay > 0f) yield return new WaitForSecondsRealtime(ConfigAsset.resultDelay);
             result.Show(victory, Elapsed, Player.Experience.Level, Kills);
+            ResultShown = true;
         }
 
         public void Restart()

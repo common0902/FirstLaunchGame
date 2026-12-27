@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ElementMage.EnemyData
   displayName: "\uC2EC\uC5F0\uC758 \uAD70\uC8FC"
   sprite: {fileID: 21300000, guid: 7f4c26709ac0a864096d60e5692a50a1, type: 3}
+  animator: {fileID: 9100000, guid: 0ec5ba77fc56a4e489b2397995cdff16, type: 2}
   tint: {r: 1, g: 1, b: 1, a: 1}
   maxHp: 12000
   moveSpeed: 1.6
@@ -21,4 +22,5 @@ MonoBehaviour:
   radius: 1.25
   visualWidth: 3.2
   xp: 0
+  orbDropChance: 0.35
   isBoss: 1

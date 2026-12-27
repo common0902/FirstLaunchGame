@@ -25,6 +25,9 @@ namespace ElementMage
     {
         string mode, outDir;
         float timeScale = 1f, maxSeconds = 240f;
+        GameManager endGm;
+        float endTime;
+        bool deathShot;
         string preferSkill;
         bool testRestart, restarted, finished;
         readonly List<float> shotTimes = new List<float>();
@@ -200,6 +203,15 @@ namespace ElementMage
                 case GameState.Defeat:
                     // 씬을 다시 불러오는 동안 같은 결과를 두 번 처리하지 않는다
                     if (resultGm == gm) break;
+                    // 사망 동작 도중을 한 장 찍고, 결과 화면이 뜰 때까지 기다린다
+                    if (endGm != gm) { endGm = gm; endTime = Time.realtimeSinceStartup; deathShot = false; }
+                    if (!deathShot && Time.realtimeSinceStartup - endTime >= 0.35f)
+                    {
+                        deathShot = true;
+                        Capture("death_" + gm.State.ToString().ToLowerInvariant());
+                    }
+                    if (!gm.ResultShown) break;
+                    log.AppendLine("resultDelay=" + (Time.realtimeSinceStartup - endTime).ToString("0.00"));
                     resultGm = gm;
                     Capture("result_" + gm.State.ToString().ToLowerInvariant());
                     log.AppendLine("result=" + gm.State + " elapsed=" + gm.Elapsed.ToString("0.0"));

@@ -7,6 +7,8 @@ namespace ElementMage
     {
         public string displayName;
         public Sprite sprite;
+        [Tooltip("이동(Move)·피격(Hit)·사망(Die) 상태를 가진 Animator Controller. 비우면 움직임 없이 그림만 나온다")]
+        public RuntimeAnimatorController animator;
         public Color tint = Color.white;
         public float maxHp = 10f;
         public float moveSpeed = 1.6f;

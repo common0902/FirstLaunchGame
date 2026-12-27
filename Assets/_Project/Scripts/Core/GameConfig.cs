@@ -55,6 +55,10 @@ namespace ElementMage
         [Tooltip("화면 가장자리 바깥으로 이만큼 떨어진 곳에 생성")]
         public float floorOrbMargin = 1.2f;
 
+        [Header("결과 화면")]
+        [Tooltip("승패가 정해진 뒤 결과 화면이 뜨기까지의 실제 시간(초). 이 동안 화면은 멈추고 사망 동작만 재생된다")]
+        public float resultDelay = 1.2f;
+
         [Header("카메라")]
         [Tooltip("세로 화면 기준 직교 카메라 크기(화면 절반 높이)")]
         public float cameraOrthoSize = 9f;

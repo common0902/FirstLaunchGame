@@ -23,7 +23,7 @@ namespace ElementMage.EditorTools
         internal const string IconDir = Root + "/Art/Icons";
         const string DataDir = Root + "/Data";
         /// <summary>데이터 구성이 바뀔 때마다 올린다. 에디터가 이 번호를 보고 빠진 데이터를 자동으로 채운다.</summary>
-        public const int DataVersion = 8;
+        public const int DataVersion = 9;
 
         /// <summary>
         /// 이미 있는 에셋에 새 버전의 기본값을 넣는다 (사용자가 바꾼 다른 수치는 건드리지 않는다).
@@ -32,6 +32,7 @@ namespace ElementMage.EditorTools
         /// v6: 파도 Lv.5를 같은 방향 연달아 2개로 (설명·waveDelay만)
         /// v7: 풀 원소 추가 (새 스킬 에셋 5개는 Build(false)가 만든다. 기존 에셋은 손대지 않음)
         /// v8: 풀 재기획 (가시밭·식인꽃·세계수 데이터 덮어씀, 잎날 회오리 → 가시 껍질, 산불·개화 수치 상향)
+        /// v9: Animator 추가 (Build(false)가 클립·컨트롤러를 만들고 빈 칸에만 연결한다. 기존 수치는 손대지 않음)
         /// </summary>
         public static void Migrate(int fromVersion)
         {
@@ -570,6 +571,11 @@ namespace ElementMage.EditorTools
             EnemyData golem = Enemy("Enemy_Golem", "골렘", "golem", 45f, 1.1f, 10f, 0.55f, 1.45f, 5, false, overwrite);
             EnemyData boss = Enemy("Enemy_Boss", "심연의 군주", "boss", 12000f, 1.6f, 20f, 1.25f, 3.2f, 0, true, overwrite);
 
+            LinkAnimator(slime, AnimationBuilder.Slime());
+            LinkAnimator(bat, AnimationBuilder.Bat());
+            LinkAnimator(golem, AnimationBuilder.Golem());
+            LinkAnimator(boss, AnimationBuilder.Boss());
+
             // ---- 데이터베이스
             GameDatabase db = LoadOrCreate<GameDatabase>(DatabasePath, out bool dbCreated);
             db.config = config;
@@ -616,6 +622,8 @@ namespace ElementMage.EditorTools
             }
             db.spriteMaterial = material;
             db.player = S("player");
+            RuntimeAnimatorController playerAnimator = AnimationBuilder.Player();
+            if (db.playerAnimator == null) db.playerAnimator = playerAnimator;
             db.xpOrb = S("xp_orb");
             db.xpOrbMid = S("xp_orb_mid");
             db.xpOrbLarge = S("xp_orb_large");
@@ -708,6 +716,14 @@ namespace ElementMage.EditorTools
             return e;
         }
 
+        /// <summary>비어 있을 때만 연결한다 (직접 바꿔 끼운 컨트롤러는 유지)</summary>
+        static void LinkAnimator(EnemyData e, RuntimeAnimatorController controller)
+        {
+            if (e.animator != null) return;
+            e.animator = controller;
+            EditorUtility.SetDirty(e);
+        }
+
         // ------------------------------------------------------------------ 씬
 
         static void BuildScene(GameDatabase db, bool overwrite)
@@ -790,7 +806,7 @@ namespace ElementMage.EditorTools
                     int before = db.dataVersion;
                     ProjectBuilder.Build(false);
                     ProjectBuilder.Migrate(before);
-                    Debug.Log("[ElementMage] 데이터 구성을 갱신했습니다 (풀 원소 재기획).");
+                    Debug.Log("[ElementMage] 데이터 구성을 갱신했습니다 (애니메이션 추가).");
                 }
             }
             if (hasData && inBuildList) return;

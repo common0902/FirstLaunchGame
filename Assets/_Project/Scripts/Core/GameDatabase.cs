@@ -43,6 +43,7 @@ namespace ElementMage
         [Header("공용 스프라이트")]
         public Material spriteMaterial;
         public Sprite player;
+        [Tooltip("플레이어 Animator Controller (Idle·Walk·Cast·Hit·Die)")] public RuntimeAnimatorController playerAnimator;
         public Sprite xpOrb;
         [Tooltip("중급 경험치 오브")] public Sprite xpOrbMid;
         [Tooltip("대급 경험치 오브")] public Sprite xpOrbLarge;

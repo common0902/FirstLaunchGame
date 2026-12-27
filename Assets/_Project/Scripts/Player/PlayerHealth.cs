@@ -72,6 +72,7 @@ namespace ElementMage
             // 가시 껍질 등 피격을 대신 막는 효과 (테스트 무적이어도 발동해 자동 플레이로 확인할 수 있게)
             if (BlockHit != null && BlockHit()) return;
             flashTimer = 0.2f;
+            gm.Player.PlayHit();
             if (DebugInvincible) return;
 
             Hp = Mathf.Max(0f, Hp - amount);
@@ -85,6 +86,10 @@ namespace ElementMage
             if (Hp <= 0f)
             {
                 IsDead = true;
+                // 시간이 멈추면 피격 색이 그대로 남으므로 사망 동작은 원래 색으로 보여 준다
+                flashTimer = 0f;
+                sr.color = Color.white;
+                gm.Player.PlayDie();
                 gm.OnPlayerDead();
             }
         }
