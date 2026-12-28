@@ -60,7 +60,7 @@ namespace ElementMage
         SpriteRenderer sr;
         SpriteRig rig;
         float flashTimer;
-        Material normalMaterial;
+        Material normalMaterial, currentMaterial;
 
         // 휩쓸림: 이 시간 동안 자체 이동을 멈추고 외부 힘으로만 움직인다 (파도)
         float sweptTimer;
@@ -83,7 +83,7 @@ namespace ElementMage
             // 화면 밖의 적은 애니메이션 계산을 건너뛴다
             rig.Animator.cullingMode = AnimatorCullingMode.CullCompletely;
             sr = rig.Renderer;
-            normalMaterial = sr.sharedMaterial;
+            normalMaterial = currentMaterial = sr.sharedMaterial;
             rootSr = Gfx.NewSprite("Roots", transform, null, Gfx.OrderEnemy + 2, Color.white);
             rootSr.gameObject.SetActive(false);
             seedSr = Gfx.NewSprite("Seed", transform, null, Gfx.OrderEnemy + 3, Color.white);
@@ -124,7 +124,7 @@ namespace ElementMage
             impulseTimer = 0f;
             sweptTimer = 0f;
             flashTimer = 0f;
-            sr.sharedMaterial = normalMaterial;
+            SetMaterial(normalMaterial);
 
             transform.position = pos;
             rb.position = pos;
@@ -290,21 +290,16 @@ namespace ElementMage
             }
 
             // 상태이상 색조 표시
-            Color c = Data.tint;
-            if (BurnTimer > 0f && WetTimer > 0f) c *= Color.Lerp(db.burnTint, db.wetTint, 0.5f);
-            else if (BurnTimer > 0f) c *= db.burnTint;
-            else if (WetTimer > 0f) c *= db.wetTint;
-            if (SeedTimer > 0f) c *= db.seedTint;
-            sr.color = c;
+            // 색을 곱하면 적이 어두워져 바닥에 묻히므로 전용 머티리얼로 색을 입힌다.
+            // 겹치면 화상 > 젖음 > 씨앗 순으로 하나만 보여 준다 (씨앗은 머리 위 새싹으로도 알 수 있다)
+            Material status = BurnTimer > 0f ? Vfx.Burn : WetTimer > 0f ? Vfx.Wet : SeedTimer > 0f ? Vfx.Seed : null;
+            sr.color = Data.tint;
 
             rig.SetFacing(player.Position.x < rb.position.x);
             // 휩쓸린 적은 물살에 뒤집히듯 흔들린다
             rig.SetTilt(sweptTimer > 0f ? Mathf.Sin(Time.time * 18f + Uid) * 22f : 0f);
-            if (flashTimer > 0f)
-            {
-                flashTimer -= dt;
-                if (flashTimer <= 0f) sr.sharedMaterial = normalMaterial;
-            }
+            if (flashTimer > 0f) flashTimer -= dt;
+            if (flashTimer <= 0f) SetMaterial(status != null ? status : normalMaterial);
         }
 
         // ---------- 피해·상태이상 (DamageSystem 전용) ----------
@@ -319,8 +314,15 @@ namespace ElementMage
             if (flash != null)
             {
                 flashTimer = IsBoss ? 0.05f : 0.075f;
-                sr.sharedMaterial = flash;
+                SetMaterial(flash);
             }
+        }
+
+        void SetMaterial(Material m)
+        {
+            if (ReferenceEquals(currentMaterial, m)) return;
+            currentMaterial = m;
+            sr.sharedMaterial = m;
         }
 
         internal void SetBurn(float duration)

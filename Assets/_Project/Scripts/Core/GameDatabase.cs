@@ -70,9 +70,9 @@ namespace ElementMage
         public Color waterColor = new Color(0.3f, 0.85f, 1f);
         public Color grassColor = new Color(0.45f, 0.9f, 0.3f);
         public Color steamColor = new Color(0.92f, 0.96f, 1f);
-        public Color burnTint = new Color(1f, 0.7f, 0.5f);
-        public Color wetTint = new Color(0.6f, 0.8f, 1f);
-        public Color seedTint = new Color(0.75f, 1f, 0.6f);
+        [Tooltip("불붙은 적의 색. 알파 = 원래 색을 덮는 세기")] public Color burnColor = new Color(1f, 0.45f, 0.12f, 0.8f);
+        [Tooltip("젖은 적의 색. 알파 = 원래 색을 덮는 세기")] public Color wetColor = new Color(0.25f, 0.6f, 1f, 0.6f);
+        [Tooltip("씨앗이 심어진 적의 색. 알파 = 원래 색을 덮는 세기")] public Color seedColor = new Color(0.7f, 1f, 0.3f, 0.45f);
         public Color bloomColor = new Color(1f, 0.55f, 0.8f);
     }
 }

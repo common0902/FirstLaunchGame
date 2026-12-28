@@ -21,7 +21,7 @@ MonoBehaviour:
   fieldGuide: "damage 1\uD68C \uD53C\uD574 / count \uACE0\uB9AC \uC218 / area \uACE0\uB9AC \uBC18\uC9C0\uB984 / speed \uC774\uB3D9\uC18D\uB3C4 / tickInterval \uC801\uBCC4 \uC7AC\uD53C\uACA9 \uAC04\uACA9\nspecial \uBC18\uC0AC \uD33D\uCC3D \uBC30\uC728(0=\uC5C6\uC74C) / special2 \uD478\uB978 \uD654\uC5FC \uC18D\uB3C4\xB7\uD53C\uD574 \uBC30\uC728(0=\uC5C6\uC74C) / duration \uD478\uB978 \uD654\uC5FC \uC9C0\uC18D\nextras: expandDuration \uD33D\uCC3D \uC2DC\uAC04, blueCooldown Lv.7 \uC7AC\uBC1C\uB3D9 \uB300\uAE30(\uBBF8\uC815, \uAE30\uBCF8 0), boundsScale \uC804\uD22C \uC601\uC5ED \uD06C\uAE30(\uD654\uBA74 \uB300\uBE44)"
   mainSprite: {fileID: 21300000, guid: 01752835ea23b4b4d93830d4db1f7925, type: 3}
   subSprite: {fileID: 0}
-  effectSprite: {fileID: 0}
+  effectSprite: {fileID: 21300000, guid: ef4360d0ba614bdbbfdc8640a5f951aa, type: 3}
   color: {r: 1, g: 0.55, b: 0.15, a: 1}
   finalColor: {r: 0.35, g: 0.7, b: 1, a: 1}
   levels:

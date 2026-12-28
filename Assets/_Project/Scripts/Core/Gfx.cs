@@ -231,7 +231,7 @@ namespace ElementMage
         const int MaxHitsPerFrame = 10;
 
         static bool materialsReady;
-        static Material additive, flash, glowMat, smokeMat;
+        static Material additive, flash, burn, wet, seed, glowMat, smokeMat;
         static Transform root;
         static ParticleSystem glow, streak, smoke;
         static ParticleSystem.EmitParams ep;
@@ -241,6 +241,10 @@ namespace ElementMage
         public static Material Additive { get { EnsureMaterials(); return additive; } }
         /// <summary>피격 번쩍임 머티리얼 (셰이더가 없으면 null)</summary>
         public static Material Flash { get { EnsureMaterials(); return flash; } }
+        /// <summary>상태이상(화상·젖음·씨앗)에 걸린 적 머티리얼 (셰이더가 없으면 null)</summary>
+        public static Material Burn { get { EnsureMaterials(); return burn; } }
+        public static Material Wet { get { EnsureMaterials(); return wet; } }
+        public static Material Seed { get { EnsureMaterials(); return seed; } }
 
         static void EnsureMaterials()
         {
@@ -273,6 +277,19 @@ namespace ElementMage
             glowMat.mainTexture = tex;
             smokeMat.mainTexture = tex;
             flash = fl != null && fl.isSupported ? new Material(fl) : null;
+            Shader st = Resources.Load<Shader>("Shaders/EMBurn");
+            bool stOk = st != null && st.isSupported;
+            burn = stOk ? StatusMaterial(st, db.burnColor) : null;
+            wet = stOk ? StatusMaterial(st, db.wetColor) : null;
+            seed = stOk ? StatusMaterial(st, db.seedColor) : null;
+            if (!stOk) Debug.LogWarning("Vfx: 상태이상 셰이더(Resources/Shaders/EMBurn)를 쓸 수 없어 상태이상에 걸린 적의 색이 바뀌지 않습니다.");
+        }
+
+        static Material StatusMaterial(Shader shader, Color color)
+        {
+            var m = new Material(shader);
+            m.SetColor("_BurnColor", color);
+            return m;
         }
 
         static bool Ready()

@@ -31,7 +31,7 @@ namespace ElementMage
             while (rings.Count < want)
             {
                 var ring = new Ring();
-                ring.sr = Gfx.NewSprite("FlameRing", null, Data.mainSprite, Gfx.OrderProjectile, Data.color);
+                ring.sr = Gfx.NewSprite("FlameRing", null, Data.mainSprite, Gfx.OrderProjectile, Color.white);
                 ring.tr = ring.sr.transform;
                 // 고리 아래에 깔리는 빛 번짐 (회전하지 않도록 따로 둔다)
                 ring.glow = Gfx.NewGlow("FlameRingGlow", null, db.softCircle, Gfx.OrderZone + 4, Data.color);
@@ -110,9 +110,11 @@ namespace ElementMage
                 // 비주얼
                 ring.tr.position = ring.pos;
                 ring.tr.Rotate(0f, 0f, (blue ? 320f : 200f) * dt);
+                // 고리 그림은 색이 칠해져 있어 틴트하지 않고, 푸른 화염일 때 그림(effectSprite)을 바꾼다
+                bool nowBlue = ring.blueTimer > 0f;
+                ring.sr.sprite = nowBlue && Data.effectSprite != null ? Data.effectSprite : Data.mainSprite;
                 Gfx.SetDiameter(ring.tr, ring.sr.sprite, radius * 2f);
-                Color ringColor = ring.blueTimer > 0f ? Data.finalColor : Data.color;
-                ring.sr.color = ringColor;
+                Color ringColor = nowBlue ? Data.finalColor : Data.color;
                 ring.glow.transform.position = ring.pos;
                 Gfx.SetDiameter(ring.glow.transform, ring.glow.sprite, radius * (3f + 0.2f * Mathf.Sin(Time.time * 14f)));
                 ring.glow.color = Gfx.WithAlpha(ringColor, blue ? 0.42f : 0.3f);

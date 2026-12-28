@@ -217,6 +217,17 @@ namespace ElementMage
                 if (OpenLevelUp()) break;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>테스트용: 경과 시간을 보스 등장 시각으로 넘긴다. 보스는 평소와 같은 경로로 등장한다.</summary>
+        /// <returns>이동했으면 true (전투 중이 아니거나 이미 보스전이면 false)</returns>
+        public bool DebugSkipToBoss()
+        {
+            if (State != GameState.Playing || BossPhase) return false;
+            Elapsed = Mathf.Max(Elapsed, RunDuration);
+            return true;
+        }
+#endif
+
         void StartBossPhase()
         {
             BossPhase = true;

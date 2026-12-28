@@ -403,7 +403,7 @@ namespace ElementMage.EditorTools
                 s.id = SkillId.FlameRing; s.displayName = "화염 고리"; s.element = Element.Fire; s.kind = SkillKind.Normal;
                 s.summary = "화염 고리가 화면 안을 돌아다니며 경계에서 튕긴다. 적을 관통한다.";
                 s.fieldGuide = "damage 1회 피해 / count 고리 수 / area 고리 반지름 / speed 이동속도 / tickInterval 적별 재피격 간격\nspecial 반사 팽창 배율(0=없음) / special2 푸른 화염 속도·피해 배율(0=없음) / duration 푸른 화염 지속\nextras: expandDuration 팽창 시간, blueCooldown Lv.7 재발동 대기(0으로 확정), boundsScale 전투 영역 크기(화면 대비)";
-                s.icon = S("icon_flame_ring"); s.mainSprite = S("flame_ring"); s.color = fire; s.finalColor = blue;
+                s.icon = S("icon_flame_ring"); s.mainSprite = S("flame_ring"); s.effectSprite = S("flame_ring_blue"); s.color = fire; s.finalColor = blue;
                 s.levels = new[]
                 {
                     L("반사 이동하는 화염 고리 1개", 6, 0, 1, 0.9f, 5f, 0, 0, 0.4f),
