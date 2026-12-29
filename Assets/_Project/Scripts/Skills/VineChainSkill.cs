@@ -93,7 +93,7 @@ namespace ElementMage
             thornRadius = skill.Area(s.special2);
             thornDamage = damage * data.Extra("thornDamageRatio", 0.6f);
             hopDelay = data.Extra("hopDelay", 0.07f);
-            thick = final ? 0.42f : 0.32f;
+            thick = final ? 1.15f : 0.95f;
             color = skill.MainColor;
 
             // 사슬 경로를 미리 정한다: 시작 적 → 가까운 적 순서 (다른 사슬이 잡은 적은 건너뛴다)
@@ -123,12 +123,13 @@ namespace ElementMage
             {
                 segs[i].gameObject.SetActive(i < count);
                 segs[i].sprite = data.mainSprite;
+                segs[i].drawMode = SpriteDrawMode.Tiled;   // 길어져도 잎이 늘어나지 않고 무늬가 이어진다
                 segs[i].color = Color.white;
             }
             revealed = 0;
             timer = 0f;
             fadeTimer = -1f;
-            Vfx.Burst(player.Position, color, 4, 1f, 3f, 0.08f, 0.14f, 0.2f, 0.35f);
+            Vfx.Leaves(player.Position, color, 5, 1.5f, 4f, 0.24f, 0.5f);
         }
 
         Vector2 NodePos(int i)
@@ -176,7 +177,10 @@ namespace ElementMage
                 t.position = a + dir * len * 0.5f;
                 t.rotation = Quaternion.Euler(0f, 0f, Gfx.Angle(dir));
                 float wob = 1f + 0.12f * Mathf.Sin(Time.time * 20f + i);
-                t.localScale = Gfx.ScaleFor(seg.sprite, len, thick * wob);
+                Vector2 size = seg.sprite.bounds.size;
+                float k = thick / size.y;
+                seg.size = new Vector2(len / k, size.y);
+                t.localScale = new Vector3(k, k * wob, 1f);
                 seg.color = new Color(1f, 1f, 1f, alpha);
             }
         }
@@ -186,7 +190,8 @@ namespace ElementMage
             Vector2 p = NodePos(i);
             Enemy e = nodes[i];
             GameDatabase db = GameManager.Db;
-            Vfx.Burst(p, Color.Lerp(color, Color.white, 0.3f), 5, 1.5f, 4f, 0.08f, 0.15f, 0.2f, 0.4f);
+            Vfx.Leaves(p, color, 4, 2f, 5f, 0.26f, 0.5f);
+            Vfx.Star(p, 0.5f, 0.26f, new Color(0.97f, 1f, 0.85f));
             if (e != null && !e.IsDead && e.Uid == nodeUid[i])
             {
                 if (!DamageSystem.Deal(e, damage, Element.Grass)) e.SetRooted(rootTime);

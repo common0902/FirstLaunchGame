@@ -27,6 +27,7 @@ namespace ElementMage
                 Pool<WaterJetBeam>.Get().Launch(this, Gfx.Dir(angle));
             }
             // 분사 시작: 발밑에서 물이 터져 나온다
+            Vfx.Drops(player.Position, MainColor, 8, 3f, 7f, 0.22f);
             Fx.Shockwave(player.Position, 1.4f, Gfx.WithAlpha(MainColor, 0.7f), 0.3f);
             Fx.Glow(player.Position, 2.4f, Gfx.WithAlpha(MainColor, 0.4f), 0.25f);
             Juice.Shake(0.08f);
@@ -95,7 +96,7 @@ namespace ElementMage
             beam.transform.localPosition = new Vector3(length * 0.5f, 0f, 0f);
             float wobble = 1f + 0.08f * Mathf.Sin(Time.time * 30f);
             beam.transform.localScale = Gfx.ScaleFor(beam.sprite, length, width * wobble * Mathf.Lerp(0.3f, 1f, fade));
-            beam.color = new Color(1f, 1f, 1f, 0.75f * fade);
+            beam.color = new Color(1f, 1f, 1f, 0.9f * fade);
             // 물줄기 중심의 밝은 심
             core.transform.localPosition = beam.transform.localPosition;
             core.transform.localScale = Gfx.ScaleFor(core.sprite, length, width * 0.45f * (2f - wobble) * fade);
@@ -119,6 +120,10 @@ namespace ElementMage
             Vector2 tip = start + dir * length;
             Vfx.Glow(tip + side * Random.Range(-0.5f, 0.5f) * width, Gfx.Rotate(dir, Random.Range(-60f, 60f)) * Random.Range(1.5f, 4f),
                 Random.Range(0.14f, 0.3f), Random.Range(0.25f, 0.45f), Gfx.WithAlpha(color, 0.7f * fade));
+            // 물줄기가 닿는 끝: 물방울이 앞으로 부서지고 물 왕관이 튄다
+            if (Random.value < 0.5f)
+                Vfx.DropsCone(tip + side * Random.Range(-0.4f, 0.4f) * width, dir, 65f, Gfx.WithAlpha(color, fade), 1, 3f, 7f, 0.24f);
+            if (Random.value < 6f * Time.deltaTime) Fx.Crown(tip + side * Random.Range(-0.35f, 0.35f) * width, width * 1.1f, 0.28f);
             if (Random.value < 0.25f)
                 Vfx.Smoke(tip, dir * 1.2f, width * 1.2f, 0.5f, new Color(0.8f, 0.93f, 1f, 0.16f * fade));
         }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -84,8 +85,8 @@ namespace ElementMage.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        static readonly Color GrassColor = new Color(0.45f, 0.9f, 0.3f);
-        static readonly Color GrassFinalColor = new Color(0.8f, 1f, 0.35f);
+        static readonly Color GrassColor = new Color(0.44f, 0.74f, 0.34f);
+        static readonly Color GrassFinalColor = new Color(0.66f, 0.86f, 0.4f);
 
         /// <summary>가시밭: 덤불 안에서 움직인 거리에 비례한 피해. 수치는 테스트 값.</summary>
         static void FillBramble(SkillData s)
@@ -118,13 +119,13 @@ namespace ElementMage.EditorTools
             s.color = GrassColor; s.finalColor = GrassFinalColor;
             s.levels = new[]
             {
-                L("식인꽃 1송이: 가까이 온 적을 깨물고, 약한 적은 삼킨다", 18f, 7f, 1, 1.3f, 1, 6f, 2.5f, 0.7f, 1.5f, 1.2f),
-                L("피해량 증가", 24f, 7f, 1, 1.3f, 1, 6f, 2.5f, 0.7f, 1.5f, 1.2f),
-                L("꽃이 더 오래 버틴다", 24f, 7f, 1, 1.3f, 1, 8f, 2.5f, 0.7f, 1.5f, 1.2f),
-                L("더 빨리 깨물고, 더 빨리 씹는다", 24f, 7f, 1, 1.3f, 1, 8f, 2.5f, 0.5f, 1.5f, 0.8f),
-                L("식인꽃 2송이", 24f, 7f, 2, 1.3f, 1, 8f, 2.5f, 0.5f, 1.5f, 0.8f),
-                L("더 큰 적도 삼킨다", 24f, 7f, 2, 1.3f, 1, 8f, 2.5f, 0.5f, 2.2f, 0.8f),
-                L("거대 식인꽃: 머리 2개, 목이 더 길다", 30f, 7f, 2, 1.6f, 2, 8f, 3.2f, 0.5f, 2.2f, 0.8f),
+                L("식인꽃 1송이: 가까이 온 적을 깨물고, 약한 적은 삼킨다", 22f, 7f, 1, 1.3f, 1, 6f, 2.5f, 0.6f, 1.5f, 1.2f),
+                L("피해량 증가", 30f, 7f, 1, 1.3f, 1, 6f, 2.5f, 0.6f, 1.5f, 1.2f),
+                L("꽃이 더 오래 버틴다", 30f, 7f, 1, 1.3f, 1, 8f, 2.5f, 0.6f, 1.5f, 1.2f),
+                L("더 빨리 깨물고, 더 빨리 씹는다", 30f, 7f, 1, 1.3f, 1, 8f, 2.5f, 0.5f, 1.5f, 0.8f),
+                L("식인꽃 2송이", 30f, 7f, 2, 1.3f, 1, 8f, 2.5f, 0.5f, 1.5f, 0.8f),
+                L("더 큰 적도 삼킨다", 30f, 7f, 2, 1.3f, 1, 8f, 2.5f, 0.5f, 2.2f, 0.8f),
+                L("거대 식인꽃: 머리 2개, 목이 더 길다", 38f, 7f, 2, 1.6f, 2, 8f, 3.2f, 0.5f, 2.2f, 0.8f),
             };
             s.extras = new[] { X("plantOffset", 1.6f), X("searchRange", 9f), X("lungeTime", 0.1f) };
         }
@@ -132,20 +133,20 @@ namespace ElementMage.EditorTools
         /// <summary>가시 껍질 (구 잎날 회오리). 수치는 테스트 값.</summary>
         static void FillThornShield(SkillData s)
         {
-            s.id = SkillId.ThornShield; s.displayName = "가시 껍질"; s.element = Element.Grass; s.kind = SkillKind.Normal;
+            s.id = SkillId.ThornShield; s.displayName = "가시 껍질"; s.element = Element.Grass; s.kind = SkillKind.Normal; s.excludeFromStart = true;
             s.summary = "가시 껍질이 공격을 대신 막는다. 막을 때마다 가시가 터져 주변 적을 찌르고 밀어낸다. 껍질은 시간이 지나면 다시 찬다.";
             s.fieldGuide = "damage 막을 때 가시 피해 / cooldown 껍질 1겹이 다시 차는 시간 / count 최대 껍질 수 / area 가시 폭발 반지름\nspeed 밀어내는 힘 / duration 마지막 껍질이 깨질 때 속박 시간 / special2 마지막 껍질이 깨질 때 폭발 피해 배율(0=없음)\nextras: shellSize 껍질 표시 지름";
             s.icon = S("icon_thorn_shield"); s.mainSprite = S("thorn_shield"); s.subSprite = null; s.effectSprite = null;
             s.color = GrassColor; s.finalColor = GrassFinalColor;
             s.levels = new[]
             {
-                L("가시 껍질: 공격 1번을 막고 가시가 터진다", 12f, 8f, 1, 1.8f, 4f, 0, 0, 0, 0, 0),
-                L("가시 피해 증가", 18f, 8f, 1, 1.8f, 4f, 0, 0, 0, 0, 0),
-                L("껍질 2겹", 18f, 8f, 2, 1.8f, 4f, 0, 0, 0, 0, 0),
-                L("껍질이 더 빨리 다시 찬다", 18f, 6f, 2, 1.8f, 4f, 0, 0, 0, 0, 0),
-                L("껍질 3겹", 18f, 6f, 3, 1.8f, 4f, 0, 0, 0, 0, 0),
-                L("가시 피해·범위 증가", 26f, 6f, 3, 2.2f, 4f, 0, 0, 0, 0, 0),
-                L("가시 요새: 마지막 껍질이 깨질 때 큰 가시 폭발, 주변 적을 묶는다", 30f, 5f, 3, 2.2f, 5f, 2f, 0, 0, 0, 3f),
+                L("가시 껍질: 공격 1번을 막고 가시가 터진다", 18f, 8f, 1, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("가시 피해 증가", 27f, 8f, 1, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("껍질 2겹", 27f, 8f, 2, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("껍질이 더 빨리 다시 찬다", 27f, 6f, 2, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("껍질 3겹", 27f, 6f, 3, 1.8f, 4f, 0, 0, 0, 0, 0),
+                L("가시 피해·범위 증가", 40f, 6f, 3, 2.2f, 4f, 0, 0, 0, 0, 0),
+                L("가시 요새: 마지막 껍질이 깨질 때 큰 가시 폭발, 주변 적을 묶는다", 48f, 5f, 3, 2.2f, 5f, 2f, 0, 0, 0, 3f),
             };
             s.extras = new[] { X("shellSize", 1.7f) };
         }
@@ -156,15 +157,15 @@ namespace ElementMage.EditorTools
             s.id = SkillId.WorldTree; s.displayName = "세계수"; s.element = Element.Grass; s.kind = SkillKind.Ultimate;
             s.summary = "발밑에 거대한 나무가 솟아 거점이 된다. 거점 안에 있으면 계속 회복하고, 들어온 적은 뿌리에 묶여 체력을 빨린다.";
             s.fieldGuide = "damage 틱당 흡수 피해 / cooldown / area 거점 반지름 / duration / tickInterval / range 발동 전 적 확인 반경\nspecial 플레이어가 거점 안에 있을 때 틱당 회복량\nextras: finalBurstMul Lv.5 씨앗 폭풍 피해 배율(틱 피해 × 이 값)";
-            s.icon = S("icon_world_tree"); s.mainSprite = S("world_tree"); s.subSprite = S("root"); s.effectSprite = null;
+            s.icon = S("icon_world_tree"); s.mainSprite = S("world_tree"); s.subSprite = S("grove"); s.effectSprite = null;
             s.color = GrassColor; s.finalColor = GrassFinalColor;
             s.levels = new[]
             {
-                L("세계수: 발밑에 거점. 안에 있으면 회복, 들어온 적은 묶고 체력을 빨아들인다", 4f, 18f, 1, 3.0f, 0, 7f, 8f, 0.6f, 1.5f, 0),
-                L("거점 크기 증가", 4f, 18f, 1, 3.8f, 0, 7f, 8f, 0.6f, 1.5f, 0),
-                L("흡수 피해 증가", 6f, 18f, 1, 3.8f, 0, 7f, 8f, 0.6f, 1.5f, 0),
-                L("회복량 증가, 더 오래 선다", 6f, 18f, 1, 3.8f, 0, 8f, 8f, 0.6f, 2.5f, 0),
-                L("생명의 나무: 사라질 때 씨앗 폭풍 (범위 안 모든 적에게 큰 피해)", 7.5f, 18f, 1, 3.8f, 0, 8f, 8f, 0.6f, 2.5f, 0),
+                L("세계수: 발밑에 거점. 안에 있으면 회복, 들어온 적은 묶고 체력을 빨아들인다", 5f, 18f, 1, 3.0f, 0, 7f, 8f, 0.6f, 1f, 0),
+                L("거점 크기 증가", 5f, 18f, 1, 3.8f, 0, 7f, 8f, 0.6f, 1f, 0),
+                L("흡수 피해 증가", 8f, 18f, 1, 3.8f, 0, 7f, 8f, 0.6f, 1f, 0),
+                L("회복량 증가, 더 오래 선다", 8f, 18f, 1, 3.8f, 0, 8f, 8f, 0.6f, 1.5f, 0),
+                L("생명의 나무: 사라질 때 씨앗 폭풍 (범위 안 모든 적에게 큰 피해)", 10f, 18f, 1, 3.8f, 0, 8f, 8f, 0.6f, 1.5f, 0),
             };
             s.extras = new[] { X("finalBurstMul", 4f) };
         }
@@ -178,13 +179,13 @@ namespace ElementMage.EditorTools
             s.icon = S("icon_torrent"); s.mainSprite = S("torrent"); s.effectSprite = S("wave_crest"); s.subSprite = null;
             s.levels = new[]
             {
-                L("적이 몰린 쪽으로 파도 1개", 14f, 8f, 1, 4f, 5.5f, 0f, 7f, 0f, 0f, 2f),
-                L("파도 길이 증가", 14f, 8f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
-                L("부서질 때 피해 증가", 22f, 8f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
-                L("쿨타임 감소", 22f, 6.5f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
-                L(WaveLv5Text,22f, 6.5f, 2, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
-                L("많이 휩쓸수록 크게 부서진다 (휩쓴 적 1마리당 +6%, 최대 15마리)", 22f, 6.5f, 2, 5.5f, 5.5f, 0f, 7f, 0f, 0.06f, 2f),
-                L("해일: 더 길고 멀리 밀려가 크게 부서진다", 34f, 6.5f, 2, 7.5f, 6f, 0f, 9f, 0f, 0.06f, 3f),
+                L("적이 몰린 쪽으로 파도 1개", 20f, 8f, 1, 4f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L("파도 길이 증가", 20f, 8f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L("부서질 때 피해 증가", 32f, 8f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L("쿨타임 감소", 32f, 6.5f, 1, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L(WaveLv5Text, 32f, 6.5f, 2, 5.5f, 5.5f, 0f, 7f, 0f, 0f, 2f),
+                L("많이 휩쓸수록 크게 부서진다 (휩쓴 적 1마리당 +6%, 최대 15마리)", 32f, 6.5f, 2, 5.5f, 5.5f, 0f, 7f, 0f, 0.06f, 2f),
+                L("해일: 더 길고 멀리 밀려가 크게 부서진다", 48f, 6.5f, 2, 7.5f, 6f, 0f, 9f, 0f, 0.06f, 3f),
             };
             s.extras = new[] { X("searchRange", 8f), X("captureThickness", 0.9f), X("crashThickness", 2f), X("crashBonusCap", 15f), X("waveDelay", 0.5f) };
         }
@@ -267,7 +268,7 @@ namespace ElementMage.EditorTools
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.spritePixelsPerUnit = 100f;
-                importer.mipmapEnabled = false;
+                importer.mipmapEnabled = true;   // 화면에서는 원본보다 작게 보이므로 밉맵으로 외곽선의 계단 현상을 줄인다
                 importer.filterMode = FilterMode.Bilinear;
                 importer.alphaIsTransparency = true;
                 importer.wrapMode = TextureWrapMode.Clamp;
@@ -288,6 +289,8 @@ namespace ElementMage.EditorTools
         {
             Sprite s = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDir + "/" + name + ".png");
             if (s == null) s = AssetDatabase.LoadAssetAtPath<Sprite>(IconDir + "/" + name + ".png");
+            if (s == null) s = AssetDatabase.LoadAssetAtPath<Sprite>(Root + "/Art/UI/" + name + ".png");
+            if (s == null) s = AssetDatabase.LoadAssetAtPath<Sprite>(Root + "/Art/Stage/" + name + ".png");
             if (s == null) Debug.LogWarning("스프라이트 없음: " + name);
             return s;
         }
@@ -343,12 +346,12 @@ namespace ElementMage.EditorTools
             }
             EditorUtility.SetDirty(config);
 
-            Color fire = new Color(1f, 0.55f, 0.15f);
-            Color blue = new Color(0.35f, 0.7f, 1f);
-            Color water = new Color(0.3f, 0.85f, 1f);
-            Color deepWater = new Color(0.25f, 0.55f, 1f);
-            Color grass = new Color(0.45f, 0.9f, 0.3f);
-            Color grassFinal = new Color(0.8f, 1f, 0.35f);
+            Color fire = new Color(0.94f, 0.48f, 0.2f);
+            Color blue = new Color(0.25f, 0.52f, 0.9f);
+            Color water = new Color(0.2f, 0.62f, 0.76f);
+            Color deepWater = new Color(0.16f, 0.46f, 0.7f);
+            Color grass = new Color(0.44f, 0.74f, 0.34f);
+            Color grassFinal = new Color(0.66f, 0.86f, 0.4f);
 
             // ---- 패시브
             PassiveData pArea = Passive("Passive_Area", PassiveType.Area, "광역 강화", "icon_area", 0.08f, "모든 스킬 범위 +{0}%", overwrite);
@@ -367,13 +370,13 @@ namespace ElementMage.EditorTools
                 s.icon = S("icon_fireball"); s.mainSprite = S("fireball"); s.color = fire; s.finalColor = blue;
                 s.levels = new[]
                 {
-                    L("화염구 1발. 충돌 시 범위 폭발", 12, 1.4f, 1, 1.0f, 9, 0, 9),
-                    L("피해량 증가", 17, 1.4f, 1, 1.0f, 9, 0, 9),
-                    L("화염구 3발을 부채꼴로 발사", 17, 1.4f, 3, 1.0f, 9, 0, 9),
-                    L("폭발 범위 증가", 17, 1.4f, 3, 1.5f, 9, 0, 9),
-                    L("피해량 추가 증가", 23, 1.4f, 3, 1.5f, 9, 0, 9),
-                    L("발동 주기 감소", 23, 1.0f, 3, 1.5f, 9, 0, 9),
-                    L("폭발 직후 푸른 화염의 두 번째 큰 폭발", 23, 1.0f, 3, 1.5f, 9, 0, 9, 0, 1.5f, 1.8f),
+                    L("화염구 1발. 충돌 시 범위 폭발", 12, 1.4f, 1, 1.0f, 9, 0, 9, 0, 0f),
+                    L("피해량 증가", 17, 1.4f, 1, 1.0f, 9, 0, 9, 0, 0f),
+                    L("화염구 3발을 부채꼴로 발사", 17, 1.4f, 3, 1.0f, 9, 0, 9, 0, 0f),
+                    L("폭발 범위 증가", 17, 1.4f, 3, 1.5f, 9, 0, 9, 0, 0f),
+                    L("피해량 추가 증가", 23, 1.4f, 3, 1.5f, 9, 0, 9, 0, 0f),
+                    L("발동 주기 감소", 23, 1.0f, 3, 1.5f, 9, 0, 9, 0, 0f),
+                    L("폭발 직후 푸른 화염의 두 번째 큰 폭발", 23, 1.0f, 3, 1.5f, 9, 0, 9, 0, 1.1f, 1.8f),
                 };
                 s.extras = new[] { X("fanAngle", 18f), X("secondExplosionDelay", 0.25f) };
             }));
@@ -386,14 +389,14 @@ namespace ElementMage.EditorTools
                 s.icon = S("icon_flame_sword"); s.mainSprite = S("slash"); s.effectSprite = S("sword_wave"); s.color = fire; s.finalColor = blue;
                 s.levels = new[]
                 {
-                    L("전방 화염검 참격", 14, 1.6f, 1, 2.2f, 12, 0, 7, 0, 0, 130),
-                    L("피해량 증가", 20, 1.6f, 1, 2.2f, 12, 0, 7, 0, 0, 130),
-                    L("화염 검기 발사", 20, 1.6f, 1, 2.2f, 12, 0, 7, 0, 0.6f, 130),
-                    L("검 크기 및 사거리 증가", 20, 1.6f, 1, 3.0f, 12, 0, 9, 0, 0.6f, 130),
+                    L("전방 화염검 참격", 18f, 1.6f, 1, 2.2f, 12, 0, 7, 0, 0, 180),
+                    L("피해량 증가", 26f, 1.6f, 1, 2.2f, 12, 0, 7, 0, 0, 180),
+                    L("화염 검기 발사", 26f, 1.6f, 1, 2.2f, 12, 0, 7, 0, 0.6f, 180),
+                    L("검 크기 및 사거리 증가", 26f, 1.6f, 1, 3.0f, 12, 0, 9, 0, 0.6f, 180),
                     // Lv.5: 공격 횟수가 2배가 되므로 공격당 피해 계수를 낮춰 DPS 급등을 막는다
-                    L("2연속 베기. 두 참격 모두 검기 발사", 14, 1.6f, 2, 3.0f, 12, 0, 9, 0, 0.6f, 130),
-                    L("피해량 추가 증가", 19, 1.6f, 2, 3.0f, 12, 0, 9, 0, 0.6f, 130),
-                    L("푸른 화염의 360도 검무", 22, 1.6f, 2, 3.2f, 12, 0, 9, 0, 0.6f, 360),
+                    L("2연속 베기. 두 참격 모두 검기 발사", 18f, 1.6f, 2, 3.0f, 12, 0, 9, 0, 0.6f, 180),
+                    L("피해량 추가 증가", 25f, 1.6f, 2, 3.0f, 12, 0, 9, 0, 0.6f, 180),
+                    L("푸른 화염의 360도 검무", 30f, 1.6f, 2, 3.2f, 12, 0, 9, 0, 0.6f, 360),
                 };
                 s.extras = new[] { X("comboInterval", 0.22f) };
             }));
@@ -406,13 +409,13 @@ namespace ElementMage.EditorTools
                 s.icon = S("icon_flame_ring"); s.mainSprite = S("flame_ring"); s.effectSprite = S("flame_ring_blue"); s.color = fire; s.finalColor = blue;
                 s.levels = new[]
                 {
-                    L("반사 이동하는 화염 고리 1개", 6, 0, 1, 0.9f, 5f, 0, 0, 0.4f),
-                    L("피해량 증가", 8.5f, 0, 1, 0.9f, 5f, 0, 0, 0.4f),
-                    L("고리 크기 및 이동속도 증가", 8.5f, 0, 1, 1.2f, 6.5f, 0, 0, 0.4f),
-                    L("화염 고리 2개", 8.5f, 0, 2, 1.2f, 6.5f, 0, 0, 0.4f),
-                    L("피해량 추가 증가", 11.5f, 0, 2, 1.2f, 6.5f, 0, 0, 0.4f),
-                    L("경계에서 반사할 때 순간 팽창", 11.5f, 0, 2, 1.2f, 6.5f, 0, 0, 0.4f, 1.6f),
-                    L("고리가 적을 처치하면 일정 시간 푸른 화염 (속도·피해 증가)", 11.5f, 0, 2, 1.2f, 6.5f, 4f, 0, 0.4f, 1.6f, 1.5f),
+                    L("반사 이동하는 화염 고리 1개", 10f, 0, 1, 0.9f, 5f, 0, 0, 0.4f),
+                    L("피해량 증가", 14f, 0, 1, 0.9f, 5f, 0, 0, 0.4f),
+                    L("고리 크기 및 이동속도 증가", 14f, 0, 1, 1.2f, 6.5f, 0, 0, 0.4f),
+                    L("화염 고리 2개", 14f, 0, 2, 1.2f, 6.5f, 0, 0, 0.4f),
+                    L("피해량 추가 증가", 19f, 0, 2, 1.2f, 6.5f, 0, 0, 0.4f),
+                    L("경계에서 반사할 때 순간 팽창", 19f, 0, 2, 1.2f, 6.5f, 0, 0, 0.4f, 1.6f),
+                    L("고리가 적을 처치하면 일정 시간 푸른 화염 (속도·피해 증가)", 20f, 0, 2, 1.2f, 6.5f, 4f, 0, 0.4f, 1.6f, 1.5f),
                 };
                 s.extras = new[] { X("expandDuration", 0.5f), X("blueCooldown", 0f), X("boundsScale", 0.95f) };
             }));
@@ -425,13 +428,13 @@ namespace ElementMage.EditorTools
                 s.icon = S("icon_meteor"); s.mainSprite = S("meteor"); s.subSprite = S("meteor_blue"); s.color = fire; s.finalColor = blue;
                 s.levels = new[]
                 {
-                    L("운석 1개 낙하", 30, 5f, 1, 1.6f, 0, 0.7f, 6.5f, 0.35f),
-                    L("피해량 증가", 42, 5f, 1, 1.6f, 0, 0.7f, 6.5f, 0.35f),
-                    L("운석 3개 순차 낙하", 42, 5f, 3, 1.6f, 0, 0.7f, 6.5f, 0.35f),
-                    L("운석 크기 및 폭발 범위 증가", 42, 5f, 3, 2.2f, 0, 0.7f, 6.5f, 0.35f),
-                    L("피해량 추가 증가", 56, 5f, 3, 2.2f, 0, 0.7f, 6.5f, 0.35f),
-                    L("운석 5개 순차 낙하", 56, 5f, 5, 2.2f, 0, 0.7f, 6.5f, 0.35f),
-                    L("푸른 화염 운석. 체급·폭발 화력 강화, 큰 화염 파동", 78, 5f, 5, 2.8f, 0, 0.7f, 6.5f, 0.35f),
+                    L("운석 1개 낙하", 30f, 5f, 1, 1.6f, 0, 0.7f, 6.5f, 0.35f),
+                    L("피해량 증가", 42f, 5f, 1, 1.6f, 0, 0.7f, 6.5f, 0.35f),
+                    L("운석 3개 순차 낙하", 42f, 5f, 3, 1.6f, 0, 0.7f, 6.5f, 0.35f),
+                    L("운석 크기 및 폭발 범위 증가", 42f, 5f, 3, 2.2f, 0, 0.7f, 6.5f, 0.35f),
+                    L("피해량 추가 증가", 56f, 5f, 3, 2.2f, 0, 0.7f, 6.5f, 0.35f),
+                    L("운석 5개 순차 낙하", 56f, 5f, 5, 2.2f, 0, 0.7f, 6.5f, 0.35f),
+                    L("푸른 화염 운석. 체급·폭발 화력 강화, 큰 화염 파동", 70f, 5f, 5, 2.8f, 0, 0.7f, 6.5f, 0.35f),
                 };
             }));
 
@@ -444,13 +447,13 @@ namespace ElementMage.EditorTools
                 s.icon = S("icon_water_swarm"); s.mainSprite = S("droplet"); s.subSprite = S("water_blade"); s.color = water; s.finalColor = water;
                 s.levels = new[]
                 {
-                    L("물방울 3개", 3f, 0, 3, 0.7f, 7f, 0, 8, 0.35f, 300),
-                    L("피해량 증가", 4.2f, 0, 3, 0.7f, 7f, 0, 8, 0.35f, 300),
-                    L("물방울 5개", 4.2f, 0, 5, 0.8f, 7f, 0, 8, 0.35f, 300),
-                    L("군집 이동속도 증가", 4.2f, 0, 5, 0.8f, 9.5f, 0, 8, 0.35f, 360),
-                    L("피해량 추가 증가", 5.6f, 0, 5, 0.8f, 9.5f, 0, 8, 0.35f, 360),
-                    L("물방울 7개", 5.6f, 0, 7, 0.9f, 9.5f, 0, 8, 0.35f, 360),
-                    L("날카롭고 길쭉한 수류. 이동속도·공격력 강화", 7.2f, 0, 7, 1.0f, 12.5f, 0, 8, 0.3f, 420),
+                    L("물방울 3개", 3.4f, 0, 3, 0.7f, 7f, 0, 8, 0.35f, 300),
+                    L("피해량 증가", 4.8f, 0, 3, 0.7f, 7f, 0, 8, 0.35f, 300),
+                    L("물방울 5개", 4.8f, 0, 5, 0.8f, 7f, 0, 8, 0.35f, 300),
+                    L("군집 이동속도 증가", 4.8f, 0, 5, 0.8f, 9.5f, 0, 8, 0.35f, 360),
+                    L("피해량 추가 증가", 6.2f, 0, 5, 0.8f, 9.5f, 0, 8, 0.35f, 360),
+                    L("물방울 7개", 6.2f, 0, 7, 0.9f, 9.5f, 0, 8, 0.35f, 360),
+                    L("날카롭고 길쭉한 수류. 이동속도·공격력 강화", 7f, 0, 7, 1.0f, 12.5f, 0, 8, 0.35f, 420),
                 };
             }));
 
@@ -462,13 +465,13 @@ namespace ElementMage.EditorTools
                 s.icon = S("icon_water_jet"); s.mainSprite = S("jet"); s.effectSprite = S("jet_pulse"); s.color = water; s.finalColor = water;
                 s.levels = new[]
                 {
-                    L("무작위 방향 수압 1개", 4f, 4f, 1, 1.0f, 3.5f, 2.5f, 5f, 0.25f),
-                    L("피해량 증가", 5.6f, 4f, 1, 1.0f, 3.5f, 2.5f, 5f, 0.25f),
-                    L("분사 폭 및 사거리 증가", 5.6f, 4f, 1, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f),
-                    L("수압 2개 동시 분출", 5.6f, 4f, 2, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f),
-                    L("피해량 추가 증가", 7.6f, 4f, 2, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f),
-                    L("수압 3개 동시 분출", 7.6f, 4f, 3, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f),
-                    L("압축 수압 파동이 물줄기를 따라 진행하는 맥동 분사", 7.6f, 4f, 3, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f, 2.5f, 0.6f),
+                    L("무작위 방향 수압 1개", 5f, 4f, 1, 1.0f, 3.5f, 2.5f, 5f, 0.25f),
+                    L("피해량 증가", 7f, 4f, 1, 1.0f, 3.5f, 2.5f, 5f, 0.25f),
+                    L("분사 폭 및 사거리 증가", 7f, 4f, 1, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f),
+                    L("수압 2개 동시 분출", 7f, 4f, 2, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f),
+                    L("피해량 추가 증가", 10f, 4f, 2, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f),
+                    L("수압 3개 동시 분출", 10f, 4f, 3, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f),
+                    L("압축 수압 파동이 물줄기를 따라 진행하는 맥동 분사", 11f, 4f, 3, 1.4f, 3.5f, 2.5f, 6.5f, 0.25f, 2.5f, 0.6f),
                 };
                 s.extras = new[] { X("angleJitter", 25f), X("pulseTravelTime", 0.35f) };
             }));
@@ -487,13 +490,13 @@ namespace ElementMage.EditorTools
                 s.icon = S("icon_rain"); s.mainSprite = S("rain_streak"); s.color = water; s.finalColor = deepWater;
                 s.levels = new[]
                 {
-                    L("소나기 1개", 3f, 7f, 1, 2.0f, 0, 4f, 7f, 0.5f),
-                    L("피해량 증가", 4.4f, 7f, 1, 2.0f, 0, 4f, 7f, 0.5f),
-                    L("비가 내리는 범위 확대", 4.4f, 7f, 1, 2.8f, 0, 4f, 7f, 0.5f),
-                    L("서로 다른 밀집 지역에 소나기 2개", 4.4f, 7f, 2, 2.8f, 0, 4f, 7f, 0.5f),
-                    L("타격 주기 감소", 4.4f, 7f, 2, 2.8f, 0, 4f, 7f, 0.35f),
-                    L("쿨타임 감소", 4.4f, 5.5f, 2, 2.8f, 0, 4f, 7f, 0.35f),
-                    L("집중 호우: 굵은 빗줄기. 직접 피해 크게 강화", 8.8f, 5.5f, 2, 2.8f, 0, 4f, 7f, 0.35f),
+                    L("소나기 1개", 5f, 7f, 1, 2.0f, 0, 4f, 7f, 0.5f),
+                    L("피해량 증가", 7f, 7f, 1, 2.0f, 0, 4f, 7f, 0.5f),
+                    L("비가 내리는 범위 확대", 7f, 7f, 1, 2.8f, 0, 4f, 7f, 0.5f),
+                    L("서로 다른 밀집 지역에 소나기 2개", 7f, 7f, 2, 2.8f, 0, 4f, 7f, 0.5f),
+                    L("타격 주기 감소", 7f, 7f, 2, 2.8f, 0, 4f, 7f, 0.35f),
+                    L("쿨타임 감소", 7f, 5.5f, 2, 2.8f, 0, 4f, 7f, 0.35f),
+                    L("집중 호우: 굵은 빗줄기. 직접 피해 크게 강화", 12f, 5.5f, 2, 2.8f, 0, 4f, 7f, 0.35f),
                 };
             }));
 
@@ -506,13 +509,13 @@ namespace ElementMage.EditorTools
                 s.icon = S("icon_vine_chain"); s.mainSprite = S("vine"); s.color = grass; s.finalColor = grassFinal;
                 s.levels = new[]
                 {
-                    L("덩굴 사슬 1줄 (적 3마리)", 8f, 2.2f, 1, 3.0f, 0, 0.6f, 7f, 0, 3, 0),
-                    L("피해량 증가", 11f, 2.2f, 1, 3.0f, 0, 0.6f, 7f, 0, 3, 0),
-                    L("사슬이 잇는 적 5마리", 11f, 2.2f, 1, 3.0f, 0, 0.6f, 7f, 0, 5, 0),
-                    L("속박 시간 증가", 11f, 2.2f, 1, 3.0f, 0, 1.0f, 7f, 0, 5, 0),
-                    L("다른 적에서 시작하는 사슬 2줄", 11f, 2.2f, 2, 3.0f, 0, 1.0f, 7f, 0, 5, 0),
-                    L("피해량 추가 증가", 15f, 2.2f, 2, 3.0f, 0, 1.0f, 7f, 0, 5, 0),
-                    L("가시 덩굴: 더 길게 잇고, 마디마다 가시가 터진다", 18f, 1.8f, 2, 3.4f, 0, 1.0f, 7f, 0, 6, 1.0f),
+                    L("덩굴 사슬 1줄 (적 4마리)", 13f, 2.2f, 1, 3.0f, 0, 0.6f, 7f, 0, 4f, 0),
+                    L("피해량 증가", 18f, 2.2f, 1, 3.0f, 0, 0.6f, 7f, 0, 4f, 0),
+                    L("사슬이 잇는 적 5마리", 18f, 2.2f, 1, 3.0f, 0, 0.6f, 7f, 0, 5f, 0),
+                    L("속박 시간 증가", 18f, 2.2f, 1, 3.0f, 0, 1.0f, 7f, 0, 5f, 0),
+                    L("다른 적에서 시작하는 사슬 2줄", 18f, 2.2f, 2, 3.0f, 0, 1.0f, 7f, 0, 5f, 0),
+                    L("피해량 추가 증가", 25f, 2.2f, 2, 3.0f, 0, 1.0f, 7f, 0, 5f, 0),
+                    L("가시 덩굴: 더 길게 잇고, 마디마다 가시가 터진다", 30f, 1.8f, 2, 3.4f, 0, 1.0f, 7f, 0, 6f, 1.0f),
                 };
                 s.extras = new[] { X("hopDelay", 0.07f), X("thornDamageRatio", 0.6f) };
             }));
@@ -556,25 +559,42 @@ namespace ElementMage.EditorTools
                 s.icon = S("icon_abyss_vortex"); s.mainSprite = S("vortex"); s.color = water; s.finalColor = water;
                 s.levels = new[]
                 {
-                    L("기본 소용돌이 (나선 흡입)", 5f, 14f, 1, 3.0f, 2.5f, 6f, 8f, 0.8f),
-                    L("범위 증가", 5f, 14f, 1, 4.0f, 2.5f, 6f, 8f, 0.8f),
-                    L("기본 피해 증가", 7f, 14f, 1, 4.0f, 2.5f, 6f, 8f, 0.8f),
-                    L("흡입력 증가", 7f, 14f, 1, 4.0f, 4.0f, 6f, 8f, 0.8f),
-                    L("심연의 붕괴: 종료 시 중심부 폭발, 끌려온 적이 많을수록 강해지고 적을 흩뿌린다", 7f, 14f, 1, 4.0f, 4.0f, 6f, 8f, 0.8f, 40f, 0.1f),
+                    L("기본 소용돌이 (나선 흡입)", 7f, 14f, 1, 3.0f, 2.5f, 6f, 8f, 0.8f),
+                    L("범위 증가", 7f, 14f, 1, 4.0f, 2.5f, 6f, 8f, 0.8f),
+                    L("기본 피해 증가", 10f, 14f, 1, 4.0f, 2.5f, 6f, 8f, 0.8f),
+                    L("흡입력 증가", 10f, 14f, 1, 4.0f, 4.0f, 6f, 8f, 0.8f),
+                    L("심연의 붕괴: 종료 시 중심부 폭발, 끌려온 적이 많을수록 강해지고 적을 흩뿌린다", 10f, 14f, 1, 4.0f, 4.0f, 6f, 8f, 0.8f, 40f, 0.1f),
                 };
                 s.extras = new[] { X("minTickInterval", 0.2f), X("coreRadiusRatio", 0.3f), X("tangentialSpeed", 3f), X("collapseEnemyCap", 15f), X("scatterSpeed", 9f) };
             }));
 
             // ---- 적 (모두 같은 스크립트, 수치만 다름)
-            EnemyData slime = Enemy("Enemy_Slime", "슬라임", "slime", 10f, 1.5f, 5f, 0.38f, 0.95f, 1, false, overwrite);
-            EnemyData bat = Enemy("Enemy_Bat", "박쥐", "bat", 7f, 2.6f, 4f, 0.32f, 1.05f, 2, false, overwrite);
-            EnemyData golem = Enemy("Enemy_Golem", "골렘", "golem", 45f, 1.1f, 10f, 0.55f, 1.45f, 5, false, overwrite);
-            EnemyData boss = Enemy("Enemy_Boss", "심연의 군주", "boss", 12000f, 1.6f, 20f, 1.25f, 3.2f, 0, true, overwrite);
+            EnemyData slime = Enemy("Enemy_Slime", "슬라임", "slime", 10f, 2.1f, 4f, 0.38f, 1.32f, 1, false, overwrite);
+            EnemyData bat = Enemy("Enemy_Bat", "그늘나방", "bat", 7f, 3.2f, 3f, 0.32f, 1.5f, 2, false, overwrite);
+            EnemyData golem = Enemy("Enemy_Golem", "골렘", "golem", 45f, 1.6f, 8f, 0.55f, 2f, 5, false, overwrite);
+            EnemyData boss = Enemy("Enemy_Boss", "이끼뿔", "boss", 26000f, 1.6f, 20f, 1.25f, 4.1f, 0, true, overwrite);
+
+            // ---- 정예: 뿔을 물려받은 커다란 몬스터. 죽으면 보물상자를 떨어뜨린다
+            EnemyData eliteSlime = Enemy("Enemy_EliteSlime", "뿔 돋은 슬라임", "elite_slime_0", 300f, 2.1f, 10f, 0.75f, 3f, 25, false, overwrite, true);
+            EnemyData eliteBat = Enemy("Enemy_EliteBat", "뿔 돋은 그늘나방", "elite_moth_0", 300f, 2.6f, 10f, 0.7f, 2.8f, 25, false, overwrite, true);
+            EnemyData eliteGolem = Enemy("Enemy_EliteGolem", "뿔 돋은 골렘", "elite_golem_0", 300f, 1.7f, 15f, 0.95f, 3.6f, 40, false, overwrite, true);
+
+            LinkLooks(slime, 0.3f, "slime slime_01 slime slime_01 slime slime_01 slime slime_01 slime slime_02",
+                "slime_10 slime_11 slime_10 slime_11 slime_10 slime_11 slime_10 slime_11 slime_10 slime_12");
+            LinkLooks(bat, 0.075f, "bat moth_1 moth_2 moth_1");
+            LinkLooks(golem, 0.24f, "golem_1 golem golem_2 golem");
+            LinkLooks(boss, 0.24f, "boss_1 boss boss_2 boss");
+            LinkLooks(eliteSlime, 0.3f, "elite_slime_0 elite_slime_1 elite_slime_0 elite_slime_1 elite_slime_0 elite_slime_1 elite_slime_0 elite_slime_1 elite_slime_0 elite_slime_2");
+            LinkLooks(eliteBat, 0.075f, "elite_moth_0 elite_moth_1 elite_moth_2 elite_moth_1");
+            LinkLooks(eliteGolem, 0.24f, "elite_golem_1 elite_golem_0 elite_golem_2 elite_golem_0");
 
             LinkAnimator(slime, AnimationBuilder.Slime());
             LinkAnimator(bat, AnimationBuilder.Bat());
             LinkAnimator(golem, AnimationBuilder.Golem());
             LinkAnimator(boss, AnimationBuilder.Boss());
+            LinkAnimator(eliteSlime, slime.animator);
+            LinkAnimator(eliteBat, bat.animator);
+            LinkAnimator(eliteGolem, golem.animator);
 
             // ---- 데이터베이스
             GameDatabase db = LoadOrCreate<GameDatabase>(DatabasePath, out bool dbCreated);
@@ -586,9 +606,9 @@ namespace ElementMage.EditorTools
             // ---- 로비: 스테이지와 장비 (기획이 없는 영역이라 내용·수치 모두 임시 테스트 값)
             db.stages = new List<StageData>
             {
-                Stage("Stage_1", "초록 숲", "슬라임이 모여드는 평화로운 숲.\n기본 난이도", Color.white, 1f, 1f, 1f, overwrite),
-                Stage("Stage_2", "황혼 늪", "붉게 물든 늪지대.\n적 체력·피해·수가 늘어난다", new Color(1f, 0.78f, 0.7f), 1.6f, 1.3f, 1.2f, overwrite),
-                Stage("Stage_3", "서리 폐허", "얼어붙은 옛 왕국의 폐허.\n적이 훨씬 강하고 많다", new Color(0.72f, 0.88f, 1f), 2.4f, 1.6f, 1.4f, overwrite),
+                Stage("Stage_1", "초록 숲", "슬라임이 모여드는 평화로운 숲.\n기본 난이도", "forest", "bush bush_2 bush_3 bush bush_2 tuft stump stones shroom flowers", "", new Color(1f, 0.95f, 0.6f), 1f, 1f, 1f, 1f, overwrite),
+                Stage("Stage_2", "황혼 늪", "붉게 물든 늪지대.\n적 체력·피해·수가 늘어난다", "swamp", "sbush_1 sbush_2 reeds sbush_1 deadbranch srock sfern reeds", "lily", new Color(1f, 0.72f, 0.4f), 0.8f, 1.3f, 1.3f, 1.1f, overwrite),
+                Stage("Stage_3", "서리 폐허", "얼어붙은 옛 왕국의 폐허.\n적이 훨씬 강하고 많다", "frost", "fbush_1 fbush_2 pillar_1 fbush_1 pillar_2 crystal snowrock frosttuft", "", new Color(0.95f, 0.98f, 1f), -1.6f, 1.5f, 1.6f, 1.15f, overwrite),
             };
             db.equipment = new List<EquipmentData>
             {
@@ -612,31 +632,103 @@ namespace ElementMage.EditorTools
                 db.spawnTable = new List<SpawnEntry>
                 {
                     new SpawnEntry { enemy = slime, startTime = 0f, weight = 1f },
-                    new SpawnEntry { enemy = bat, startTime = 60f, weight = 0.6f },
-                    new SpawnEntry { enemy = golem, startTime = 180f, weight = 0.35f },
+                    new SpawnEntry { enemy = bat, startTime = 45f, weight = 0.6f },
+                    new SpawnEntry { enemy = golem, startTime = 140f, weight = 0.35f },
                 };
+                db.elites = Elites(eliteSlime, eliteBat, eliteGolem);
                 db.fireColor = fire;
                 db.blueFlameColor = blue;
                 db.waterColor = water;
                 db.grassColor = grass;
             }
+            if (db.elites == null || db.elites.Count == 0) db.elites = Elites(eliteSlime, eliteBat, eliteGolem);
             db.spriteMaterial = material;
             db.player = S("player");
+            db.heroLooks = new List<HeroLook>
+            {
+                Look(Element.Fire, "fire", new Color(1f, 0.8f, 0.45f)),
+                Look(Element.Water, "water", new Color(0.55f, 0.85f, 0.95f)),
+                Look(Element.Grass, "grass", new Color(0.78f, 0.92f, 0.5f)),
+            };
             RuntimeAnimatorController playerAnimator = AnimationBuilder.Player();
             if (db.playerAnimator == null) db.playerAnimator = playerAnimator;
+            db.shadow = S("shadow");
             db.xpOrb = S("xp_orb");
             db.xpOrbMid = S("xp_orb_mid");
             db.xpOrbLarge = S("xp_orb_large");
             db.magnet = S("magnet");
             db.pickupArrow = S("pickup_arrow");
+            db.chest = S("chest");
+            db.chestOpen = S("chest_open");
+            db.eliteRing = S("elite_ring");
             db.groundTile = S("ground");
             db.circle = S("circle");
             db.softCircle = S("soft_circle");
             db.ring = S("ring");
             db.square = S("square");
-            db.burst = S("burst");
+            db.fx = new FxArt
+            {
+                burstOuter = Sheet("burst_a0 burst burst_a2 burst_a3 burst_a4"), burstInner = Sheet("burst_b0 burst_b1 burst_b2 burst_b3"), burstCore = S("burst_core"),
+                waterOuter = Sheet("burst_water_a0 burst_water_a1 burst_water_a2 burst_water_a3 burst_water_a4"), waterInner = Sheet("burst_water_b0 burst_water_b1 burst_water_b2 burst_water_b3"),
+                grassOuter = Sheet("burst_grass_a0 burst_grass_a1 burst_grass_a2 burst_grass_a3 burst_grass_a4"), grassInner = Sheet("burst_grass_b0 burst_grass_b1 burst_grass_b2 burst_grass_b3"),
+                slash = Sheet("slash_fire_0 slash slash_fire_2 slash_fire_3 slash_fire_4"), slashBlue = Sheet("slash_blue_0 slash_blue_1 slash_blue_2 slash_blue_3 slash_blue_4"),
+                spinBlue = Sheet("spin_blue_0 spin_blue_1 spin_blue_2 spin_blue_3"), tail = Sheet("tail_fire_0 tail_fire_1 tail_fire_2 tail_fire_3"), tailBlue = Sheet("tail_blue_0 tail_blue_1 tail_blue_2 tail_blue_3"),
+                splash = Sheet("splash_0 splash_1 splash_2 splash_3"), wave = S("sword_wave"), waveBlue = S("wave_blue"),
+                hit = S("hit_star"), ember = S("ember"), puff = S("puff"), star = S("spark_star"), leaf = S("leaf_bit"), drop = S("water_bit"),
+            };
             db.roundedRect = S("ui_rounded");
             db.roundedOutline = S("ui_outline");
+            db.font = AssetDatabase.LoadAssetAtPath<Font>(Root + "/Fonts/DoHyeon-Regular.ttf");
+            db.titleFont = AssetDatabase.LoadAssetAtPath<Font>(Root + "/Fonts/BlackHanSans-Regular.ttf");
+            db.fontLicense = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Fonts/FontLicenses.txt");
+            LinkSounds(db);
+            db.ui = new UiArt
+            {
+                logo = S("logo"),
+                lobbyBack = S("lobby_back"),
+                hero = S("hero"),
+                rune = S("ui_rune"),
+                panel = S("ui_panel"),
+                card = S("ui_card"),
+                cardGold = S("ui_card_gold"),
+                inset = S("ui_inset"),
+                shadow = S("ui_shadow"),
+                button = S("ui_button"),
+                buttonOff = S("ui_button_off"),
+                buttonBlue = S("ui_button_blue"),
+                buttonRed = S("ui_button_red"),
+                pill = S("ui_pill"),
+                roundLine = S("ui_round_line"),
+                barBack = S("ui_bar_back"),
+                barFill = S("ui_bar_fill"),
+                tabBar = S("ui_tabbar"),
+                tabOn = S("ui_tab_on"),
+                disc = S("ui_disc"),
+                discLine = S("ui_disc_line"),
+                fade = S("ui_fade"),
+                band = S("ui_band"),
+                rays = S("ui_rays"),
+                vignette = S("ui_vignette"),
+                chevron = S("ui_chevron"),
+                plus = S("ui_plus"),
+                check = S("ui_check"),
+                swap = S("ui_swap"),
+                skull = S("ui_skull"),
+                clock = S("ui_clock"),
+                star = S("ui_star"),
+                heart = S("ui_heart"),
+                pause = S("ui_pause"),
+                gear = S("ui_gear"),
+                music = S("ui_music"),
+                sound = S("ui_sound"),
+                shake = S("ui_vibrate"),
+                close = S("ui_close"),
+                joyBase = S("ui_joy_base"),
+                joyKnob = S("ui_joy_knob"),
+                hudBranch = S("hud_branch"),
+                hudSign = S("hud_sign"),
+                hudLevel = S("hud_level"),
+            };
             db.fireEmblem = S("emblem_fire");
             db.waterEmblem = S("emblem_water");
             db.grassEmblem = S("emblem_grass");
@@ -647,12 +739,65 @@ namespace ElementMage.EditorTools
             return db;
         }
 
-        static StageData Stage(string file, string name, string desc, Color tint, float hp, float damage, float spawn, bool overwrite)
+        // ------------------------------------------------------------------ 소리
+
+        /// <summary>소리 목록이 비어 있을 때만 채운다. 이미 있으면 직접 맞춘 크기·간격을 건드리지 않는다.</summary>
+        static void LinkSounds(GameDatabase db)
+        {
+            if (db.lobbyMusic == null) db.lobbyMusic = Clip("music_lobby");
+            if (db.battleMusic == null) db.battleMusic = Clip("music_battle");
+            if (db.bossMusic == null) db.bossMusic = Clip("music_boss");
+            if (db.sounds != null && db.sounds.Count > 0) return;
+            db.sounds = new List<SoundEntry>();
+            var table = new (Sfx id, string file, float volume, float interval, float jitter)[]
+            {
+                (Sfx.Tap, "sfx_tap", 0.45f, 0.05f, 0.02f),
+                (Sfx.Start, "sfx_start", 0.6f, 0.2f, 0f),
+                (Sfx.LevelUp, "sfx_levelup", 0.6f, 0.2f, 0f),
+                (Sfx.Pick, "sfx_pick", 0.6f, 0.1f, 0f),
+                (Sfx.Rare, "sfx_rare", 0.65f, 0.3f, 0f),
+                (Sfx.Xp, "sfx_xp", 0.22f, 0.045f, 0f),
+                (Sfx.XpBig, "sfx_xp_big", 0.45f, 0.08f, 0.02f),
+                (Sfx.Magnet, "sfx_magnet", 0.5f, 0.2f, 0f),
+                (Sfx.Hit, "sfx_hit", 0.2f, 0.07f, 0.12f),
+                (Sfx.Pop, "sfx_pop", 0.26f, 0.055f, 0.14f),
+                (Sfx.Hurt, "sfx_hurt", 0.6f, 0.15f, 0.05f),
+                (Sfx.Heal, "sfx_heal", 0.35f, 0.4f, 0.03f),
+                (Sfx.Fire, "sfx_fire", 0.24f, 0.22f, 0.1f),
+                (Sfx.Water, "sfx_water", 0.24f, 0.22f, 0.1f),
+                (Sfx.Grass, "sfx_grass", 0.28f, 0.22f, 0.1f),
+                (Sfx.Ultimate, "sfx_ultimate", 0.5f, 0.5f, 0.04f),
+                (Sfx.Reaction, "sfx_reaction", 0.32f, 0.16f, 0.08f),
+                (Sfx.Block, "sfx_block", 0.45f, 0.15f, 0.05f),
+                (Sfx.BossWarn, "sfx_boss_warn", 0.65f, 1f, 0f),
+                (Sfx.BossDie, "sfx_boss_die", 0.75f, 1f, 0f),
+                (Sfx.Win, "sfx_win", 0.7f, 1f, 0f),
+                (Sfx.Lose, "sfx_lose", 0.6f, 1f, 0f),
+            };
+            foreach (var t in table)
+                db.sounds.Add(new SoundEntry { id = t.id, clip = Clip(t.file), volume = t.volume, interval = t.interval, pitchJitter = t.jitter });
+        }
+
+        static AudioClip Clip(string name)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/" + name + ".wav");
+            if (clip == null) Debug.LogWarning("소리 없음: " + name);
+            return clip;
+        }
+
+        static StageData Stage(string file, string name, string desc, string art, string props, string onPath, Color mote, float moteSpeed, float hp, float damage, float spawn, bool overwrite)
         {
             StageData s = LoadOrCreate<StageData>(DataDir + "/Stages/" + file + ".asset", out bool created);
             if (created || overwrite)
             {
-                s.displayName = name; s.description = desc; s.groundTint = tint;
+                s.displayName = name; s.description = desc; s.groundTint = Color.white;
+                s.grounds = new Sprite[4];
+                for (int i = 0; i < s.grounds.Length; i++) s.grounds[i] = S("ground_" + art + "_" + (i + 1));
+                s.preview = S("scene_" + art);
+                s.moteColor = mote; s.moteSpeed = moteSpeed;
+                s.props = Sheet("prop_" + props.Replace(" ", " prop_"));
+                s.path = S("path_" + art);
+                s.pathProps = onPath.Length > 0 ? Sheet("prop_" + onPath.Replace(" ", " prop_")) : new Sprite[0];
                 s.enemyHpMultiplier = hp; s.enemyDamageMultiplier = damage; s.spawnRateMultiplier = spawn;
                 EditorUtility.SetDirty(s);
             }
@@ -702,18 +847,51 @@ namespace ElementMage.EditorTools
         }
 
         static EnemyData Enemy(string file, string name, string sprite, float hp, float speed, float damage,
-            float radius, float width, int xp, bool isBoss, bool overwrite)
+            float radius, float width, int xp, bool isBoss, bool overwrite, bool isElite = false)
         {
             EnemyData e = LoadOrCreate<EnemyData>(DataDir + "/Enemies/" + file + ".asset", out bool created);
             if (created || overwrite)
             {
                 e.displayName = name; e.sprite = S(sprite); e.tint = Color.white; e.maxHp = hp; e.moveSpeed = speed;
-                e.contactDamage = damage; e.radius = radius; e.visualWidth = width; e.xp = xp; e.isBoss = isBoss;
+                e.contactDamage = damage; e.radius = radius; e.visualWidth = width; e.xp = xp; e.isBoss = isBoss; e.isElite = isElite;
                 // 튼튼한 적일수록 오브가 잘 나온다
-                e.orbDropChance = isBoss ? 0f : xp >= 5 ? 0.7f : 0.35f;
+                e.orbDropChance = isBoss || isElite ? 0f : xp >= 5 ? 0.7f : 0.35f;
                 EditorUtility.SetDirty(e);
             }
             return e;
+        }
+
+        /// <summary>정예 시간표 (1분 30초마다). 체력은 그 시각의 화력으로 십몇 초 싸우도록 맞춘 값</summary>
+        static List<EliteEntry> Elites(EnemyData slime, EnemyData bat, EnemyData golem) => new List<EliteEntry>
+        {
+            new EliteEntry { enemy = slime, time = 90f, hp = 220f },
+            new EliteEntry { enemy = bat, time = 180f, hp = 800f },
+            new EliteEntry { enemy = golem, time = 270f, hp = 2000f },
+            new EliteEntry { enemy = bat, time = 360f, hp = 3600f },
+            new EliteEntry { enemy = golem, time = 450f, hp = 6500f },
+        };
+
+        /// <summary>생김새(번갈아 보여 줄 그림)가 비어 있을 때만 채운다. looks 하나가 그림 이름을 띄어쓰기로 나열한 묶음이다.</summary>
+        static void LinkLooks(EnemyData e, float frameTime, params string[] looks)
+        {
+            if (e.looks != null && e.looks.Length > 0) return;
+            e.frameTime = frameTime;
+            e.looks = new SpriteSet[looks.Length];
+            for (int i = 0; i < looks.Length; i++) e.looks[i] = new SpriteSet { frames = Sheet(looks[i]) };
+            EditorUtility.SetDirty(e);
+        }
+
+        static Sprite[] Sheet(string names) => System.Array.ConvertAll(names.Split(' '), S);
+
+        /// <summary>원소별 주인공 모습. 불의 첫 그림은 기본 그림(player·hero)과 같다.</summary>
+        static HeroLook Look(Element element, string key, Color light)
+        {
+            string first = key == "fire" ? "player" : "player_" + key + "_0", p = "player_" + key + "_";
+            return new HeroLook
+            {
+                element = element, light = light, portrait = S(key == "fire" ? "hero" : "hero_" + key),
+                idle = Sheet(first + " " + p + "1"), walk = Sheet(p + "2 " + first + " " + p + "3 " + first),
+            };
         }
 
         /// <summary>비어 있을 때만 연결한다 (직접 바꿔 끼운 컨트롤러는 유지)</summary>
@@ -773,6 +951,31 @@ namespace ElementMage.EditorTools
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
         }
+
+        /// <summary>앱 아이콘이 하나도 정해져 있지 않을 때만 넣는다 (직접 고른 아이콘은 덮어쓰지 않는다)</summary>
+        /// <returns>아이콘을 새로 넣었으면 true</returns>
+        public static bool ApplyAppIcon()
+        {
+            foreach (Texture2D set in PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any))
+                if (set != null) return false;
+            Texture2D full = Icon("app_icon"), back = Icon("app_icon_bg"), front = Icon("app_icon_fg");
+            if (full == null || back == null || front == null) return false;
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { full }, IconKind.Any);
+            foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android))
+            {
+                PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+                foreach (PlatformIcon icon in icons)
+                {
+                    // 적응형 아이콘은 배경과 앞그림을 따로 받는다
+                    if (icon.minLayerCount >= 2) icon.SetTextures(back, front);
+                    else icon.SetTextures(full);
+                }
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+            }
+            return true;
+        }
+
+        static Texture2D Icon(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Art/AppIcon/" + name + ".png");
     }
 
     /// <summary>
@@ -808,6 +1011,11 @@ namespace ElementMage.EditorTools
                     ProjectBuilder.Migrate(before);
                     Debug.Log("[ElementMage] 데이터 구성을 갱신했습니다 (애니메이션 추가).");
                 }
+            }
+            if (hasData && ProjectBuilder.ApplyAppIcon())
+            {
+                AssetDatabase.SaveAssets();
+                Debug.Log("[ElementMage] 앱 아이콘을 넣었습니다 (Project Settings > Player > Icon).");
             }
             if (hasData && inBuildList) return;
 

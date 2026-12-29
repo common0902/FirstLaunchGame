@@ -196,7 +196,9 @@ namespace ElementMage
                 if (!DamageSystem.Deal(e, dmg, Element.Water))
                     e.ApplyImpulse(outward * scatter, impulseTime);   // 보스는 ApplyImpulse에서 무시된다
             }
-            Fx.Explosion(center, coreRadius * 1.3f, color);
+            Fx.Explosion(center, coreRadius * 1.3f, color, Element.Water);
+            Vfx.Drops(center, color, 16, 5f, 12f, 0.32f);
+            Vfx.Stars(center, Color.white, 6, radius * 0.7f, 0.7f);
             Fx.Shockwave(center, coreRadius * 2.2f, color, 0.45f);
             // 붕괴: 모였던 물이 한꺼번에 터져 나간다
             Fx.Shockwave(center, radius * 1.1f, Gfx.WithAlpha(Color.white, 0.6f), 0.55f);

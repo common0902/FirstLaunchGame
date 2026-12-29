@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ccfb3e691324b544b83d36a78746b334, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: Assembly-CSharp::ElementMage.GameConfig
-  runDuration: 600
+  runDuration: 480
   maxActiveSlots: 5
   maxPassiveSlots: 5
   ultimateUnlockLevel: 5
@@ -23,7 +23,7 @@ MonoBehaviour:
   pickupRadius: 1.8
   orbMagnetSpeed: 12
   xpBase: 5
-  xpGrowthPerLevel: 3
+  xpGrowthPerLevel: 5
   maxXpOrbs: 250
   killXpRatio: 0.2
   orbTierChances:
@@ -43,12 +43,35 @@ MonoBehaviour:
   floorMagnetChance: 0.15
   floorOrbMargin: 1.2
   cameraOrthoSize: 9
-  spawnIntervalStart: 0.7
-  spawnIntervalEnd: 0.1
+  spawnPerSecond:
+  - 1.4
+  - 1.9
+  - 2.6
+  - 2.6
+  - 3.6
+  - 4.8
+  - 4.4
+  - 6.2
+  - 7.6
+  - 6.6
+  - 9
+  - 10.5
+  - 9
+  - 12.5
+  - 14.5
+  - 12.5
+  - 16
   maxEnemies: 220
   spawnMargin: 1.5
-  enemyHpGrowthPerMinute: 0.35
+  enemyHpGrowthPerMinute: 0.4
+  enemyHpGrowthCurve: 0.175
   despawnDistance: 20
+  eliteForceFactor: 0.35
+  eliteRootFactor: 0.5
+  chestCountChances:
+  - 0.6
+  - 0.3
+  - 0.1
   maxContinuousForce: 6
   maxEnemySpeed: 9
   impulseDuration: 0.25
@@ -74,9 +97,9 @@ MonoBehaviour:
   wildfireChainDelay: 0.25
   bloomDamage: 18
   bloomRadius: 2.2
-  bloomRootDuration: 1.5
-  bloomHeal: 2
-  bloomHealInterval: 0.5
+  bloomRootDuration: 0.8
+  bloomHeal: 1
+  bloomHealInterval: 1
   ownedUpgradeWeight: 2
   newSkillWeight: 1
   newSkillWeightWhenFew: 3

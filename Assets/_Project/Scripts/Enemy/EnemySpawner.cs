@@ -11,7 +11,7 @@ namespace ElementMage
     public class EnemySpawner : MonoBehaviour
     {
         readonly List<Enemy> pendingRelease = new List<Enemy>(32);
-        float spawnTimer;
+        float spawnDebt;      // 쌓인 만큼 내보낼 적 수
         GameManager gm;
 
         public Enemy Boss { get; private set; }
@@ -19,7 +19,7 @@ namespace ElementMage
         public void Init(GameManager manager)
         {
             gm = manager;
-            spawnTimer = 0.5f;
+            spawnDebt = 0f;
         }
 
         /// <summary>죽은 적은 같은 프레임에 재사용되지 않도록 다음 프레임에 풀로 돌려보낸다</summary>
@@ -74,17 +74,16 @@ namespace ElementMage
                 if (rate <= 0f) return;
             }
 
-            spawnTimer -= dt * rate * gm.StageSpawnMul;
+            spawnDebt += dt * rate * gm.StageSpawnMul * cfg.SpawnRateAt(gm.Elapsed / Mathf.Max(1f, gm.RunDuration));
             int guard = 0;
-            while (spawnTimer <= 0f && guard++ < 8)
+            while (spawnDebt >= 1f && guard++ < 8)
             {
-                float progress = Mathf.Clamp01(gm.Elapsed / Mathf.Max(1f, gm.RunDuration));
-                spawnTimer += Mathf.Lerp(cfg.spawnIntervalStart, cfg.spawnIntervalEnd, progress);
+                spawnDebt -= 1f;
                 if (Enemy.Active.Count >= cfg.maxEnemies) continue;
 
                 EnemyData data = PickEnemy(gm.Elapsed);
                 if (data == null) continue;
-                float hpMul = (1f + gm.Elapsed / 60f * cfg.enemyHpGrowthPerMinute) * gm.StageHpMul;
+                float hpMul = cfg.EnemyHpAt(gm.Elapsed) * gm.StageHpMul;
                 Vector2 pos = gm.BossPhase && BossArena.Active != null
                     ? BossArena.Active.RandomEdgePoint(data.radius)
                     : RandomSpawnPoint(player.Position, cfg);
@@ -122,6 +121,12 @@ namespace ElementMage
             Vector2 half = Gfx.ViewHalfExtents;
             float radius = half.magnitude + cfg.spawnMargin;
             return center + Gfx.Dir(Random.Range(0f, 360f)) * radius;
+        }
+
+        public Enemy SpawnElite(EliteEntry entry)
+        {
+            Vector2 pos = RandomSpawnPoint(gm.Player.Position, gm.ConfigAsset);
+            return Enemy.Spawn(entry.enemy, pos, entry.hp / Mathf.Max(1f, entry.enemy.maxHp) * gm.StageHpMul);
         }
 
         public Enemy SpawnBoss(Vector2 pos)

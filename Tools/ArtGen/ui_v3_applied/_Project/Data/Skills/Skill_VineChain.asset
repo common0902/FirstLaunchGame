@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e65154a53a0b682408a0f5f904924243, type: 3}
+  m_Name: Skill_VineChain
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.SkillData
+  id: 10
+  displayName: "\uB369\uAD74 \uC0AC\uC2AC"
+  element: 3
+  kind: 0
+  icon: {fileID: 21300000, guid: 4534188a470a1eb40950a4e6ef354219, type: 3}
+  summary: "\uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uC801\uC744 \uB369\uAD74\uB85C \uBD99\uC7A1\uACE0 \uC606\uC758 \uC801\uC73C\uB85C \uCC28\uB840\uB85C \uC774\uC5B4 \uAC04\uB2E4. \uB9DE\uC740 \uC801\uC740 \uC7A0\uAE50 \uBB36\uC778\uB2E4."
+  fieldGuide: "damage \uB9C8\uB514\uB2F9 \uD53C\uD574 / cooldown / count \uC0AC\uC2AC \uC218 / area \uB2E4\uC74C \uC801\uC73C\uB85C \uAC74\uB108\uB6F0\uB294 \uAC70\uB9AC / range \uCCAB \uC801 \uD0D0\uC0C9 \uBC18\uACBD\nduration \uC18D\uBC15 \uC2DC\uAC04 / special \uC0AC\uC2AC \uD558\uB098\uAC00 \uC787\uB294 \uC801 \uC218 / special2 \uAC00\uC2DC \uD3ED\uBC1C \uBC18\uC9C0\uB984(0=\uC5C6\uC74C)\nextras: hopDelay \uB9C8\uB514 \uC0AC\uC774 \uAC04\uACA9, thornDamageRatio \uAC00\uC2DC \uD3ED\uBC1C \uD53C\uD574 \uBE44\uC728"
+  mainSprite: {fileID: 21300000, guid: 868f577f17ce39a4b92c109549962ceb, type: 3}
+  subSprite: {fileID: 0}
+  effectSprite: {fileID: 0}
+  color: {r: 0.45, g: 0.9, b: 0.3, a: 1}
+  finalColor: {r: 0.8, g: 1, b: 0.35, a: 1}
+  levels:
+  - description: "\uB369\uAD74 \uC0AC\uC2AC 1\uC904 (\uC801 3\uB9C8\uB9AC)"
+    damage: 8
+    cooldown: 2.2
+    count: 1
+    area: 3
+    speed: 0
+    duration: 0.6
+    range: 7
+    tickInterval: 0
+    special: 3
+    special2: 0
+  - description: "\uD53C\uD574\uB7C9 \uC99D\uAC00"
+    damage: 11
+    cooldown: 2.2
+    count: 1
+    area: 3
+    speed: 0
+    duration: 0.6
+    range: 7
+    tickInterval: 0
+    special: 3
+    special2: 0
+  - description: "\uC0AC\uC2AC\uC774 \uC787\uB294 \uC801 5\uB9C8\uB9AC"
+    damage: 11
+    cooldown: 2.2
+    count: 1
+    area: 3
+    speed: 0
+    duration: 0.6
+    range: 7
+    tickInterval: 0
+    special: 5
+    special2: 0
+  - description: "\uC18D\uBC15 \uC2DC\uAC04 \uC99D\uAC00"
+    damage: 11
+    cooldown: 2.2
+    count: 1
+    area: 3
+    speed: 0
+    duration: 1
+    range: 7
+    tickInterval: 0
+    special: 5
+    special2: 0
+  - description: "\uB2E4\uB978 \uC801\uC5D0\uC11C \uC2DC\uC791\uD558\uB294 \uC0AC\uC2AC 2\uC904"
+    damage: 11
+    cooldown: 2.2
+    count: 2
+    area: 3
+    speed: 0
+    duration: 1
+    range: 7
+    tickInterval: 0
+    special: 5
+    special2: 0
+  - description: "\uD53C\uD574\uB7C9 \uCD94\uAC00 \uC99D\uAC00"
+    damage: 15
+    cooldown: 2.2
+    count: 2
+    area: 3
+    speed: 0
+    duration: 1
+    range: 7
+    tickInterval: 0
+    special: 5
+    special2: 0
+  - description: "\uAC00\uC2DC \uB369\uAD74: \uB354 \uAE38\uAC8C \uC787\uACE0, \uB9C8\uB514\uB9C8\uB2E4 \uAC00\uC2DC\uAC00 \uD130\uC9C4\uB2E4"
+    damage: 18
+    cooldown: 1.8
+    count: 2
+    area: 3.4
+    speed: 0
+    duration: 1
+    range: 7
+    tickInterval: 0
+    special: 6
+    special2: 1
+  extras:
+  - key: hopDelay
+    value: 0.07
+  - key: thornDamageRatio
+    value: 0.6
+  hasEvolution: 0
+  evolutionName: 
+  evolutionDescription: 
+  evolutionIcon: {fileID: 0}
+  evolutionRequiredPassive: {fileID: 0}
+  evolutionStats:
+    description: 
+    damage: 0
+    cooldown: 0
+    count: 0
+    area: 0
+    speed: 0
+    duration: 0
+    range: 0
+    tickInterval: 0
+    special: 0
+    special2: 0

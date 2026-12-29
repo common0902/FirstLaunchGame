@@ -22,11 +22,11 @@ MonoBehaviour:
   mainSprite: {fileID: 21300000, guid: 868f577f17ce39a4b92c109549962ceb, type: 3}
   subSprite: {fileID: 0}
   effectSprite: {fileID: 0}
-  color: {r: 0.45, g: 0.9, b: 0.3, a: 1}
-  finalColor: {r: 0.8, g: 1, b: 0.35, a: 1}
+  color: {r: 0.44, g: 0.74, b: 0.34, a: 1}
+  finalColor: {r: 0.66, g: 0.86, b: 0.4, a: 1}
   levels:
-  - description: "\uB369\uAD74 \uC0AC\uC2AC 1\uC904 (\uC801 3\uB9C8\uB9AC)"
-    damage: 8
+  - description: "\uB369\uAD74 \uC0AC\uC2AC 1\uC904 (\uC801 4\uB9C8\uB9AC)"
+    damage: 13
     cooldown: 2.2
     count: 1
     area: 3
@@ -34,10 +34,10 @@ MonoBehaviour:
     duration: 0.6
     range: 7
     tickInterval: 0
-    special: 3
+    special: 4
     special2: 0
   - description: "\uD53C\uD574\uB7C9 \uC99D\uAC00"
-    damage: 11
+    damage: 18
     cooldown: 2.2
     count: 1
     area: 3
@@ -45,10 +45,10 @@ MonoBehaviour:
     duration: 0.6
     range: 7
     tickInterval: 0
-    special: 3
+    special: 4
     special2: 0
   - description: "\uC0AC\uC2AC\uC774 \uC787\uB294 \uC801 5\uB9C8\uB9AC"
-    damage: 11
+    damage: 18
     cooldown: 2.2
     count: 1
     area: 3
@@ -59,7 +59,7 @@ MonoBehaviour:
     special: 5
     special2: 0
   - description: "\uC18D\uBC15 \uC2DC\uAC04 \uC99D\uAC00"
-    damage: 11
+    damage: 18
     cooldown: 2.2
     count: 1
     area: 3
@@ -70,7 +70,7 @@ MonoBehaviour:
     special: 5
     special2: 0
   - description: "\uB2E4\uB978 \uC801\uC5D0\uC11C \uC2DC\uC791\uD558\uB294 \uC0AC\uC2AC 2\uC904"
-    damage: 11
+    damage: 18
     cooldown: 2.2
     count: 2
     area: 3
@@ -81,7 +81,7 @@ MonoBehaviour:
     special: 5
     special2: 0
   - description: "\uD53C\uD574\uB7C9 \uCD94\uAC00 \uC99D\uAC00"
-    damage: 15
+    damage: 25
     cooldown: 2.2
     count: 2
     area: 3
@@ -92,7 +92,7 @@ MonoBehaviour:
     special: 5
     special2: 0
   - description: "\uAC00\uC2DC \uB369\uAD74: \uB354 \uAE38\uAC8C \uC787\uACE0, \uB9C8\uB514\uB9C8\uB2E4 \uAC00\uC2DC\uAC00 \uD130\uC9C4\uB2E4"
-    damage: 18
+    damage: 30
     cooldown: 1.8
     count: 2
     area: 3.4

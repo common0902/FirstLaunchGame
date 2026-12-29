@@ -22,11 +22,11 @@ MonoBehaviour:
   mainSprite: {fileID: 21300000, guid: 2a0d275d0d06d6e48ae20f44beb1bc08, type: 3}
   subSprite: {fileID: 0}
   effectSprite: {fileID: 21300000, guid: 940e3c964d4cdb44c81865fd46aab4ae, type: 3}
-  color: {r: 1, g: 0.55, b: 0.15, a: 1}
-  finalColor: {r: 0.35, g: 0.7, b: 1, a: 1}
+  color: {r: 0.94, g: 0.48, b: 0.2, a: 1}
+  finalColor: {r: 0.25, g: 0.52, b: 0.9, a: 1}
   levels:
   - description: "\uC804\uBC29 \uD654\uC5FC\uAC80 \uCC38\uACA9"
-    damage: 14
+    damage: 18
     cooldown: 1.6
     count: 1
     area: 2.2
@@ -35,9 +35,9 @@ MonoBehaviour:
     range: 7
     tickInterval: 0
     special: 0
-    special2: 130
+    special2: 180
   - description: "\uD53C\uD574\uB7C9 \uC99D\uAC00"
-    damage: 20
+    damage: 26
     cooldown: 1.6
     count: 1
     area: 2.2
@@ -46,9 +46,9 @@ MonoBehaviour:
     range: 7
     tickInterval: 0
     special: 0
-    special2: 130
+    special2: 180
   - description: "\uD654\uC5FC \uAC80\uAE30 \uBC1C\uC0AC"
-    damage: 20
+    damage: 26
     cooldown: 1.6
     count: 1
     area: 2.2
@@ -57,9 +57,9 @@ MonoBehaviour:
     range: 7
     tickInterval: 0
     special: 0.6
-    special2: 130
+    special2: 180
   - description: "\uAC80 \uD06C\uAE30 \uBC0F \uC0AC\uAC70\uB9AC \uC99D\uAC00"
-    damage: 20
+    damage: 26
     cooldown: 1.6
     count: 1
     area: 3
@@ -68,9 +68,9 @@ MonoBehaviour:
     range: 9
     tickInterval: 0
     special: 0.6
-    special2: 130
+    special2: 180
   - description: "2\uC5F0\uC18D \uBCA0\uAE30. \uB450 \uCC38\uACA9 \uBAA8\uB450 \uAC80\uAE30 \uBC1C\uC0AC"
-    damage: 14
+    damage: 18
     cooldown: 1.6
     count: 2
     area: 3
@@ -79,9 +79,9 @@ MonoBehaviour:
     range: 9
     tickInterval: 0
     special: 0.6
-    special2: 130
+    special2: 180
   - description: "\uD53C\uD574\uB7C9 \uCD94\uAC00 \uC99D\uAC00"
-    damage: 19
+    damage: 25
     cooldown: 1.6
     count: 2
     area: 3
@@ -90,9 +90,9 @@ MonoBehaviour:
     range: 9
     tickInterval: 0
     special: 0.6
-    special2: 130
+    special2: 180
   - description: "\uD478\uB978 \uD654\uC5FC\uC758 360\uB3C4 \uAC80\uBB34"
-    damage: 22
+    damage: 30
     cooldown: 1.6
     count: 2
     area: 3.2

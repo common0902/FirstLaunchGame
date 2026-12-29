@@ -22,8 +22,8 @@ MonoBehaviour:
   mainSprite: {fileID: 21300000, guid: 39b76bf7d14370a4e9634846ce0d81e5, type: 3}
   subSprite: {fileID: 21300000, guid: 0274d626e5235ac42b65b63eed25c3da, type: 3}
   effectSprite: {fileID: 0}
-  color: {r: 1, g: 0.55, b: 0.15, a: 1}
-  finalColor: {r: 0.35, g: 0.7, b: 1, a: 1}
+  color: {r: 0.94, g: 0.48, b: 0.2, a: 1}
+  finalColor: {r: 0.25, g: 0.52, b: 0.9, a: 1}
   levels:
   - description: "\uCD94\uC801 \uD654\uC5FC \uAE30\uB465 + \uC57D\uD55C \uB204\uC801 \uD654\uB825"
     damage: 8

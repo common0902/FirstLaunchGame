@@ -7,18 +7,18 @@ using UnityEngine.UI;
 namespace ElementMage
 {
     /// <summary>
-    /// 로비 화면. 장비 / 전투 / 도감 세 페이지를 좌우로 밀어 넘기고, 하단 탭으로도 이동한다.
-    /// 전투 페이지에서 스테이지와 원소 슬롯 2개를 고르고 시작한다.
+    /// 로비 화면. 장비 / 숲 / 도감 세 페이지를 좌우로 밀어 넘기고, 아래 낱말로도 이동한다.
+    /// 가운데 페이지는 고른 스테이지의 그림이 화면을 채우고, 아래 짙은 땅에 장비 · 떠난다 · 도감 세 낱말만 둔다.
+    /// '떠난다'를 누르면 전투가 시작된다. 원소는 장비 페이지에서 고르고, 고른 원소는 주인공의 머리로 알 수 있다.
     /// 게임이 멈춘 상태(timeScale 0)에서 동작하므로 연출은 unscaled time을 쓴다.
     /// </summary>
     public class LobbyUI : MonoBehaviour
     {
         const int PageEquip = 0, PageBattle = 1, PageCodex = 2, PageCount = 3;
-        static readonly string[] TabNames = { "장비", "전투", "도감" };
-        static readonly Color PanelColor = new Color(0.11f, 0.13f, 0.21f, 1f);
-        static readonly Color PanelLight = new Color(0.17f, 0.2f, 0.31f, 1f);
-        static readonly Color Gold = new Color(1f, 0.85f, 0.35f);
-        static readonly Color TextDim = new Color(0.72f, 0.77f, 0.88f);
+        const float TabHeight = 230f;
+        static readonly string[] TabNames = { "장비", "떠난다", "도감" };
+        static readonly Color PanelColor = UiColor.Rgb(0x2c3b41);
+        static readonly Color TextDim = UiColor.Rgb(0xdfe6d2);
 
         GameManager gm;
         GameDatabase db;
@@ -26,33 +26,43 @@ namespace ElementMage
         LobbyPager pager;
         Action<Element, Element, int> onStart;
 
+        // 배경
+        Image sceneBack, sceneFront;          // 앞 그림을 서서히 드러내 스테이지를 바꾼다
+        CanvasGroup battleLayer, roomLayer;   // 전투 페이지의 풍경 / 장비·도감 페이지의 방
+        Motes motes;
+
         // 탭
-        readonly RectTransform[] tabRects = new RectTransform[PageCount];
-        readonly Image[] tabBacks = new Image[PageCount];
+        RectTransform tabOn;
         readonly Text[] tabLabels = new Text[PageCount];
 
         // 전투 페이지
+        const float HeroFootY = 0.185f, HeroSize = 0.43f;   // 풍경 그림 안에서 발 높이와 폭
+        Image sceneHero, sceneGlow, heroImage;
         int stageIndex;
         Element slotA, slotB;
-        Text stageNumber, stageName, stageDesc, comboText, startLabel;
-        Image stagePreview, slotAIcon, slotBIcon, startBack;
+        Text stageName;
         GameObject stageLock;
         Button prevButton, nextButton;
+        ButtonPress startPress;
+        readonly List<Image> dots = new List<Image>();
+        readonly ElementRow equipElements = new ElementRow();
 
         // 장비 페이지
         readonly Dictionary<EquipSlot, Image> slotIcons = new Dictionary<EquipSlot, Image>();
         readonly Dictionary<EquipSlot, Image> slotFrames = new Dictionary<EquipSlot, Image>();
         readonly List<GameObject> inventoryTiles = new List<GameObject>();
-        RectTransform inventoryGrid;
-        Text bonusText, equipInfo, equipComboText;
-        Image equipSlotAIcon, equipSlotBIcon;
+        readonly Text[] statValues = new Text[5];
+        RectTransform inventoryGrid, stand, rune, hero, heroGlow, heroShade;
+        readonly List<RectTransform> standSlots = new List<RectTransform>();   // 왼쪽·오른쪽 번갈아, 위에서 아래로
+        float standHeight = -1f;
+        Text equipInfo, equipCount;
 
         // 도감 페이지
         Text codexInfo;
 
         public static LobbyUI Create(Transform canvas, GameManager manager, Action<Element, Element, int> startRun)
         {
-            Image back = UIFactory.Image("LobbyUI", canvas, null, new Color(0.045f, 0.06f, 0.11f, 1f), false, true);
+            Image back = UIFactory.Image("LobbyUI", canvas, null, UiColor.Ink, false, true);
             UIFactory.Stretch(back.rectTransform);
             var ui = back.gameObject.AddComponent<LobbyUI>();
             ui.gm = manager;
@@ -68,19 +78,25 @@ namespace ElementMage
         /// <summary>자동 플레이 테스트용: 해당 페이지를 즉시 보여 준다</summary>
         public void DebugShowPage(int page) => pager.GoTo(page, true);
 
+        /// <summary>뒤로 가기: 다른 탭에 있으면 전투 탭으로 돌아간다</summary>
+        /// <returns>할 일이 있었으면 true</returns>
+        public bool Back()
+        {
+            if (pager.Current == PageBattle) return false;
+            pager.GoTo(PageBattle, false);
+            return true;
+        }
+
         // ------------------------------------------------------------------ 구성
 
         void Build()
         {
+            BuildBackdrop();
             RectTransform safe = UIFactory.SafeArea(root);
-
-            // 상단 제목
-            Text title = UIFactory.Label("Title", safe, "원소 마법사", 64, new Color(1f, 0.93f, 0.7f), TextAnchor.MiddleCenter, FontStyle.Bold, true);
-            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(900f, 100f));
 
             // 페이지 영역 (가로 스크롤 + 스냅)
             RectTransform view = UIFactory.Rect("Pages", safe);
-            UIFactory.Stretch(view, 0f, 140f, 0f, 220f);
+            UIFactory.Stretch(view, 0f, 0f, 0f, TabHeight);
             view.gameObject.AddComponent<RectMask2D>();
             // 빈 곳을 잡아도 밀 수 있도록 투명한 입력 영역을 둔다
             Image hit = view.gameObject.AddComponent<Image>();
@@ -108,14 +124,86 @@ namespace ElementMage
 
             BuildEquipPage(MakePage(content, PageEquip));
             BuildBattlePage(MakePage(content, PageBattle));
-            BuildCodexPage(MakePage(content, PageCodex));
+            RectTransform codex = UIFactory.Rect("Codex", MakePage(content, PageCodex));
+            UIFactory.Stretch(codex, 0f, 60f, 0f, 30f);
+            BuildCodexPage(codex);
             BuildTabs(safe);
 
             stageIndex = Mathf.Clamp(SaveData.SelectedStage, 0, Mathf.Max(0, db.stages.Count - 1));
             slotA = ElementInfo.IsPlayable(SaveData.SlotA) ? SaveData.SlotA : Element.Fire;
             slotB = ElementInfo.IsPlayable(SaveData.SlotB) ? SaveData.SlotB : Element.Water;
-            RefreshBattle();
+            sceneFront.canvasRenderer.SetAlpha(1f);
+            RefreshBattle(true);
             RefreshEquipment();
+        }
+
+        /// <summary>가운데 페이지에는 스테이지 풍경, 나머지 페이지에는 안개 낀 숲 그림을 깐다</summary>
+        void BuildBackdrop()
+        {
+            UiArt ui = db.ui;
+            battleLayer = MakeLayer("Scene");
+            sceneBack = MakeCover("Back", battleLayer.transform, null);
+            sceneFront = MakeCover("Front", battleLayer.transform, null);
+            // 풍경은 아래쪽을 맞춘다. 화면이 짧으면 하늘만 잘리고 주인공이 선 땅은 항상 보인다
+            sceneBack.rectTransform.pivot = sceneFront.rectTransform.pivot = new Vector2(0.5f, 0f);
+            BuildSceneHero();
+            motes = battleLayer.gameObject.AddComponent<Motes>();
+            motes.Init((RectTransform)battleLayer.transform, db.softCircle);
+            // 제목이 놓이는 위쪽만 안개로 조금 더 밝힌다
+            Image top = UIFactory.Image("TopFade", battleLayer.transform, ui.fade, UiColor.Alpha(UiColor.Fog, 0.45f));
+            UIFactory.Top(top.rectTransform, 0f, 330f, 4000f, 660f);
+            top.rectTransform.localScale = new Vector3(1f, -1f, 1f);
+
+            roomLayer = MakeLayer("Room");
+            MakeCover("Picture", roomLayer.transform, ui.lobbyBack);
+            Image veil = UIFactory.Image("Veil", roomLayer.transform, null, UiColor.Alpha(UiColor.Fog, 0.35f));
+            UIFactory.Stretch(veil.rectTransform);
+        }
+
+        /// <summary>풍경 속에 서 있는 주인공. 풍경 그림에 붙어 있어 화면 비율이 달라도 땅 위에 선다.</summary>
+        void BuildSceneHero()
+        {
+            sceneGlow = UIFactory.Image("HeroGlow", sceneFront.transform, db.softCircle, Color.clear);
+            Anchor(sceneGlow.rectTransform, 0.5f, HeroFootY + 0.13f, 0.62f, 0.31f, 0.5f);
+            sceneHero = UIFactory.Image("Hero", sceneFront.transform, db.ui.hero, Color.white);
+            Anchor(sceneHero.rectTransform, 0.5f, HeroFootY, HeroSize, HeroSize * 0.5f, 0.1f);
+        }
+
+        /// <summary>풍경 그림 안의 비율로 배치한다. pivotY는 그림에서 발이 있는 높이</summary>
+        static void Anchor(RectTransform rt, float x, float y, float w, float h, float pivotY)
+        {
+            rt.pivot = new Vector2(0.5f, pivotY);
+            rt.anchorMin = new Vector2(x - w * 0.5f, y - h * pivotY);
+            rt.anchorMax = new Vector2(x + w * 0.5f, y + h * (1f - pivotY));
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        CanvasGroup MakeLayer(string name)
+        {
+            RectTransform rt = UIFactory.Rect(name, root);
+            UIFactory.Stretch(rt);
+            var group = rt.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            return group;
+        }
+
+        /// <summary>화면 비율이 달라도 빈틈 없이 덮는 그림 (남는 쪽은 잘린다)</summary>
+        static Image MakeCover(string name, Transform parent, Sprite sprite)
+        {
+            Image img = UIFactory.Image(name, parent, sprite, Color.white);
+            var fit = img.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = sprite != null ? sprite.rect.width / sprite.rect.height : UIFactory.RefWidth / UIFactory.RefHeight;
+            return img;
+        }
+
+        static void SetCover(Image img, Sprite sprite)
+        {
+            img.sprite = sprite;
+            img.enabled = sprite != null;
+            if (sprite != null) img.GetComponent<AspectRatioFitter>().aspectRatio = sprite.rect.width / sprite.rect.height;
         }
 
         static RectTransform MakePage(RectTransform content, int index)
@@ -130,280 +218,308 @@ namespace ElementMage
 
         void BuildTabs(RectTransform parent)
         {
-            Image bar = UIFactory.Image("TabBar", parent, null, new Color(0.07f, 0.085f, 0.15f, 1f), false, true);
+            Image bar = UIFactory.Image("TabBar", parent, null, new Color(0f, 0f, 0f, 0f), false, true);
             bar.rectTransform.anchorMin = new Vector2(0f, 0f);
             bar.rectTransform.anchorMax = new Vector2(1f, 0f);
             bar.rectTransform.pivot = new Vector2(0.5f, 0f);
             bar.rectTransform.offsetMin = Vector2.zero;
-            bar.rectTransform.offsetMax = new Vector2(0f, 200f);
+            bar.rectTransform.offsetMax = new Vector2(0f, TabHeight);
 
-            Sprite[] icons = { db.tabEquipIcon, db.tabBattleIcon, db.tabCodexIcon };
+            // 화면보다 크게 깔아 아래쪽 안전 영역까지 덮는다
+            Image board = UIFactory.Image("Board", bar.transform, db.ui.tabBar, Color.white);
+            UIFactory.Stretch(board.rectTransform, -400f, 0f, -400f, -160f);
+
+            // 고른 낱말 밑의 줄. 페이지를 미는 만큼 옆으로 미끄러진다
+            tabOn = UIFactory.Image("On", bar.transform, db.ui.tabOn, UiColor.Flame).rectTransform;
+
             for (int i = 0; i < PageCount; i++)
             {
-                Button button = UIFactory.Button("Tab" + i, bar.transform, db.roundedRect, PanelColor, out Image bg);
-                RectTransform rt = bg.rectTransform;
+                Image area = UIFactory.Image(i == PageBattle ? "Start" : "Tab" + i, bar.transform, null, new Color(0f, 0f, 0f, 0f), false, true);
+                RectTransform rt = area.rectTransform;
                 rt.anchorMin = new Vector2(i / (float)PageCount, 0f);
                 rt.anchorMax = new Vector2((i + 1) / (float)PageCount, 1f);
-                rt.offsetMin = new Vector2(10f, 14f);
-                rt.offsetMax = new Vector2(-10f, -14f);
-                tabRects[i] = rt;
-                tabBacks[i] = bg;
-
-                Image icon = UIFactory.Image("Icon", rt, icons[i], Color.white);
-                icon.preserveAspect = true;
-                UIFactory.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(92f, 92f));
-                tabLabels[i] = UIFactory.Label("Label", rt, TabNames[i], 38, Color.white, TextAnchor.LowerCenter, FontStyle.Bold);
-                UIFactory.Stretch(tabLabels[i].rectTransform, 0f, 0f, 0f, 12f);
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+                tabLabels[i] = UIFactory.Label("Label", rt, TabNames[i], 96, UiColor.MenuOff);
+                tabLabels[i].horizontalOverflow = HorizontalWrapMode.Overflow;
+                UIFactory.Bottom(tabLabels[i].rectTransform, 0f, 142f, 350f, 120f);
 
                 int page = i;
-                button.onClick.AddListener(() => pager.GoTo(page, false));
+                Button button = UIFactory.MakeButton(area.gameObject, area);
+                if (page == PageBattle)
+                {
+                    startPress = button.GetComponent<ButtonPress>();
+                    button.onClick.AddListener(OnCenterWord);
+                }
+                else button.onClick.AddListener(() => pager.GoTo(page, false));
             }
+        }
+
+        /// <summary>가운데 낱말: 숲에 있을 때는 전투를 시작하고, 다른 페이지에서는 숲으로 돌아온다</summary>
+        void OnCenterWord()
+        {
+            if (pager.Current == PageBattle) StartRun();
+            else pager.GoTo(PageBattle, false);
         }
 
         void Update()
         {
-            // 현재 페이지의 탭을 키우고 밝게 (탕탕특공대식 강조)
-            float dt = Time.unscaledDeltaTime;
+            float pos = pager.Position;
+            UIFactory.Place(tabOn, new Vector2((pos + 0.5f) / PageCount, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 72f), new Vector2(Mathf.Lerp(270f, 200f, Mathf.Abs(pos - PageBattle)), 20f));
+            bool home = pager.Current == PageBattle, ready = home && StageUnlocked;
+            tabLabels[PageBattle].text = ready ? TabNames[PageBattle] : home ? "잠겨 있음" : "돌아가기";
             for (int i = 0; i < PageCount; i++)
             {
-                bool on = i == pager.Current;
-                float scale = Mathf.Lerp(tabRects[i].localScale.x, on ? 1.08f : 0.94f, 1f - Mathf.Exp(-16f * dt));
-                tabRects[i].localScale = new Vector3(scale, scale, 1f);
-                tabBacks[i].color = on ? new Color(0.95f, 0.6f, 0.2f, 1f) : PanelColor;
-                tabLabels[i].color = on ? Color.white : TextDim;
+                float w = Mathf.Clamp01(1f - Mathf.Abs(pos - i)), size = Mathf.Lerp(0.6f, i == PageBattle ? 1f : 0.86f, w);
+                if (i == PageBattle && home && !ready) size *= 0.8f;
+                tabLabels[i].rectTransform.localScale = new Vector3(size, size, 1f);
+                tabLabels[i].color = Color.Lerp(UiColor.MenuOff, UiColor.MenuOn, i == PageBattle && !ready ? 0f : w);
             }
+
+            // 전투 페이지에서 멀어질수록 풍경이 방 그림으로 바뀐다
+            float away = Mathf.Clamp01(Mathf.Abs(pos - PageBattle) * 1.4f);
+            roomLayer.alpha = away;
+            battleLayer.alpha = away >= 1f ? 0f : 1f;
+
+            if (!Mathf.Approximately(stand.rect.height, standHeight)) LayoutStand(stand.rect.height);
+            float t = Time.unscaledTime;
+            rune.Rotate(0f, 0f, -5f * Time.unscaledDeltaTime);
+            hero.localScale = new Vector3(1f - 0.012f * Mathf.Sin(t * 2.6f), 1f + 0.02f * Mathf.Sin(t * 2.6f), 1f);
+            sceneHero.rectTransform.localScale = hero.localScale;
+            // 떠날 수 있을 때만 가운데 낱말이 천천히 숨 쉬듯 움직인다
+            startPress.Rest = ready ? 1f + 0.02f * Mathf.Sin(t * 3f) : 1f;
+            startPress.ClickSound = ready ? Sfx.Start : Sfx.Tap;
         }
 
         // ------------------------------------------------------------------ 전투 페이지
 
         void BuildBattlePage(RectTransform page)
         {
-            // 스테이지 카드
-            Image card = UIFactory.Image("StageCard", page, db.roundedRect, PanelColor, true);
-            UIFactory.Place(card.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(860f, 700f));
-            Image cardOutline = UIFactory.Image("Outline", card.transform, db.roundedOutline, new Color(0.45f, 0.55f, 0.8f), true);
-            UIFactory.Stretch(cardOutline.rectTransform);
+            UiArt ui = db.ui;
 
-            stageNumber = UIFactory.Label("Number", card.transform, "", 36, Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIFactory.Place(stageNumber.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(700f, 50f));
-            stageName = UIFactory.Label("Name", card.transform, "", 64, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
-            UIFactory.Place(stageName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -82f), new Vector2(700f, 90f));
+            Image logo = UIFactory.Image("Logo", page, ui.logo, Color.white);
+            logo.preserveAspect = true;
+            UIFactory.Top(logo.rectTransform, 0f, 190f, 880f, 368f);
 
-            // 미리보기: 바닥 타일 위에 적 몇 마리
-            RectTransform previewRoot = UIFactory.Rect("Preview", card.transform);
-            UIFactory.Place(previewRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(660f, 340f));
-            previewRoot.gameObject.AddComponent<RectMask2D>();
-            stagePreview = UIFactory.Image("Ground", previewRoot, db.groundTile, Color.white);
-            UIFactory.Place(stagePreview.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(660f, 660f));
-            PlaceSprite(previewRoot, db.boss != null ? db.boss.sprite : null, new Vector2(150f, 10f), 230f);
-            if (db.spawnTable.Count > 0) PlaceSprite(previewRoot, db.spawnTable[0].enemy.sprite, new Vector2(-190f, -70f), 120f);
-            if (db.spawnTable.Count > 1) PlaceSprite(previewRoot, db.spawnTable[1].enemy.sprite, new Vector2(-70f, 80f), 120f);
-            if (db.spawnTable.Count > 2) PlaceSprite(previewRoot, db.spawnTable[2].enemy.sprite, new Vector2(-30f, -90f), 140f);
-            Image frame = UIFactory.Image("Frame", previewRoot, db.roundedOutline, new Color(0.03f, 0.04f, 0.08f, 1f), true);
-            UIFactory.Stretch(frame.rectTransform, -4f, -4f, -4f, -4f);
+            // 보이는 기호보다 넓은 영역이 눌린다
+            Image gearHit = UIFactory.Image("Settings", page, null, new Color(0f, 0f, 0f, 0f), false, true);
+            UIFactory.Place(gearHit.rectTransform, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(-72f, -70f), new Vector2(130f, 124f));
+            Image gear = UIFactory.Image("Glyph", gearHit.transform, ui.gear, UiColor.Ink);
+            UIFactory.Center(gear.rectTransform, 0f, 0f, 70f, 70f);
+            UIFactory.MakeButton(gearHit.gameObject, gear).onClick.AddListener(() => gm.OpenSettings());
 
-            stageDesc = UIFactory.Label("Desc", card.transform, "", 34, TextDim);
-            stageDesc.lineSpacing = 1.15f;
-            UIFactory.Place(stageDesc.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(760f, 120f));
+            stageName = UIFactory.Label("Name", page, "", 54, UiColor.Ink);
+            UIFactory.Top(stageName.rectTransform, 0f, 380f, 420f, 70f);
 
             // 잠금 표시
-            Image lockDim = UIFactory.Image("Lock", previewRoot, null, new Color(0.02f, 0.03f, 0.07f, 0.78f));
-            UIFactory.Stretch(lockDim.rectTransform);
-            stageLock = lockDim.gameObject;
-            Image lockIcon = UIFactory.Image("Icon", lockDim.transform, db.lockIcon, Color.white);
-            UIFactory.Place(lockIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 36f), new Vector2(120f, 120f));
-            Text lockText = UIFactory.Label("Text", lockDim.transform, "이전 스테이지를 클리어하면 열립니다", 32, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal, true);
-            UIFactory.Place(lockText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(640f, 50f));
+            RectTransform lockRoot = UIFactory.Rect("Lock", page);
+            UIFactory.Bottom(lockRoot, 0f, 330f, 900f, 420f);
+            stageLock = lockRoot.gameObject;
+            Image halo = UIFactory.Image("Halo", lockRoot, db.softCircle, UiColor.Alpha(UiColor.Fog, 0.8f));
+            UIFactory.Center(halo.rectTransform, 0f, 50f, 640f, 440f);
+            Image lockIcon = UIFactory.Image("Icon", lockRoot, db.lockIcon, Color.white);
+            UIFactory.Center(lockIcon.rectTransform, 0f, 56f, 190f, 190f);
+            Text lockText = UIFactory.Label("Text", lockRoot, "이전 스테이지를 클리어하면 열려요", 42, UiColor.Ink).Outlined(4f, UiColor.Paper);
+            UIFactory.Center(lockText.rectTransform, 0f, -88f, 900f, 60f);
 
             // 좌우 화살표
-            prevButton = MakeArrow(card.transform, "<", new Vector2(0f, 0.5f), new Vector2(54f, -20f), () => ChangeStage(-1));
-            nextButton = MakeArrow(card.transform, ">", new Vector2(1f, 0.5f), new Vector2(-54f, -20f), () => ChangeStage(1));
+            prevButton = MakeArrow(page, true, () => ChangeStage(-1));
+            nextButton = MakeArrow(page, false, () => ChangeStage(1));
+            // 몇 번째 스테이지인지 보여 주는 점
+            for (int i = 0; i < db.stages.Count; i++)
+            {
+                Image dot = UIFactory.Image("Dot", page, ui.disc, Color.white);
+                UIFactory.Top(dot.rectTransform, (i - (db.stages.Count - 1) * 0.5f) * 32f, 434f, 16f, 16f);
+                dots.Add(dot);
+            }
 
-            // 원소 슬롯
-            // 원소는 장비 탭에서 고른다. 여기서는 현재 조합만 보여 주고, 누르면 장비 탭으로 넘어간다.
-            Text slotTitle = UIFactory.Label("SlotTitle", page, "장착 원소 (장비 탭에서 변경)", 34, TextDim);
-            UIFactory.Place(slotTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -745f), new Vector2(800f, 50f));
-            slotAIcon = MakeElementSlot(page, new Vector2(0.5f, 1f), new Vector2(-130f, -800f), 190f, () => pager.GoTo(PageEquip, false));
-            slotBIcon = MakeElementSlot(page, new Vector2(0.5f, 1f), new Vector2(130f, -800f), 190f, () => pager.GoTo(PageEquip, false));
-            Text plus = UIFactory.Label("Plus", page, "+", 70, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIFactory.Place(plus.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -860f), new Vector2(80f, 80f));
-            comboText = UIFactory.Label("Combo", page, "", 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIFactory.Place(comboText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -1010f), new Vector2(980f, 100f));
-
-            // 시작 버튼
-            Button start = UIFactory.Button("Start", page, db.roundedRect, new Color(0.95f, 0.6f, 0.2f, 1f), out startBack);
-            UIFactory.Place(startBack.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(620f, 170f));
-            startLabel = UIFactory.Label("Label", startBack.transform, "전투 시작", 66, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
-            UIFactory.Stretch(startLabel.rectTransform);
-            start.onClick.AddListener(StartRun);
         }
 
-        static void PlaceSprite(Transform parent, Sprite sprite, Vector2 pos, float size)
+        Button MakeArrow(Transform parent, bool left, Action onClick)
         {
-            if (sprite == null) return;
-            Image img = UIFactory.Image("Enemy", parent, sprite, Color.white);
-            img.preserveAspect = true;
-            UIFactory.Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(size, size));
-        }
-
-        Button MakeArrow(Transform parent, string glyph, Vector2 anchor, Vector2 pos, Action onClick)
-        {
-            Button button = UIFactory.Button("Arrow", parent, db.roundedRect, PanelLight, out Image bg);
-            UIFactory.Place(bg.rectTransform, anchor, new Vector2(0.5f, 0.5f), pos, new Vector2(84f, 130f));
-            Text label = UIFactory.Label("Glyph", bg.transform, glyph, 64, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIFactory.Stretch(label.rectTransform);
+            Image hit = UIFactory.Image(left ? "Prev" : "Next", parent, null, new Color(0f, 0f, 0f, 0f), false, true);
+            UIFactory.Top(hit.rectTransform, left ? -250f : 250f, 380f, 150f, 130f);
+            Image glyph = UIFactory.Image("Glyph", hit.transform, db.ui.chevron, UiColor.Ink);
+            UIFactory.Center(glyph.rectTransform, 0f, 0f, 58f, 58f);
+            if (left) glyph.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+            Button button = UIFactory.MakeButton(hit.gameObject, glyph);
             button.onClick.AddListener(() => onClick());
             return button;
         }
 
-        Image MakeElementSlot(Transform parent, Vector2 anchor, Vector2 pos, float size, Action onClick)
-        {
-            Button button = UIFactory.Button("ElementSlot", parent, db.roundedRect, PanelLight, out Image bg);
-            UIFactory.Place(bg.rectTransform, anchor, anchor, pos, new Vector2(size, size));
-            Image frame = UIFactory.Image("Frame", bg.transform, db.roundedOutline, Gold, true);
-            UIFactory.Stretch(frame.rectTransform);
-            Image icon = UIFactory.Image("Icon", bg.transform, null, Color.white);
-            icon.preserveAspect = true;
-            float pad = size * 0.12f;
-            UIFactory.Stretch(icon.rectTransform, pad, pad, pad, pad);
-            button.onClick.AddListener(() => onClick());
-            return icon;
-        }
-
-        static Element Toggle(Element e) => ElementInfo.Next(e);
-
         /// <summary>장비 탭에서 원소 슬롯을 눌렀을 때: 불 → 물 → 풀 순서로 바꾸고 바로 저장한다</summary>
         void ToggleElementSlot(bool first)
         {
-            if (first) slotA = Toggle(slotA);
-            else slotB = Toggle(slotB);
+            if (first) slotA = ElementInfo.Next(slotA);
+            else slotB = ElementInfo.Next(slotB);
             SaveData.SlotA = slotA;
             SaveData.SlotB = slotB;
-            RefreshBattle();
+            RefreshBattle(false);
         }
 
         void ChangeStage(int delta)
         {
             if (db.stages.Count == 0) return;
-            stageIndex = Mathf.Clamp(stageIndex + delta, 0, db.stages.Count - 1);
-            RefreshBattle();
+            int next = Mathf.Clamp(stageIndex + delta, 0, db.stages.Count - 1);
+            if (next == stageIndex) return;
+            stageIndex = next;
+            RefreshBattle(false);
+            PopIn.Play(stageName, 0f, 0.28f, 0.8f, 20f);
         }
 
         bool StageUnlocked => stageIndex <= SaveData.UnlockedStage;
 
-        void RefreshBattle()
+        void RefreshBattle(bool instant)
         {
             if (db.stages.Count > 0)
             {
                 StageData stage = db.stages[stageIndex];
-                stageNumber.text = "스테이지 " + (stageIndex + 1);
                 stageName.text = stage.displayName;
-                stageDesc.text = stage.description;
-                stagePreview.color = stage.groundTint;
+                ShowScene(stage, instant);
                 gm.PreviewStage(stage);
             }
             stageLock.SetActive(!StageUnlocked);
             prevButton.gameObject.SetActive(stageIndex > 0);
             nextButton.gameObject.SetActive(stageIndex < db.stages.Count - 1);
-
-            Sprite spriteA = ElementInfo.Emblem(db, slotA);
-            Sprite spriteB = ElementInfo.Emblem(db, slotB);
-            slotAIcon.sprite = spriteA;
-            slotBIcon.sprite = spriteB;
-            ElementInfo.Describe(slotA, slotB, out string combo, out string detail);
-            comboText.text = combo + "\n" + detail;
-            // 장비 탭의 원소 슬롯도 같은 상태를 보여 준다
-            if (equipSlotAIcon != null)
+            for (int i = 0; i < dots.Count; i++)
             {
-                equipSlotAIcon.sprite = spriteA;
-                equipSlotBIcon.sprite = spriteB;
-                equipComboText.text = combo + "  ·  " + detail;
+                bool on = i == stageIndex;
+                dots[i].color = UiColor.Alpha(UiColor.Ink, on ? 1f : 0.3f);
+                dots[i].rectTransform.sizeDelta = Vector2.one * (on ? 18f : 13f);
             }
+            equipElements.Show(db, slotA, slotB);
 
-            startBack.color = StageUnlocked ? new Color(0.95f, 0.6f, 0.2f, 1f) : new Color(0.35f, 0.37f, 0.45f, 1f);
-            startLabel.text = StageUnlocked ? "전투 시작" : "잠김";
+            // 주인공의 머리와 불빛은 첫 번째 원소를 따른다
+            HeroLook look = db.LookOf(slotA);
+            sceneHero.sprite = heroImage.sprite = db.PortraitOf(slotA);
+            sceneGlow.color = UiColor.Alpha(look != null ? look.light : Color.white, 0.6f);
+            heroGlow.GetComponent<Image>().color = UiColor.Alpha(look != null ? look.light : Color.white, 0.75f);
+        }
+
+        /// <summary>새 풍경이 이전 풍경 위로 서서히 드러난다</summary>
+        void ShowScene(StageData stage, bool instant)
+        {
+            Sprite sprite = stage.preview;
+            motes.SetStyle(stage.moteColor, stage.moteSpeed);
+            Color tint = StageUnlocked ? Color.white : new Color(0.8f, 0.86f, 0.86f);
+            if (sceneFront.sprite == sprite && sceneFront.color == tint) return;
+            SetCover(sceneBack, instant ? sprite : sceneFront.sprite);
+            sceneBack.color = instant ? tint : sceneFront.color;
+            SetCover(sceneFront, sprite);
+            sceneFront.color = tint;
+            // 잠긴 스테이지에는 주인공 대신 자물쇠를 보여 준다
+            sceneHero.enabled = sceneGlow.enabled = StageUnlocked;
+            sceneFront.canvasRenderer.SetAlpha(instant ? 1f : 0f);
+            if (!instant) sceneFront.CrossFadeAlpha(1f, 0.4f, true);
         }
 
         void StartRun()
         {
-            if (!StageUnlocked) return;
+            if (!StageUnlocked || ScreenFade.Busy) return;
             SaveData.SelectedStage = stageIndex;
             SaveData.SlotA = slotA;
             SaveData.SlotB = slotB;
-            onStart?.Invoke(slotA, slotB, stageIndex);
+            ScreenFade.Run(() => onStart?.Invoke(slotA, slotB, stageIndex));
         }
 
         // ------------------------------------------------------------------ 장비 페이지
 
         void BuildEquipPage(RectTransform page)
         {
-            Image panel = UIFactory.Image("Character", page, db.roundedRect, PanelColor, true);
-            UIFactory.Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(980f, 720f));
+            UiArt ui = db.ui;
 
-            Image glow = UIFactory.Image("Glow", panel.transform, db.softCircle, new Color(0.45f, 0.4f, 0.9f, 0.35f));
-            UIFactory.Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 130f), new Vector2(460f, 460f));
-            Image hero = UIFactory.Image("Hero", panel.transform, db.player, Color.white);
-            hero.preserveAspect = true;
-            UIFactory.Place(hero.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 140f), new Vector2(320f, 320f));
+            // 위쪽: 주인공과 장착 칸 6개. 긴 화면에서는 이 영역만 늘어난다.
+            stand = UIFactory.Rect("Stand", page);
+            UIFactory.Stretch(stand, 0f, 20f, 0f, 1084f);
+            heroGlow = UIFactory.Image("Glow", stand, db.softCircle, Color.clear).rectTransform;
+            rune = UIFactory.Image("Rune", stand, ui.rune, UiColor.Rgb(0x6f968a, 0.75f)).rectTransform;
+            heroShade = UIFactory.Image("Ground", stand, db.softCircle, UiColor.Alpha(UiColor.Ink, 0.35f)).rectTransform;
+            heroImage = UIFactory.Image("Hero", stand, ui.hero, Color.white);
+            heroImage.preserveAspect = true;
+            hero = heroImage.rectTransform;
 
-            // 좌우에 슬롯 3개씩
             EquipSlot[] left = { EquipSlot.Weapon, EquipSlot.Necklace, EquipSlot.Gloves };
             EquipSlot[] right = { EquipSlot.Armor, EquipSlot.Belt, EquipSlot.Boots };
             for (int i = 0; i < 3; i++)
             {
-                MakeEquipSlot(panel.transform, left[i], new Vector2(-370f, 235f - i * 185f));
-                MakeEquipSlot(panel.transform, right[i], new Vector2(370f, 235f - i * 185f));
+                MakeEquipSlot(stand, left[i]);
+                MakeEquipSlot(stand, right[i]);
             }
 
-            // 캐릭터 아래: 원소 슬롯 2개 (눌러서 불/물 전환)
-            Vector2 mid = new Vector2(0.5f, 0.5f);
-            Text elementTitle = UIFactory.Label("ElementTitle", panel.transform, "원소 (눌러서 변경)", 28, TextDim);
-            UIFactory.Place(elementTitle.rectTransform, mid, mid, new Vector2(0f, -62f), new Vector2(420f, 40f));
-            equipSlotAIcon = MakeElementSlot(panel.transform, mid, new Vector2(-95f, -160f), 140f, () => ToggleElementSlot(true));
-            equipSlotBIcon = MakeElementSlot(panel.transform, mid, new Vector2(95f, -160f), 140f, () => ToggleElementSlot(false));
-            Text elementPlus = UIFactory.Label("Plus", panel.transform, "+", 54, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIFactory.Place(elementPlus.rectTransform, mid, mid, new Vector2(0f, -160f), new Vector2(50f, 60f));
-            equipComboText = UIFactory.Label("Combo", panel.transform, "", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIFactory.Place(equipComboText.rectTransform, mid, mid, new Vector2(0f, -262f), new Vector2(940f, 40f));
-            equipComboText.resizeTextForBestFit = true;
-            equipComboText.resizeTextMinSize = 18;
-            equipComboText.resizeTextMaxSize = 28;
+            // 장비 효과 합계
+            RectTransform stats = UIFactory.Panel("Stats", page, ui.panel, 0.35f);
+            UIFactory.Bottom(stats, 0f, 1029f, 1000f, 104f);
+            string[] names = { "체력", "피해", "쿨타임", "이동 속도", "범위" };
+            for (int i = 0; i < statValues.Length; i++)
+            {
+                float x = -400f + i * 200f;
+                Text label = UIFactory.Label("Name", stats, names[i], 25, UiColor.Dim);
+                UIFactory.Center(label.rectTransform, x, 25f, 196f, 36f);
+                statValues[i] = UIFactory.Label("Value", stats, "", 38, UiColor.Gold);
+                UIFactory.Center(statValues[i].rectTransform, x, -16f, 196f, 48f);
+            }
 
-            bonusText = UIFactory.Label("Bonus", panel.transform, "", 32, Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIFactory.Place(bonusText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(940f, 60f));
-            bonusText.resizeTextForBestFit = true;
-            bonusText.resizeTextMinSize = 20;
-            bonusText.resizeTextMaxSize = 32;
+            // 원소 두 개 (눌러서 변경)
+            RectTransform elements = UIFactory.Panel("Elements", page, ui.panel, 0.35f);
+            UIFactory.Bottom(elements, 0f, 887f, 1000f, 154f);
+            Text title = UIFactory.Label("Title", elements, "원소", 42, UiColor.Ink, TextAnchor.MiddleLeft);
+            UIFactory.Place(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(46f, 22f), new Vector2(240f, 56f));
+            Text hint = UIFactory.Label("Hint", elements, "눌러서 변경", 28, UiColor.Dim, TextAnchor.MiddleLeft);
+            UIFactory.Place(hint.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(46f, -26f), new Vector2(240f, 40f));
+            equipElements.Build(elements, db, 306f, 122f, 88f, () => ToggleElementSlot(true), () => ToggleElementSlot(false));
 
-            Text title = UIFactory.Label("InventoryTitle", page, "보유 장비 (눌러서 장착 · 해제)", 34, TextDim, TextAnchor.MiddleLeft);
-            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -755f), new Vector2(960f, 50f));
+            // 보유 장비
+            RectTransform bag = UIFactory.Panel("Bag", page, ui.panel, 0.35f);
+            UIFactory.Bottom(bag, 0f, 416f, 1000f, 764f);
+            Text bagTitle = UIFactory.Label("Title", bag, "보유 장비", 42, UiColor.Ink, TextAnchor.MiddleLeft);
+            UIFactory.Place(bagTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(46f, -52f), new Vector2(400f, 56f));
+            equipCount = UIFactory.Label("Count", bag, "", 30, UiColor.Dim, TextAnchor.MiddleRight);
+            UIFactory.Place(equipCount.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-46f, -52f), new Vector2(300f, 44f));
 
-            inventoryGrid = UIFactory.Rect("Inventory", page);
-            UIFactory.Place(inventoryGrid, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -812f), new Vector2(980f, 540f));
+            inventoryGrid = UIFactory.Rect("Inventory", bag);
+            UIFactory.Top(inventoryGrid, 0f, 368f, 940f, 540f);
             var grid = inventoryGrid.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(230f, 255f);
-            grid.spacing = new Vector2(20f, 20f);
+            grid.cellSize = new Vector2(226f, 252f);
+            grid.spacing = new Vector2(8f, 12f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 4;
             grid.childAlignment = TextAnchor.UpperCenter;
 
-            Image info = UIFactory.Image("Info", page, db.roundedRect, PanelColor, true);
-            UIFactory.Place(info.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(980f, 110f));
-            equipInfo = UIFactory.Label("Text", info.transform, "장비를 누르면 효과가 표시됩니다", 32, TextDim);
-            UIFactory.Stretch(equipInfo.rectTransform, 20f, 6f, 20f, 6f);
+            Image info = UIFactory.Image("Info", bag, ui.inset, Color.white, true);
+            UIFactory.Bottom(info.rectTransform, 0f, 66f, 940f, 84f);
+            equipInfo = UIFactory.Label("Text", info.transform, "장비를 누르면 장착하거나 해제합니다", 32, UiColor.Soft).Fit(22);
+            UIFactory.Stretch(equipInfo.rectTransform, 24f, 4f, 24f, 4f);
         }
 
-        void MakeEquipSlot(Transform parent, EquipSlot slot, Vector2 pos)
+        /// <summary>남는 높이에 맞춰 주인공과 장착 칸을 키운다 (긴 화면에서 가운데가 비어 보이지 않게)</summary>
+        void LayoutStand(float height)
         {
-            Button button = UIFactory.Button("Slot_" + slot, parent, db.roundedRect, PanelLight, out Image bg);
-            UIFactory.Place(bg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(165f, 165f));
-            Image frame = UIFactory.Image("Frame", bg.transform, db.roundedOutline, new Color(0.4f, 0.45f, 0.6f), true);
-            UIFactory.Stretch(frame.rectTransform);
-            Text label = UIFactory.Label("Label", bg.transform, EquipmentData.SlotName(slot), 28, new Color(0.5f, 0.55f, 0.7f));
+            standHeight = height;
+            float k = Mathf.Clamp(height / 640f, 0.85f, 1.32f);
+            UIFactory.Center(heroGlow, 0f, 0f, 860f * k, 760f * k);
+            UIFactory.Center(rune, 0f, 0f, 560f * k, 560f * k);
+            UIFactory.Center(heroShade, 0f, -232f * k, 330f * k, 64f * k);
+            UIFactory.Place(hero, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.1f), new Vector2(0f, -236f * k), new Vector2(560f * k, 560f * k));
+            float size = 160f * Mathf.Min(k, 1.15f), step = 188f * k;
+            for (int i = 0; i < standSlots.Count; i++)
+            {
+                float x = 498f - size * 0.5f;
+                UIFactory.Center(standSlots[i], i % 2 == 0 ? -x : x, step * (1 - i / 2), size, size);
+            }
+        }
+
+        void MakeEquipSlot(Transform parent, EquipSlot slot)
+        {
+            Button button = UIFactory.Button("Slot_" + slot, parent, db.ui.disc, UiColor.Rgb(0xf1efdc, 0.92f), out Image bg);
+            bg.type = Image.Type.Simple;
+            standSlots.Add(bg.rectTransform);
+            Text label = UIFactory.Label("Label", bg.transform, EquipmentData.SlotName(slot), 28, UiColor.Dim);
             UIFactory.Stretch(label.rectTransform);
             Image icon = UIFactory.Image("Icon", bg.transform, null, Color.white);
             icon.preserveAspect = true;
-            UIFactory.Stretch(icon.rectTransform, 12f, 12f, 12f, 12f);
+            UIFactory.Stretch(icon.rectTransform);
+            Image frame = UIFactory.Image("Frame", bg.transform, db.ui.discLine, UiColor.FrameGold);
+            UIFactory.Stretch(frame.rectTransform, -5f, -5f, -5f, -5f);
             slotIcons[slot] = icon;
             slotFrames[slot] = frame;
             button.onClick.AddListener(() => Unequip(slot));
@@ -431,20 +547,23 @@ namespace ElementMage
         {
             bool equipped = SaveData.GetEquipped(item.slot) == item.Id;
             SaveData.SetEquipped(item.slot, equipped ? "" : item.Id);
-            equipInfo.text = item.displayName + " (" + EquipmentData.SlotName(item.slot) + ")  " + item.Describe() +
-                             (equipped ? "  · 해제" : "  · 장착");
+            equipInfo.text = item.displayName + (equipped ? " 해제" : " 장착   " + item.Describe());
             RefreshEquipment();
+            if (!equipped) PopIn.Play(slotIcons[item.slot], 0f, 0.26f, 0.5f);
         }
 
         void RefreshEquipment()
         {
+            int worn = 0;
             foreach (KeyValuePair<EquipSlot, Image> pair in slotIcons)
             {
                 EquipmentData item = FindEquipped(pair.Key);
                 pair.Value.sprite = item != null ? item.icon : null;
                 pair.Value.enabled = item != null;
-                slotFrames[pair.Key].color = item != null ? Gold : new Color(0.4f, 0.45f, 0.6f);
+                slotFrames[pair.Key].color = item != null ? UiColor.FrameGold : UiColor.Frame;
+                if (item != null) worn++;
             }
+            equipCount.text = "장착 " + worn + " / " + slotIcons.Count;
 
             for (int i = 0; i < inventoryTiles.Count; i++) Destroy(inventoryTiles[i]);
             inventoryTiles.Clear();
@@ -454,34 +573,47 @@ namespace ElementMage
                 if (item == null) continue;
                 bool equipped = SaveData.GetEquipped(item.slot) == item.Id;
 
-                Button button = UIFactory.Button("Item", inventoryGrid, db.roundedRect, equipped ? new Color(0.3f, 0.25f, 0.1f, 1f) : PanelColor, out Image bg);
-                Image frame = UIFactory.Image("Frame", bg.transform, db.roundedOutline, equipped ? Gold : new Color(0.4f, 0.45f, 0.6f), true);
-                UIFactory.Stretch(frame.rectTransform);
+                // 칸 전체가 눌리지만, 보이는 것은 아이콘과 이름뿐이다
+                Button button = UIFactory.Button("Item", inventoryGrid, null, new Color(0f, 0f, 0f, 0f), out Image bg);
                 Image icon = UIFactory.Image("Icon", bg.transform, item.icon, Color.white);
                 icon.preserveAspect = true;
-                UIFactory.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(150f, 150f));
-                Text name = UIFactory.Label("Name", bg.transform, item.displayName, 28, Color.white, TextAnchor.LowerCenter, FontStyle.Bold);
-                UIFactory.Stretch(name.rectTransform, 8f, 0f, 8f, 40f);
-                name.resizeTextForBestFit = true;
-                name.resizeTextMinSize = 18;
-                name.resizeTextMaxSize = 28;
-                Text state = UIFactory.Label("State", bg.transform, equipped ? "장착 중" : EquipmentData.SlotName(item.slot), 24,
-                    equipped ? Gold : TextDim, TextAnchor.LowerCenter);
-                UIFactory.Stretch(state.rectTransform, 8f, 0f, 8f, 10f);
+                UIFactory.Top(icon.rectTransform, 0f, 100f, 184f, 184f);
+                button.targetGraphic = icon;
+                if (equipped)
+                {
+                    Image frame = UIFactory.Image("Frame", icon.transform, db.ui.discLine, UiColor.FrameGold);
+                    UIFactory.Stretch(frame.rectTransform, -5f, -5f, -5f, -5f);
+                    Image badge = UIFactory.Disc("Worn", icon.transform, 58f, UiColor.Flame, Color.clear, db.ui.check, 40f);
+                    UIFactory.Place(badge.rectTransform, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(-22f, -22f), new Vector2(58f, 58f));
+                }
+                Text name = UIFactory.Label("Name", bg.transform, item.displayName, 30, equipped ? UiColor.Ink : UiColor.Dim).Fit(20);
+                UIFactory.Top(name.rectTransform, 0f, 220f, 222f, 44f);
 
                 EquipmentData captured = item;
                 button.onClick.AddListener(() => ToggleEquip(captured));
                 inventoryTiles.Add(bg.gameObject);
             }
 
-            bonusText.text = EquipmentBonus.Compute(db).Describe();
+            EquipmentBonus bonus = EquipmentBonus.Compute(db);
+            ShowStat(0, bonus.maxHp, "+");
+            ShowStat(1, bonus.damage, "+");
+            ShowStat(2, bonus.cooldown, "-");
+            ShowStat(3, bonus.moveSpeed, "+");
+            ShowStat(4, bonus.area, "+");
+        }
+
+        void ShowStat(int index, float value, string sign)
+        {
+            int percent = Mathf.RoundToInt(value * 100f);
+            statValues[index].text = (percent > 0 ? sign : "") + percent + "%";
+            statValues[index].color = percent > 0 ? UiColor.Gold : UiColor.Rgb(0x9aa99c);
         }
 
         // ------------------------------------------------------------------ 도감 페이지
 
         void BuildCodexPage(RectTransform page)
         {
-            Text title = UIFactory.Label("Title", page, "스킬 도감", 48, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text title = UIFactory.Label("Title", page, "스킬 도감", 48, UiColor.Ink, TextAnchor.MiddleCenter);
             UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(900f, 70f));
 
             RectTransform gridRoot = UIFactory.Rect("Grid", page);
@@ -504,7 +636,7 @@ namespace ElementMage
             {
                 if (skill == null) continue;
                 Color accent = ElementInfo.ColorOf(db, skill.element);
-                string tag = ElementInfo.Name(skill.element) + (skill.kind == SkillKind.Ultimate ? " · 궁극기" : " · 일반기");
+                string tag = ElementInfo.Name(skill.element) + (skill.kind == SkillKind.Ultimate ? ", 궁극기" : ", 일반기");
                 string info = skill.displayName + " (" + tag + ")\n" + skill.summary;
                 AddCodexCell(gridRoot, skill.icon, skill.displayName, tag, accent, info);
             }
@@ -532,11 +664,105 @@ namespace ElementMage
             img.preserveAspect = true;
             UIFactory.Place(img.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(100f * k, 100f * k));
             float left = 34f + 100f * k;
-            Text title = UIFactory.Label("Name", bg.transform, name, Mathf.RoundToInt(36 * Mathf.Max(0.8f, k)), Color.white, TextAnchor.UpperLeft, FontStyle.Bold);
+            Text title = UIFactory.Label("Name", bg.transform, name, Mathf.RoundToInt(36 * Mathf.Max(0.8f, k)), Color.white, TextAnchor.UpperLeft);
             UIFactory.Stretch(title.rectTransform, left, 22f * k, 10f, 50f * k);
             Text sub = UIFactory.Label("Tag", bg.transform, tag, Mathf.RoundToInt(26 * Mathf.Max(0.85f, k)), Color.Lerp(accent, Color.white, 0.2f), TextAnchor.LowerLeft);
             UIFactory.Stretch(sub.rectTransform, left, 60f * k, 10f, 22f * k);
             button.onClick.AddListener(() => codexInfo.text = info);
+        }
+    }
+
+    /// <summary>원소 두 개와 조합 이름을 나란히 보여 주는 줄 </summary>
+    class ElementRow
+    {
+        Image iconA, iconB;
+        Text combo, detail;
+        Element shownA, shownB;
+
+        /// <param name="x">첫 원소의 중심 (판 왼쪽 끝에서)</param>
+        /// <param name="half">두 원소 사이 간격의 절반</param>
+        public void Build(Transform parent, GameDatabase db, float x, float size, float half, Action onA, Action onB)
+        {
+            iconA = MakeOrb(parent, x, size, onA);
+            Image plus = UIFactory.Image("Plus", parent, db.ui.plus, UiColor.Dim);
+            Place(plus.rectTransform, x + half, 0f, 40f, 40f);
+            iconB = MakeOrb(parent, x + half * 2f, size, onB);
+            float textX = x + half * 2f + size * 0.5f + 34f;
+            combo = UIFactory.Label("Combo", parent, "", 46, UiColor.Ink, TextAnchor.MiddleLeft);
+            UIFactory.Place(combo.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(textX, 26f), new Vector2(360f, 60f));
+            detail = UIFactory.Label("Detail", parent, "", 32, UiColor.Combo, TextAnchor.MiddleLeft);
+            UIFactory.Place(detail.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(textX, -27f), new Vector2(400f, 44f));
+            detail.horizontalOverflow = HorizontalWrapMode.Overflow;
+        }
+
+        static void Place(RectTransform rt, float x, float y, float w, float h) =>
+            UIFactory.Place(rt, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(w, h));
+
+        static Image MakeOrb(Transform parent, float x, float size, Action onClick)
+        {
+            Image orb = UIFactory.Image("Element", parent, null, Color.white, false, onClick != null);
+            Place(orb.rectTransform, x, 0f, size, size);
+            if (onClick != null) UIFactory.MakeButton(orb.gameObject, orb).onClick.AddListener(() => onClick());
+            return orb;
+        }
+
+        public void Show(GameDatabase db, Element a, Element b)
+        {
+            bool first = shownA == Element.None;
+            iconA.sprite = ElementInfo.Emblem(db, a);
+            iconB.sprite = ElementInfo.Emblem(db, b);
+            ElementInfo.Describe(a, b, out string name, out string text);
+            combo.text = name;
+            detail.text = text;
+            if (!first && a != shownA) PopIn.Play(iconA, 0f, 0.26f, 0.6f);
+            if (!first && b != shownB) PopIn.Play(iconB, 0f, 0.26f, 0.6f);
+            shownA = a;
+            shownB = b;
+        }
+    }
+
+    /// <summary>풍경 위를 떠다니는 빛 알갱이(반딧불·눈). 게임이 멈춘 상태에서도 움직인다.</summary>
+    public class Motes : MonoBehaviour
+    {
+        const int Count = 22;
+
+        RectTransform area;
+        Color color = Color.white;
+        float speed = 1f, clock;
+        readonly Image[] dots = new Image[Count];
+        readonly Vector4[] seeds = new Vector4[Count];   // x·y 시작 위치, 속도, 위상
+
+        public void Init(RectTransform parent, Sprite sprite)
+        {
+            area = parent;
+            for (int i = 0; i < Count; i++)
+            {
+                dots[i] = UIFactory.Image("Mote", parent, sprite, Color.clear);
+                float size = UnityEngine.Random.Range(14f, 40f);
+                UIFactory.Place(dots[i].rectTransform, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
+                seeds[i] = new Vector4(UnityEngine.Random.value, UnityEngine.Random.value, UnityEngine.Random.Range(0.01f, 0.03f), UnityEngine.Random.Range(0f, 6.28f));
+            }
+        }
+
+        public void SetStyle(Color moteColor, float moteSpeed)
+        {
+            color = moteColor;
+            speed = moteSpeed;
+        }
+
+        void Update()
+        {
+            clock += Time.unscaledDeltaTime * speed;
+            float t = Time.unscaledTime;
+            Vector2 size = area.rect.size;
+            for (int i = 0; i < Count; i++)
+            {
+                Vector4 s = seeds[i];
+                float x = s.x + 0.03f * Mathf.Sin(t * 0.5f + s.w), y = Mathf.Repeat(s.y + clock * s.z, 1.1f) - 0.05f;
+                dots[i].rectTransform.anchoredPosition = new Vector2(x * size.x, y * size.y);
+                float glow = 0.45f + 0.35f * Mathf.Sin(t * 1.7f + s.w * 3f);
+                dots[i].color = new Color(color.r, color.g, color.b, Mathf.Max(0f, glow) * color.a);
+            }
         }
     }
 
@@ -554,6 +780,8 @@ namespace ElementMage
         float target;
 
         public int Current { get; private set; }
+        /// <summary>지금 보이는 위치 (0 = 첫 페이지, 1.5 = 두 번째와 세 번째 사이)</summary>
+        public float Position => initialized ? Mathf.Clamp01(scroll.horizontalNormalizedPosition) * (pageCount - 1) : Current;
 
         public void Init(ScrollRect scrollRect, int pages, int startPage)
         {

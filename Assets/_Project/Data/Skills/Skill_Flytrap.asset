@@ -22,44 +22,44 @@ MonoBehaviour:
   mainSprite: {fileID: 21300000, guid: c0d628366b2054148954328e482a2045, type: 3}
   subSprite: {fileID: 21300000, guid: c4d47135e22e17d4795c9a94b7bfe1d6, type: 3}
   effectSprite: {fileID: 21300000, guid: 868f577f17ce39a4b92c109549962ceb, type: 3}
-  color: {r: 0.45, g: 0.9, b: 0.3, a: 1}
-  finalColor: {r: 0.8, g: 1, b: 0.35, a: 1}
+  color: {r: 0.44, g: 0.74, b: 0.34, a: 1}
+  finalColor: {r: 0.66, g: 0.86, b: 0.4, a: 1}
   levels:
   - description: "\uC2DD\uC778\uAF43 1\uC1A1\uC774: \uAC00\uAE4C\uC774 \uC628 \uC801\uC744 \uAE68\uBB3C\uACE0, \uC57D\uD55C \uC801\uC740 \uC0BC\uD0A8\uB2E4"
-    damage: 18
+    damage: 22
     cooldown: 7
     count: 1
     area: 1.3
     speed: 1
     duration: 6
     range: 2.5
-    tickInterval: 0.7
+    tickInterval: 0.6
     special: 1.5
     special2: 1.2
   - description: "\uD53C\uD574\uB7C9 \uC99D\uAC00"
-    damage: 24
+    damage: 30
     cooldown: 7
     count: 1
     area: 1.3
     speed: 1
     duration: 6
     range: 2.5
-    tickInterval: 0.7
+    tickInterval: 0.6
     special: 1.5
     special2: 1.2
   - description: "\uAF43\uC774 \uB354 \uC624\uB798 \uBC84\uD2F4\uB2E4"
-    damage: 24
+    damage: 30
     cooldown: 7
     count: 1
     area: 1.3
     speed: 1
     duration: 8
     range: 2.5
-    tickInterval: 0.7
+    tickInterval: 0.6
     special: 1.5
     special2: 1.2
   - description: "\uB354 \uBE68\uB9AC \uAE68\uBB3C\uACE0, \uB354 \uBE68\uB9AC \uC539\uB294\uB2E4"
-    damage: 24
+    damage: 30
     cooldown: 7
     count: 1
     area: 1.3
@@ -70,7 +70,7 @@ MonoBehaviour:
     special: 1.5
     special2: 0.8
   - description: "\uC2DD\uC778\uAF43 2\uC1A1\uC774"
-    damage: 24
+    damage: 30
     cooldown: 7
     count: 2
     area: 1.3
@@ -81,7 +81,7 @@ MonoBehaviour:
     special: 1.5
     special2: 0.8
   - description: "\uB354 \uD070 \uC801\uB3C4 \uC0BC\uD0A8\uB2E4"
-    damage: 24
+    damage: 30
     cooldown: 7
     count: 2
     area: 1.3
@@ -92,7 +92,7 @@ MonoBehaviour:
     special: 2.2
     special2: 0.8
   - description: "\uAC70\uB300 \uC2DD\uC778\uAF43: \uBA38\uB9AC 2\uAC1C, \uBAA9\uC774 \uB354 \uAE38\uB2E4"
-    damage: 30
+    damage: 38
     cooldown: 7
     count: 2
     area: 1.6

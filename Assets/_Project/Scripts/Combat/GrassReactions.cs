@@ -35,7 +35,7 @@ namespace ElementMage
             // 반응이 일어난 자리: 불길이 확 솟고 타는 잎사귀가 흩어진다
             Fx.Explosion(center, 1.2f, fire);
             Vfx.SparksCone(center, Vector2.up, 50f, hot, 10, 5f, 11f);
-            Vfx.Burst(center, Color.Lerp(db.grassColor, fire, 0.6f), 10, 1.5f, 5f, 0.12f, 0.24f, 0.4f, 0.8f);
+            Vfx.Leaves(center, Color.Lerp(db.grassColor, fire, 0.7f), 10, 2f, 6f, 0.32f, 0.8f);
             for (int i = 0; i < 6; i++)
                 Vfx.Glow(center + Random.insideUnitCircle * 0.5f, Vector2.up * Random.Range(2f, 4f), Random.Range(0.3f, 0.5f), 0.5f, fire);
             DamagePopup.ShowText(center, "산불!", hot);
@@ -90,8 +90,10 @@ namespace ElementMage
             GameDatabase db = GameManager.Db;
             BloomFx.Play(center, cfg.bloomRadius);
             Fx.Shockwave(center, cfg.bloomRadius, Gfx.WithAlpha(db.bloomColor, 0.8f), 0.4f);
-            Vfx.Burst(center, db.bloomColor, 14, 1.5f, 5f, 0.14f, 0.28f, 0.5f, 0.9f);
-            Vfx.Burst(center, db.grassColor, 8, 1f, 3.5f, 0.1f, 0.2f, 0.4f, 0.7f);
+            Fx.Burst(center, cfg.bloomRadius * 0.85f, db.bloomColor, Element.Grass);
+            Vfx.Leaves(center, db.bloomColor, 14, 2f, 6f, 0.32f, 0.9f);
+            Vfx.Leaves(center, db.grassColor, 6, 1.5f, 4.5f, 0.26f, 0.7f);
+            Vfx.Stars(center, new Color(1f, 0.95f, 0.85f), 4, cfg.bloomRadius * 0.7f, 0.6f);
             DamagePopup.ShowText(center, "개화!", Color.Lerp(db.bloomColor, Color.white, 0.3f));
 
             EnemyQuery.Circle(center, cfg.bloomRadius, buffer);
@@ -175,7 +177,7 @@ namespace ElementMage
                 burst = true;
                 GameDatabase db = GameManager.Db;
                 Vector2 p = tr.position;
-                Vfx.Burst(p, db.grassColor, 5, 1.5f, 4f, 0.08f, 0.16f, 0.25f, 0.45f);
+                Vfx.Leaves(p, db.grassColor, 5, 2f, 5f, 0.24f, 0.5f);
                 Fx.Shockwave(p, cfg.seedSproutRadius, Gfx.WithAlpha(Color.Lerp(db.grassColor, Color.white, 0.3f), 0.55f), 0.25f);
                 GrassReactions.SproutBurst(p, cfg);
             }

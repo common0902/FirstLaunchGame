@@ -42,7 +42,8 @@ namespace ElementMage
             enemy.ReceiveDamage(amount, feedback);
             if (feedback) Vfx.Hit(enemy.Position, element);
             TotalDamage += amount;
-            DamagePopup.Show(enemy.Position, amount, element);
+            if (feedback) Sound.Play(Sfx.Hit);
+            DamagePopup.Show(enemy, amount, element);
 
             if (enemy.Hp <= 0f)
             {
@@ -100,13 +101,14 @@ namespace ElementMage
         {
             enemy.NextReactionTime = Time.time + cfg.reactionCooldown;
             ReactionCount++;
+            Sound.Play(Sfx.Reaction);
         }
 
         /// <summary>증발 폭발 (2-5)</summary>
         static void Steam(Vector2 center, GameConfig cfg)
         {
             GameDatabase db = GameManager.Db;
-            Fx.Explosion(center, cfg.reactionRadius, db.steamColor);
+            Fx.Explosion(center, cfg.reactionRadius, db.steamColor, Element.Water);
             Fx.Shockwave(center, cfg.reactionRadius * 1.2f, Gfx.WithAlpha(db.steamColor, 0.8f), 0.35f);
             // 증기: 흰 김이 피어오르고 불티와 물방울이 함께 튄다
             Vfx.SmokePuff(center, new Color(0.95f, 0.97f, 1f, 0.42f), 6, cfg.reactionRadius * 0.7f, cfg.reactionRadius * 1.1f, 0.9f);

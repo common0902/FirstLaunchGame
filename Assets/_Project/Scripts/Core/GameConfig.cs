@@ -10,7 +10,7 @@ namespace ElementMage
     {
         [Header("판 진행")]
         [Tooltip("보스가 등장하는 시간(초). 테스트할 때는 줄여서 쓴다.")]
-        public float runDuration = 600f;
+        public float runDuration = 480f;
         public int maxActiveSlots = 5;
         public int maxPassiveSlots = 5;
         [Tooltip("이 플레이어 레벨부터 궁극기가 후보에 등장")]
@@ -27,11 +27,11 @@ namespace ElementMage
 
         [Header("경험치 (다음 레벨 필요량 = base + growth × (레벨-1))")]
         public float xpBase = 5f;
-        public float xpGrowthPerLevel = 3f;
+        public float xpGrowthPerLevel = 5f;
         [Tooltip("오브 개수 상한. 넘으면 새 오브를 만들지 않고 가장 가까운 오브에 경험치를 합친다")]
         public int maxXpOrbs = 250;
 
-        [Header("경험치 수입 (목표: 10분에 레벨 45 — 테스트 값)")]
+        [Header("경험치 수입 (목표: 8분에 레벨 45 — 테스트 값)")]
         [Tooltip("처치 즉시 받는 경험치 = 적 경험치 × 이 값 (아주 적은 기본 수입)")]
         public float killXpRatio = 0.2f;
         [Tooltip("오브 등급별 확률 (소·중·대). 합이 1이 아니어도 비율로 계산한다")]
@@ -64,15 +64,25 @@ namespace ElementMage
         public float cameraOrthoSize = 9f;
 
         [Header("스폰")]
-        public float spawnIntervalStart = 0.7f;
-        public float spawnIntervalEnd = 0.1f;
+        [Tooltip("1초에 나타나는 적 수. 판 시작부터 보스까지를 같은 간격으로 나눈 값이라, 8분에 17칸이면 한 칸이 30초다. 칸 사이는 부드럽게 이어진다")]
+        public float[] spawnPerSecond = { 1.4f, 1.9f, 2.6f, 2.6f, 3.6f, 4.8f, 4.4f, 6.2f, 7.6f, 6.6f, 9f, 10.5f, 9f, 12.5f, 14.5f, 12.5f, 16f };
         public int maxEnemies = 220;
         [Tooltip("화면 대각선 바깥으로 이만큼 더 떨어진 곳에 생성")]
         public float spawnMargin = 1.5f;
         [Tooltip("분당 적 체력 증가율 (0.35 = 1분마다 +35%)")]
-        public float enemyHpGrowthPerMinute = 0.35f;
+        public float enemyHpGrowthPerMinute = 0.4f;
+        [Tooltip("후반으로 갈수록 체력이 더 가파르게 오르는 정도 (분의 제곱에 곱한다). 배율 = 1 + 분×위 값 + 분×분×이 값")]
+        public float enemyHpGrowthCurve = 0.175f;
         [Tooltip("플레이어와 이보다 멀어진 적은 반대편으로 재배치")]
         public float despawnDistance = 20f;
+
+        [Header("정예와 보물상자 (등장 시간·종류·체력은 GameDatabase의 elites)")]
+        [Tooltip("정예가 받는 외부 힘 비율 (파도·분출에 덜 밀린다)")]
+        [Range(0f, 1f)] public float eliteForceFactor = 0.35f;
+        [Tooltip("정예가 받는 속박 시간 비율")]
+        [Range(0f, 1f)] public float eliteRootFactor = 0.5f;
+        [Tooltip("보물상자가 강화하는 스킬 수의 확률 (1개·2개·3개). 합이 1이 아니어도 비율로 계산한다")]
+        public float[] chestCountChances = { 0.6f, 0.3f, 0.1f };
 
         [Header("이동 제어 (2-3)")]
         [Tooltip("지속형 외부 힘 합계 상한")]
@@ -126,11 +136,11 @@ namespace ElementMage
         public float bloomDamage = 18f;
         public float bloomRadius = 2.2f;
         [Tooltip("꽃 주변 적 속박 시간")]
-        public float bloomRootDuration = 1.5f;
+        public float bloomRootDuration = 0.8f;
         [Tooltip("개화 1회당 플레이어 회복량")]
-        public float bloomHeal = 2f;
+        public float bloomHeal = 1f;
         [Tooltip("개화 회복의 최소 간격(초). 회복이 쏟아지지 않게 하는 상한")]
-        public float bloomHealInterval = 0.5f;
+        public float bloomHealInterval = 1f;
 
         [Header("레벨업 후보 가중치")]
         [Tooltip("보유 스킬 강화 카드 가중치")]
@@ -161,5 +171,21 @@ namespace ElementMage
         [Header("기타")]
         public bool showDamageNumbers = true;
         public int maxDamagePopups = 40;
+
+        /// <summary>그 시각(초)에 태어나는 적의 체력 배율. 뒤로 갈수록 가파르게 오른다</summary>
+        public float EnemyHpAt(float seconds)
+        {
+            float min = seconds / 60f;
+            return 1f + min * enemyHpGrowthPerMinute + min * min * enemyHpGrowthCurve;
+        }
+
+        /// <summary>판 진행도(0~1)에서 1초에 나타나는 적 수</summary>
+        public float SpawnRateAt(float progress)
+        {
+            if (spawnPerSecond == null || spawnPerSecond.Length == 0) return 1f;
+            float x = Mathf.Clamp01(progress) * (spawnPerSecond.Length - 1);
+            int i = Mathf.Min((int)x, spawnPerSecond.Length - 1);
+            return Mathf.Lerp(spawnPerSecond[i], spawnPerSecond[Mathf.Min(i + 1, spawnPerSecond.Length - 1)], x - i);
+        }
     }
 }

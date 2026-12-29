@@ -1,0 +1,132 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e65154a53a0b682408a0f5f904924243, type: 3}
+  m_Name: Skill_Torrent
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.SkillData
+  id: 6
+  displayName: "\uD30C\uB3C4"
+  element: 2
+  kind: 0
+  icon: {fileID: 21300000, guid: f99835122baf3e24aba823a3a3536a2e, type: 3}
+  summary: "\uC801\uC774 \uBAB0\uB9B0 \uCABD\uC73C\uB85C \uD30C\uB3C4\uB97C \uC77C\uC73C\uD0A8\uB2E4. \uB2FF\uC740 \uC801\uC740 \uD729\uC4F8\uB824 \uD568\uAED8 \uB5A0\uB0B4\uB824\uAC00\uACE0, \uB05D\uC5D0\uC11C \uBD80\uC11C\uC9C0\uBA70 \uD070 \uD53C\uD574\uB97C \uC900\uB2E4."
+  fieldGuide: "damage \uBD80\uC11C\uC9D0 \uD53C\uD574 / cooldown / count \uD30C\uB3C4 \uC218(\uAC19\uC740 \uBC29\uD5A5 \uC5F0\uB2EC\uC544) / area \uD30C\uB3C4 \uAE38\uC774 / speed \uD30C\uB3C4 \uC18D\uB3C4(\uC9C0\uC18D\uD615 \uD798 \uC0C1\uD55C 6 \uC774\uD558)\nrange \uBC00\uB824\uAC00\uB294 \uAC70\uB9AC / special \uD729\uC4F4 \uC801 1\uB9C8\uB9AC\uB2F9 \uBD80\uC11C\uC9D0 \uD53C\uD574 \uC99D\uAC00\uC728 / special2 \uB2FF\uB294 \uC21C\uAC04 \uD53C\uD574\nextras: searchRange \uBC29\uD5A5 \uD0D0\uC0C9 \uBC18\uACBD, captureThickness \uBD99\uC7A1\uB294 \uB450\uAED8, crashThickness \uBD80\uC11C\uC9D0 \uB450\uAED8, crashBonusCap \uD53C\uD574 \uC99D\uAC00 \uCD5C\uB300 \uB9C8\uB9AC \uC218, waveDelay \uC5F0\uB2EC\uC544 \uB098\uAC00\uB294 \uD30C\uB3C4 \uAC04\uACA9(\uCD08)"
+  mainSprite: {fileID: 21300000, guid: 43ca796bafeb2e8499d05b8bfe13144c, type: 3}
+  subSprite: {fileID: 0}
+  effectSprite: {fileID: 21300000, guid: 16548570236864c4297fd403f81c8523, type: 3}
+  color: {r: 0.25, g: 0.55, b: 1, a: 1}
+  finalColor: {r: 0.3, g: 0.85, b: 1, a: 1}
+  levels:
+  - description: "\uC801\uC774 \uBAB0\uB9B0 \uCABD\uC73C\uB85C \uD30C\uB3C4 1\uAC1C"
+    damage: 14
+    cooldown: 8
+    count: 1
+    area: 4
+    speed: 5.5
+    duration: 0
+    range: 7
+    tickInterval: 0
+    special: 0
+    special2: 2
+  - description: "\uD30C\uB3C4 \uAE38\uC774 \uC99D\uAC00"
+    damage: 14
+    cooldown: 8
+    count: 1
+    area: 5.5
+    speed: 5.5
+    duration: 0
+    range: 7
+    tickInterval: 0
+    special: 0
+    special2: 2
+  - description: "\uBD80\uC11C\uC9C8 \uB54C \uD53C\uD574 \uC99D\uAC00"
+    damage: 22
+    cooldown: 8
+    count: 1
+    area: 5.5
+    speed: 5.5
+    duration: 0
+    range: 7
+    tickInterval: 0
+    special: 0
+    special2: 2
+  - description: "\uCFE8\uD0C0\uC784 \uAC10\uC18C"
+    damage: 22
+    cooldown: 6.5
+    count: 1
+    area: 5.5
+    speed: 5.5
+    duration: 0
+    range: 7
+    tickInterval: 0
+    special: 0
+    special2: 2
+  - description: "\uAC19\uC740 \uBC29\uD5A5\uC73C\uB85C \uD30C\uB3C4 2\uAC1C\uAC00 \uC5F0\uB2EC\uC544"
+    damage: 22
+    cooldown: 6.5
+    count: 2
+    area: 5.5
+    speed: 5.5
+    duration: 0
+    range: 7
+    tickInterval: 0
+    special: 0
+    special2: 2
+  - description: "\uB9CE\uC774 \uD729\uC4F8\uC218\uB85D \uD06C\uAC8C \uBD80\uC11C\uC9C4\uB2E4 (\uD729\uC4F4 \uC801 1\uB9C8\uB9AC\uB2F9 +6%, \uCD5C\uB300 15\uB9C8\uB9AC)"
+    damage: 22
+    cooldown: 6.5
+    count: 2
+    area: 5.5
+    speed: 5.5
+    duration: 0
+    range: 7
+    tickInterval: 0
+    special: 0.06
+    special2: 2
+  - description: "\uD574\uC77C: \uB354 \uAE38\uACE0 \uBA40\uB9AC \uBC00\uB824\uAC00 \uD06C\uAC8C \uBD80\uC11C\uC9C4\uB2E4"
+    damage: 34
+    cooldown: 6.5
+    count: 2
+    area: 7.5
+    speed: 6
+    duration: 0
+    range: 9
+    tickInterval: 0
+    special: 0.06
+    special2: 3
+  extras:
+  - key: searchRange
+    value: 8
+  - key: captureThickness
+    value: 0.9
+  - key: crashThickness
+    value: 2
+  - key: crashBonusCap
+    value: 15
+  - key: waveDelay
+    value: 0.5
+  hasEvolution: 0
+  evolutionName: 
+  evolutionDescription: 
+  evolutionIcon: {fileID: 0}
+  evolutionRequiredPassive: {fileID: 0}
+  evolutionStats:
+    description: 
+    damage: 0
+    cooldown: 0
+    count: 0
+    area: 0
+    speed: 0
+    duration: 0
+    range: 0
+    tickInterval: 0
+    special: 0
+    special2: 0

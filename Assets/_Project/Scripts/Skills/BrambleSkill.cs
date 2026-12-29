@@ -122,8 +122,8 @@ namespace ElementMage
             sr.sprite = skill.Data.mainSprite;
             Gfx.SetDiameter(shade.transform, shade.sprite, radius * 2.4f);
             Apply();
-            // 돋아나는 순간 흙과 잎이 튄다
-            Vfx.Burst(pos, Color.Lerp(color, new Color(0.45f, 0.32f, 0.2f), 0.4f), 4, 0.8f, 2.2f, 0.06f, 0.12f, 0.2f, 0.35f);
+            // 돋아나는 순간 잎이 튄다
+            Vfx.Leaves(pos, color, 3, 0.8f, 2.4f, 0.2f, 0.4f);
         }
 
         /// <summary>최대 수를 넘어 먼저 시드는 덤불: 남은 시간을 짧게 줄인다 (사라질 때 효과는 그대로)</summary>
@@ -185,7 +185,9 @@ namespace ElementMage
             float pop = 1f - (1f - grow) * (1f - grow);
             Gfx.SetDiameter(sr.transform, sr.sprite, radius * 2.1f * (0.4f + 0.6f * pop));
             sr.color = new Color(1f, 1f, 1f, 0.95f * fade);
-            shade.color = new Color(0.1f, 0.2f, 0.06f, 0.35f * fade);
+            shade.color = new Color(0.62f, 0.86f, 0.4f, 0.3f * fade);
+            // 잎 소용돌이가 천천히 돈다
+            sr.transform.localRotation = Quaternion.Euler(0f, 0f, time * 70f);
         }
 
         void Expire()
@@ -197,6 +199,8 @@ namespace ElementMage
                 Color bright = Color.Lerp(color, Color.white, 0.45f);
                 Fx.Shockwave(Center, r, Gfx.WithAlpha(bright, 0.7f), 0.3f);
                 Vfx.Sparks(Center, bright, 7, 4f, 9f);
+                Fx.Burst(Center, r, color, Element.Grass);
+                Vfx.Leaves(Center, color, 7, 3f, 7f, 0.3f);
                 EnemyQuery.Circle(Center, r, buffer);
                 for (int i = 0; i < buffer.Count; i++)
                     DamageSystem.Deal(buffer[i], burstDamage, Element.Grass);

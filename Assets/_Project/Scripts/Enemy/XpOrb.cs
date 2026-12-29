@@ -10,6 +10,8 @@ namespace ElementMage
     /// </summary>
     public class XpOrb : Pooled
     {
+        const float LookScale = 1.25f;      // 보이는 크기만 키운 값 (줍는 거리와 무관)
+
         public const int TierSmall = 0, TierMid = 1, TierLarge = 2;
 
         static readonly List<XpOrb> active = new List<XpOrb>(256);
@@ -154,10 +156,11 @@ namespace ElementMage
                        : tier == TierMid && db.xpOrbMid != null ? db.xpOrbMid : db.xpOrb;
                 float[] sizes = cfg.orbTierSizes;
                 size = sizes != null && sizes.Length > tier ? sizes[tier] : 0.38f;
-                glowColor = tier == TierLarge ? new Color(0.8f, 0.45f, 1f, 0.5f)
-                          : tier == TierMid ? new Color(0.35f, 0.6f, 1f, 0.35f) : new Color(0f, 0f, 0f, 0f);
+                glowColor = tier == TierLarge ? new Color(0.6f, 0.4f, 0.85f, 0.4f)
+                          : tier == TierMid ? new Color(0.3f, 0.55f, 0.9f, 0.3f) : new Color(0f, 0f, 0f, 0f);
             }
             sr.sprite = sprite;
+            size *= LookScale;
             Gfx.SetDiameter(visual, sprite, size);
             glow.color = glowColor;
             glow.enabled = tier > TierSmall || isMagnet;
@@ -215,6 +218,7 @@ namespace ElementMage
             if (magnet)
             {
                 MagnetsPicked++;
+                Sound.Play(Sfx.Magnet);
                 AttractAll();
                 Fx.Shockwave(pos, 3f, new Color(1f, 0.85f, 0.35f, 0.8f), 0.5f);
                 Fx.Glow(pos, 4f, new Color(1f, 0.8f, 0.3f, 0.5f), 0.35f);
@@ -222,6 +226,8 @@ namespace ElementMage
                 return;
             }
             XpFromOrbs += v;
+            if (t == TierLarge) Sound.Play(Sfx.XpBig);
+            else Sound.PlayXp();
             player.Experience.AddXp(v);
             if (t == TierLarge)
             {
@@ -280,15 +286,13 @@ namespace ElementMage
         float timer;
         int clusterCounter;
         int currentCluster;
-        SpriteRenderer arrow;
+        EdgeArrow arrow;
 
         public void Init(GameManager manager)
         {
             gm = manager;
             timer = gm.ConfigAsset.floorOrbFirstTime;
-            GameDatabase db = gm.Database;
-            arrow = Gfx.NewSprite("PickupArrow", transform, db.pickupArrow != null ? db.pickupArrow : db.circle, Gfx.OrderPopup - 1, Color.white);
-            arrow.gameObject.SetActive(false);
+            arrow = new EdgeArrow(gm, transform, "PickupArrow");
         }
 
         void Update()
@@ -335,31 +339,10 @@ namespace ElementMage
 
         void UpdateArrow()
         {
-            bool show = false;
-            if (currentCluster != 0 && gm.State == GameState.Playing &&
-                XpOrb.ClusterCenter(currentCluster, out Vector2 target, out bool magnet))
-            {
-                Vector2 cam = gm.Cam.transform.position;
-                Vector2 half = Gfx.ViewHalfExtents;
-                Vector2 rel = target - cam;
-                bool onScreen = Mathf.Abs(rel.x) < half.x - 0.3f && Mathf.Abs(rel.y) < half.y - 0.3f;
-                if (!onScreen && rel.sqrMagnitude > 0.01f)
-                {
-                    show = true;
-                    // 화면 가장자리 안쪽에 붙인다 (상단 HUD를 피해 위쪽 여백을 더 둔다)
-                    Vector2 inner = new Vector2(half.x - 0.6f, half.y - 1.6f);
-                    Vector2 d = rel.normalized;
-                    float tx = Mathf.Abs(d.x) > 0.001f ? inner.x / Mathf.Abs(d.x) : float.MaxValue;
-                    float ty = Mathf.Abs(d.y) > 0.001f ? inner.y / Mathf.Abs(d.y) : float.MaxValue;
-                    Vector2 p = cam + d * Mathf.Min(tx, ty);
-                    float bob = Mathf.Sin(Time.time * 6f) * 0.12f;
-                    arrow.transform.position = p + d * bob;
-                    arrow.transform.rotation = Quaternion.Euler(0f, 0f, Gfx.Angle(d));
-                    Gfx.SetDiameter(arrow.transform, arrow.sprite, 0.75f);
-                    arrow.color = magnet ? new Color(1f, 0.85f, 0.35f) : new Color(0.85f, 0.6f, 1f);
-                }
-            }
-            if (arrow.gameObject.activeSelf != show) arrow.gameObject.SetActive(show);
+            Vector2 target = Vector2.zero;
+            bool magnet = false;
+            bool has = currentCluster != 0 && gm.State == GameState.Playing && XpOrb.ClusterCenter(currentCluster, out target, out magnet);
+            arrow.Point(has, target, magnet ? new Color(0.93f, 0.6f, 0.2f) : new Color(0.52f, 0.36f, 0.78f));
         }
     }
 }

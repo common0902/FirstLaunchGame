@@ -120,7 +120,6 @@ namespace ElementMage
                 if (nextHit.TryGetValue(e.Uid, out float t) && now < t) continue;
                 nextHit[e.Uid] = now + s.tickInterval;
                 DamageSystem.Deal(e, damage, Element.Water);
-                Fx.Puff(e.Position, 0.7f, Gfx.WithAlpha(db.waterColor, 0.7f), 0.18f);
                 Vfx.Splash(e.Position, MainColor, IsFinal ? 1.3f : 1f);
                 if (IsFinal) Vfx.SparksCone(e.Position, dir, 25f, Color.white, 3, 6f, 11f);
                 // 방금 친 대상은 놓고 다음 적으로 넘어간다
@@ -149,6 +148,7 @@ namespace ElementMage
                 t.position = p;
                 t.rotation = Quaternion.Euler(0f, 0f, angle + Mathf.Cos(time * 9f + i * 1.7f) * 12f);
                 // 물방울마다 짧은 물꼬리가 따라온다
+                if (Random.value < 2.5f * Time.deltaTime) Vfx.Star(p, 0.4f, 0.3f, Color.white);
                 if ((Time.frameCount + i) % 2 == 0)
                     Vfx.Glow(p - dir * 0.12f, -dir * 0.6f, IsFinal ? 0.3f : 0.2f, 0.2f, Gfx.WithAlpha(MainColor, 0.55f));
             }

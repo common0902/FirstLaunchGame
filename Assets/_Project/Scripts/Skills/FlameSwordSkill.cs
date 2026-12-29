@@ -11,6 +11,9 @@ namespace ElementMage
     /// </summary>
     public class FlameSwordSkill : SkillBase
     {
+        // 궤적 그림의 가로 폭이 칼끝 반지름의 몇 배인지. 이 값으로 키우면 바깥선이 닿는 거리와 같다
+        const float SlashWidth = 640f / 300f, SpinWidth = 768f / 360f;
+        static readonly Color Spark = new Color(1f, 0.97f, 0.86f);
         static readonly List<Enemy> buffer = new List<Enemy>(48);
 
         int slashesLeft;
@@ -59,7 +62,10 @@ namespace ElementMage
                 hitCount++;
                 // 베인 방향으로 불꽃이 튄다
                 if (hitCount <= 6 && to.sqrMagnitude > 0.01f)
-                    Vfx.SparksCone(e.Position, to.normalized, 30f, Color.Lerp(MainColor, Color.white, 0.5f), 3, 5f, 10f);
+                {
+                    Vfx.SparksCone(e.Position, to.normalized, 30f, Color.Lerp(MainColor, Color.white, 0.5f), 4, 5f, 11f);
+                    Vfx.Star(e.Position, 0.7f, 0.24f, Spark);
+                }
                 DamageSystem.Deal(e, damage, Element.Fire);
             }
             // 여럿을 벨수록 손맛이 묵직하다
@@ -68,47 +74,25 @@ namespace ElementMage
 
             // 참격 연출
             Color color = MainColor;
-            Sprite slash = Data.mainSprite;
-            float k = Gfx.ScaleForWidth(slash, reach * 2f);
+            FxArt art = db.fx;
+            Sprite[] slash = !IsFinal ? art.slash : fullCircle ? art.spinBlue : art.slashBlue;
+            float k = Gfx.ScaleForWidth(slash != null && slash.Length > 0 ? slash[0] : null, reach * (fullCircle ? SpinWidth : SlashWidth));
             float angle = Gfx.Angle(dir);
             mirror = !mirror;
-            if (fullCircle)
+            float sweep = mirror ? -1f : 1f;
+            Vector3 small = new Vector3(k * 0.94f, k * 0.94f * sweep, 1f), full = new Vector3(k, k * sweep, 1f);
+            SpriteFx.Play(slash, origin, angle, small, full, Color.white, fullCircle ? 0.36f : 0.28f, Gfx.OrderFx, fullCircle ? -330f * sweep : 0f);
+            Fx.Glow(fullCircle ? origin : origin + dir * (reach * 0.5f), reach * (fullCircle ? 2.8f : 2.4f), Gfx.WithAlpha(color, 0.8f), 0.3f);
+            // 칼끝이 지나간 자리: 휘두른 쪽으로 쓸려 나가는 불티와 반짝임
+            float half = fullCircle ? 180f : arc * 0.5f;
+            int embers = fullCircle ? 18 : 12;
+            for (int i = 0; i < embers; i++)
             {
-                for (int i = 0; i < 3; i++)
-                {
-                    SpriteFx.Play(slash, origin, angle + i * 120f, Vector3.one * k * 0.9f, Vector3.one * k * 1.05f,
-                        color, Gfx.WithAlpha(color, 0f), 0.35f, Gfx.OrderFx, mirror ? -900f : 900f);
-                }
-                Fx.Shockwave(origin, reach, Gfx.WithAlpha(color, 0.7f), 0.35f);
-                Fx.Glow(origin, reach * 2.6f, Gfx.WithAlpha(color, 0.4f), 0.3f);
-                for (int i = 0; i < 14; i++)
-                {
-                    Vector2 d = Gfx.Dir(i * (360f / 14f) + Random.Range(-10f, 10f));
-                    Vector2 tangent = new Vector2(-d.y, d.x) * (mirror ? -1f : 1f);
-                    Vfx.Glow(origin + d * reach * Random.Range(0.7f, 1f), tangent * Random.Range(2f, 5f) + d * 1.5f,
-                        Random.Range(0.12f, 0.24f), Random.Range(0.3f, 0.55f), color);
-                }
-            }
-            else
-            {
-                float sweep = mirror ? -1f : 1f;
-                Vector3 from = new Vector3(k * 0.85f, k * 0.85f * sweep, 1f);
-                Vector3 to = new Vector3(k * 1.05f, k * 1.05f * sweep, 1f);
-                SpriteFx.Play(slash, origin, angle - 25f * sweep, from, to,
-                    color, Gfx.WithAlpha(color, 0f), 0.22f, Gfx.OrderFx, 220f * sweep);
-                // 밝은 잔상 (가산 혼합): 조금 늦게, 조금 더 크게 따라온다
-                Color bright = Gfx.WithAlpha(Color.Lerp(color, Color.white, 0.55f), 0.7f);
-                SpriteFx.Play(slash, origin, angle - 40f * sweep, from * 0.92f, to * 1.08f,
-                    bright, Gfx.WithAlpha(bright, 0f), 0.16f, Gfx.OrderFx + 1, 300f * sweep, true);
-                Fx.Glow(origin + dir * (reach * 0.55f), reach * 1.5f, Gfx.WithAlpha(color, 0.35f), 0.2f);
-                // 칼끝 궤적을 따라 흩날리는 불티
-                float half = Mathf.Min(arc, 200f) * 0.5f;
-                for (int i = 0; i < 9; i++)
-                {
-                    Vector2 d = Gfx.Rotate(dir, Random.Range(-half, half));
-                    Vfx.Glow(origin + d * reach * Random.Range(0.6f, 1f), d * Random.Range(1.5f, 4.5f),
-                        Random.Range(0.1f, 0.22f), Random.Range(0.25f, 0.5f), color);
-                }
+                Vector2 d = Gfx.Rotate(dir, Mathf.Lerp(-half, half, (i + Random.value) / embers));
+                Vector2 tangent = new Vector2(d.y, -d.x) * sweep;
+                Vfx.Glow(origin + d * reach * Random.Range(0.7f, 1f), tangent * Random.Range(2f, 5f) + d * Random.Range(0.8f, 2.4f),
+                    Random.Range(0.1f, 0.22f), Random.Range(0.28f, 0.52f), i % 3 == 0 ? Color.Lerp(color, Color.white, 0.45f) : color);
+                if (i % 4 == 0) Vfx.Star(origin + d * reach * Random.Range(0.75f, 0.98f), Random.Range(0.4f, 0.7f), Random.Range(0.25f, 0.42f), Spark);
             }
 
             // 화염 검기
@@ -129,7 +113,7 @@ namespace ElementMage
         Transform tr;
         SpriteRenderer sr;
         Vector2 dir;
-        float speed, range, traveled, damage, width;
+        float speed, range, traveled, damage, width, size;
         Color color;
 
         protected override void OnCreated()
@@ -152,11 +136,12 @@ namespace ElementMage
 
             tr.position = pos;
             tr.rotation = Quaternion.Euler(0f, 0f, Gfx.Angle(dir));
-            sr.sprite = skill.Data.effectSprite;
-            sr.color = color;
+            FxArt art = GameManager.Db.fx;
+            sr.sprite = skill.IsFinal && art.waveBlue != null ? art.waveBlue : art.wave != null ? art.wave : skill.Data.effectSprite;
+            sr.color = Color.white;
             // 검기 스프라이트는 세로로 긴 초승달 모양 → 높이를 폭에 맞춘다
-            float k = sr.sprite != null ? width / sr.sprite.bounds.size.y : 1f;
-            sr.transform.localScale = new Vector3(k, k, 1f);
+            size = sr.sprite != null ? width / sr.sprite.bounds.size.y : 1f;
+            sr.transform.localScale = new Vector3(size, size, 1f);
         }
 
         void Update()
@@ -175,12 +160,14 @@ namespace ElementMage
             }
 
             float remain = 1f - traveled / range;
-            sr.color = Gfx.WithAlpha(color, Mathf.Clamp01(remain * 3f));
+            sr.color = Gfx.WithAlpha(Color.white, Mathf.Clamp01(remain * 6f));
+            sr.transform.localScale = new Vector3(size * (1f + 0.09f * Mathf.Sin(traveled * 9f)), size, 1f);   // 뒤로 끌리는 불꽃이 너울거린다
             // 검기가 지나간 자리에 불티가 남는다
             Vector2 side = new Vector2(-dir.y, dir.x);
-            for (int i = 0; i < 2; i++)
+            if (Random.value < 0.1f) Vfx.Star(pos + side * Random.Range(-0.45f, 0.45f) * width, 0.45f, 0.28f, Color.Lerp(color, Color.white, 0.7f));
+            if (Random.value < 0.75f)
                 Vfx.Glow(pos + side * Random.Range(-0.5f, 0.5f) * width, -dir * Random.Range(0.5f, 2f),
-                    Random.Range(0.12f, 0.26f), Random.Range(0.2f, 0.4f), Gfx.WithAlpha(color, Mathf.Clamp01(remain * 3f)));
+                    Random.Range(0.08f, 0.18f), Random.Range(0.2f, 0.4f), color);
             if (traveled >= range) Release();
         }
     }

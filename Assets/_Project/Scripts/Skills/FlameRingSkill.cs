@@ -85,6 +85,8 @@ namespace ElementMage
                 {
                     // 벽에 부딪혀 튕기는 순간 불꽃이 흩어진다
                     Vfx.Sparks(ring.pos, Color.Lerp(Data.color, Color.white, 0.4f), 8, 4f, 9f);
+                    Fx.Burst(ring.pos, baseRadius * 1.25f, ring.blueTimer > 0f ? Data.finalColor : Data.color, Element.Fire);
+                    Vfx.Stars(ring.pos, new Color(1f, 0.97f, 0.86f), 3, baseRadius, 0.55f);
                 }
 
                 // 피해 (적별 재피격 간격)

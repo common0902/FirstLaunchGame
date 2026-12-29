@@ -1,10 +1,11 @@
-// 상태이상(화상·젖음·씨앗)에 걸린 적 셰이더. 색을 곱하지 않고 밝기를 기준으로 색을 입혀서, 원래 색과 상관없이 밝고 또렷하게 보인다.
+// 상태이상(화상·젖음·씨앗)에 걸린 적 셰이더. 까만 몸은 그대로 두고 불은 머리에서, 물은 발치에서 물들어 온다. 하얀 눈은 물들지 않는다.
 Shader "ElementMage/Burn"
 {
     Properties
     {
         [PerRendererData] _MainTex ("Texture", 2D) = "white" {}
         _BurnColor ("Status Color (A = Strength)", Color) = (1, 0.45, 0.12, 0.8)
+        _FromTop ("From Top (1) / From Bottom (0)", Float) = 1
     }
     SubShader
     {
@@ -30,6 +31,7 @@ Shader "ElementMage/Burn"
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _BurnColor;
+                float _FromTop;
             CBUFFER_END
 
             Varyings vert(Attributes v)
@@ -52,9 +54,13 @@ Shader "ElementMage/Burn"
                 burn = FastLinearToSRGB(burn);
                 #endif
                 half lum = dot(src, half3(0.299, 0.587, 0.114));
-                // 어두운 곳은 짙게, 밝은 곳은 하얗게 빛나도록
-                half3 ember = saturate(burn * (0.25 + 1.3 * lum) + saturate(lum - 0.6) * half3(0.3, 0.6, 0.5));
-                half3 o = lerp(src, ember, _BurnColor.a);
+                // 적의 몸이 아주 어두우므로 어두운 곳에도 색이 드러나게 하고, 밝은 곳은 하얗게 빛나도록
+                half3 ember = saturate(burn * (0.85 + 0.7 * lum) + saturate(lum - 0.6) * half3(0.3, 0.6, 0.5));
+                // 몸은 그림의 아래 10%에서 위 85% 사이에 있다
+                half up = saturate((i.uv.y - 0.12) / 0.62);
+                half t = lerp(1.0 - up, up, _FromTop);
+                half eye = smoothstep(0.62, 0.86, lum);
+                half3 o = lerp(src, ember, _BurnColor.a * lerp(0.12, 1.0, t * t) * (1.0 - eye));
                 #ifndef UNITY_COLORSPACE_GAMMA
                 o = FastSRGBToLinear(o);
                 #endif

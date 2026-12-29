@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ElementMage
+{
+    [Serializable]
+    public class SpawnEntry
+    {
+        public EnemyData enemy;
+        [Tooltip("이 시간(초)부터 등장")]
+        public float startTime;
+        [Tooltip("이 시간(초)까지 등장. 0이면 끝까지")]
+        public float endTime;
+        public float weight = 1f;
+    }
+
+    /// <summary>화면(로비·전투·레벨업·결과)에 쓰는 그림 묶음. Art/UI 폴더의 스프라이트와 이름이 같다.</summary>
+    [Serializable]
+    public class UiArt
+    {
+        [Header("그림")]
+        [Tooltip("게임 로고")] public Sprite logo;
+        [Tooltip("장비·도감 화면의 배경 그림")] public Sprite lobbyBack;
+        [Tooltip("장비 화면에 크게 세우는 주인공 그림")] public Sprite hero;
+        [Tooltip("주인공 뒤의 마법진 (틴트용)")] public Sprite rune;
+
+        [Header("판 (9-slice)")]
+        public Sprite panel;
+        [Tooltip("밝은 카드")] public Sprite card;
+        [Tooltip("특수 진화 카드")] public Sprite cardGold;
+        [Tooltip("판 안쪽의 움푹한 칸")] public Sprite inset;
+        [Tooltip("판 바깥 40만큼 번지는 그림자")] public Sprite shadow;
+        [Tooltip("주 버튼")] public Sprite button;
+        [Tooltip("누를 수 없는 버튼")] public Sprite buttonOff;
+        [Tooltip("보조 버튼")] public Sprite buttonBlue;
+        [Tooltip("그만두기 버튼")] public Sprite buttonRed;
+        [Tooltip("이름표 (틴트용)")] public Sprite pill;
+        [Tooltip("둥근 사각 테두리 (틴트용)")] public Sprite roundLine;
+        [Tooltip("게이지 바탕")] public Sprite barBack;
+        [Tooltip("게이지 채움 (틴트용)")] public Sprite barFill;
+        [Tooltip("하단 탭 바탕")] public Sprite tabBar;
+        [Tooltip("선택한 탭")] public Sprite tabOn;
+
+        [Header("원·효과 (틴트용)")]
+        public Sprite disc;
+        public Sprite discLine;
+        [Tooltip("위는 투명, 아래로 갈수록 진해지는 막")] public Sprite fade;
+        [Tooltip("양끝이 사라지는 가로 띠")] public Sprite band;
+        [Tooltip("제목 뒤로 퍼지는 빛살")] public Sprite rays;
+        [Tooltip("화면 가장자리 어둡게")] public Sprite vignette;
+
+        [Header("기호")]
+        [Tooltip("오른쪽 화살표")] public Sprite chevron;
+        public Sprite plus;
+        public Sprite check;
+        public Sprite swap;
+        public Sprite skull;
+        public Sprite clock;
+        public Sprite star;
+        public Sprite heart;
+        public Sprite pause;
+        public Sprite gear;
+        public Sprite music;
+        public Sprite sound;
+        public Sprite shake;
+        public Sprite close;
+
+        [Header("조이스틱")]
+        public Sprite joyBase;
+        public Sprite joyKnob;
+    }
+
+    /// <summary>
+    /// 게임이 참조하는 모든 데이터·공용 스프라이트를 모아 둔 에셋.
+    /// 아트를 교체할 때는 여기와 SkillData/EnemyData의 스프라이트만 바꾸면 된다.
+    /// </summary>
+    [CreateAssetMenu(menuName = "ElementMage/Game Database", fileName = "GameDatabase")]
+    public class GameDatabase : ScriptableObject
+    {
+        public GameConfig config;
+        public List<SkillData> skills = new List<SkillData>();
+        public List<PassiveData> passives = new List<PassiveData>();
+        public List<SpawnEntry> spawnTable = new List<SpawnEntry>();
+        public EnemyData boss;
+
+        [Header("로비 (스테이지·장비 — 내용과 수치는 임시 테스트 값)")]
+        public List<StageData> stages = new List<StageData>();
+        public List<EquipmentData> equipment = new List<EquipmentData>();
+        public Sprite tabEquipIcon;
+        public Sprite tabBattleIcon;
+        public Sprite tabCodexIcon;
+        public Sprite lockIcon;
+        [Tooltip("레벨업 후보가 0개일 때의 체력 회복 카드 아이콘")]
+        public Sprite healIcon;
+        [Tooltip("에디터의 자동 구성이 데이터를 갱신해야 하는지 판단하는 번호")]
+        public int dataVersion;
+
+        [Header("화면 그림과 글꼴")]
+        [Tooltip("게임 전체 글꼴. 비어 있으면 OS 글꼴로 대신한다")]
+        public Font font;
+        [Tooltip("글꼴 저작권 문구와 라이선스 전문 (설정 창에서 보여 준다)")]
+        public TextAsset fontLicense;
+        public UiArt ui = new UiArt();
+
+        [Header("공용 스프라이트")]
+        public Material spriteMaterial;
+        public Sprite player;
+        [Tooltip("플레이어 Animator Controller (Idle·Walk·Cast·Hit·Die)")] public RuntimeAnimatorController playerAnimator;
+        [Tooltip("캐릭터 발밑 그림자. 몸이 뛰어도 바닥에 붙어 있다")] public Sprite shadow;
+        public Sprite xpOrb;
+        [Tooltip("중급 경험치 오브")] public Sprite xpOrbMid;
+        [Tooltip("대급 경험치 오브")] public Sprite xpOrbLarge;
+        [Tooltip("자석 (화면의 오브를 전부 끌어옴)")] public Sprite magnet;
+        [Tooltip("화면 밖 바닥 오브 방향 화살표")] public Sprite pickupArrow;
+        public Sprite groundTile;
+        [Tooltip("흰색 원 (틴트용)")] public Sprite circle;
+        [Tooltip("가장자리가 부드러운 원 (틴트용)")] public Sprite softCircle;
+        [Tooltip("고리 (틴트용)")] public Sprite ring;
+        [Tooltip("흰색 사각형 (틴트용)")] public Sprite square;
+        [Tooltip("폭발 (틴트용)")] public Sprite burst;
+        [Tooltip("UI용 둥근 사각형 (9-slice)")] public Sprite roundedRect;
+        [Tooltip("UI용 둥근 테두리 (9-slice)")] public Sprite roundedOutline;
+        public Sprite fireEmblem;
+        public Sprite waterEmblem;
+        public Sprite grassEmblem;
+        [Tooltip("속박된 적 발밑에 감기는 덩굴")] public Sprite rootBind;
+        [Tooltip("씨앗이 터질 때 돋는 새싹")] public Sprite sprout;
+        [Tooltip("개화 반응 꽃")] public Sprite bloom;
+
+        [Header("색상")]
+        public Color fireColor = new Color(1f, 0.55f, 0.15f);
+        public Color blueFlameColor = new Color(0.35f, 0.7f, 1f);
+        public Color waterColor = new Color(0.3f, 0.85f, 1f);
+        public Color grassColor = new Color(0.45f, 0.9f, 0.3f);
+        public Color steamColor = new Color(0.92f, 0.96f, 1f);
+        [Tooltip("불붙은 적의 색. 알파 = 원래 색을 덮는 세기")] public Color burnColor = new Color(1f, 0.45f, 0.12f, 0.62f);
+        [Tooltip("젖은 적의 색. 알파 = 원래 색을 덮는 세기")] public Color wetColor = new Color(0.25f, 0.6f, 1f, 0.5f);
+        [Tooltip("씨앗이 심어진 적의 색. 알파 = 원래 색을 덮는 세기")] public Color seedColor = new Color(0.7f, 1f, 0.3f, 0.45f);
+        public Color bloomColor = new Color(1f, 0.55f, 0.8f);
+
+        [Header("소리")]
+        [Tooltip("효과음 목록. 크기·간격은 여기서 귀로 맞춘다")] public List<SoundEntry> sounds = new List<SoundEntry>();
+        public AudioClip lobbyMusic;
+        public AudioClip battleMusic;
+        public AudioClip bossMusic;
+        [Range(0f, 1f)] public float musicVolume = 0.4f;
+    }
+}

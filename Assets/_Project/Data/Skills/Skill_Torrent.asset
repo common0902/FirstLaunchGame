@@ -22,11 +22,11 @@ MonoBehaviour:
   mainSprite: {fileID: 21300000, guid: 43ca796bafeb2e8499d05b8bfe13144c, type: 3}
   subSprite: {fileID: 0}
   effectSprite: {fileID: 21300000, guid: 16548570236864c4297fd403f81c8523, type: 3}
-  color: {r: 0.25, g: 0.55, b: 1, a: 1}
-  finalColor: {r: 0.3, g: 0.85, b: 1, a: 1}
+  color: {r: 0.16, g: 0.46, b: 0.7, a: 1}
+  finalColor: {r: 0.2, g: 0.62, b: 0.76, a: 1}
   levels:
   - description: "\uC801\uC774 \uBAB0\uB9B0 \uCABD\uC73C\uB85C \uD30C\uB3C4 1\uAC1C"
-    damage: 14
+    damage: 20
     cooldown: 8
     count: 1
     area: 4
@@ -37,7 +37,7 @@ MonoBehaviour:
     special: 0
     special2: 2
   - description: "\uD30C\uB3C4 \uAE38\uC774 \uC99D\uAC00"
-    damage: 14
+    damage: 20
     cooldown: 8
     count: 1
     area: 5.5
@@ -48,7 +48,7 @@ MonoBehaviour:
     special: 0
     special2: 2
   - description: "\uBD80\uC11C\uC9C8 \uB54C \uD53C\uD574 \uC99D\uAC00"
-    damage: 22
+    damage: 32
     cooldown: 8
     count: 1
     area: 5.5
@@ -59,7 +59,7 @@ MonoBehaviour:
     special: 0
     special2: 2
   - description: "\uCFE8\uD0C0\uC784 \uAC10\uC18C"
-    damage: 22
+    damage: 32
     cooldown: 6.5
     count: 1
     area: 5.5
@@ -70,7 +70,7 @@ MonoBehaviour:
     special: 0
     special2: 2
   - description: "\uAC19\uC740 \uBC29\uD5A5\uC73C\uB85C \uD30C\uB3C4 2\uAC1C\uAC00 \uC5F0\uB2EC\uC544"
-    damage: 22
+    damage: 32
     cooldown: 6.5
     count: 2
     area: 5.5
@@ -81,7 +81,7 @@ MonoBehaviour:
     special: 0
     special2: 2
   - description: "\uB9CE\uC774 \uD729\uC4F8\uC218\uB85D \uD06C\uAC8C \uBD80\uC11C\uC9C4\uB2E4 (\uD729\uC4F4 \uC801 1\uB9C8\uB9AC\uB2F9 +6%, \uCD5C\uB300 15\uB9C8\uB9AC)"
-    damage: 22
+    damage: 32
     cooldown: 6.5
     count: 2
     area: 5.5
@@ -92,7 +92,7 @@ MonoBehaviour:
     special: 0.06
     special2: 2
   - description: "\uD574\uC77C: \uB354 \uAE38\uACE0 \uBA40\uB9AC \uBC00\uB824\uAC00 \uD06C\uAC8C \uBD80\uC11C\uC9C4\uB2E4"
-    damage: 34
+    damage: 48
     cooldown: 6.5
     count: 2
     area: 7.5

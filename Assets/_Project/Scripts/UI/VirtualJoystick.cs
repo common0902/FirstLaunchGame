@@ -27,13 +27,13 @@ namespace ElementMage
             var joystick = hit.gameObject.AddComponent<VirtualJoystick>();
             joystick.area = hit.rectTransform;
 
-            joystick.baseImage = UIFactory.Image("Base", hit.transform, db.circle, new Color(1f, 1f, 1f, 0.18f));
+            joystick.baseImage = UIFactory.Image("Base", hit.transform, db.ui.joyBase, new Color(1f, 1f, 1f, 0.9f));
             joystick.baseRect = joystick.baseImage.rectTransform;
             UIFactory.Place(joystick.baseRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * Radius * 2f);
 
-            joystick.knobImage = UIFactory.Image("Knob", joystick.baseRect, db.circle, new Color(1f, 1f, 1f, 0.55f));
+            joystick.knobImage = UIFactory.Image("Knob", joystick.baseRect, db.ui.joyKnob, new Color(1f, 1f, 1f, 0.95f));
             joystick.knobRect = joystick.knobImage.rectTransform;
-            UIFactory.Place(joystick.knobRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * Radius * 0.9f);
+            UIFactory.Place(joystick.knobRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * Radius * 0.95f);
 
             joystick.baseRect.gameObject.SetActive(false);
             return joystick;

@@ -4,48 +4,123 @@ using UnityEngine.UI;
 
 namespace ElementMage
 {
-    /// <summary>승리·패배 결과 화면</summary>
+    /// <summary>승리·패배 결과 화면. 숫자는 0부터 빠르게 올라간다.</summary>
     public class ResultUI : MonoBehaviour
     {
-        RectTransform root;
-        Text title, stats;
+        const float CountDelay = 0.45f, CountTime = 0.7f;
 
-        public static ResultUI Create(Transform canvas, GameDatabase db, Action onRestart)
+        RectTransform root, rays;
+        Image dim, light;
+        Text title, stage;
+        readonly Text[] values = new Text[3];
+        readonly RectTransform[] rows = new RectTransform[3];
+        RectTransform panel, homeButton, againButton;
+        Text againLabel;
+        Image hero;
+        bool won;
+        float time;
+        int seconds, level, kills, shown = -1;
+
+        public static ResultUI Create(Transform canvas, GameDatabase db, Action onHome, Action onAgain)
         {
-            Image back = UIFactory.Image("ResultUI", canvas, null, new Color(0.02f, 0.03f, 0.08f, 0.88f), false, true);
+            UiArt art = db.ui;
+            Image back = UIFactory.Image("ResultUI", canvas, null, UiColor.Alpha(UiColor.Scrim, 0.94f), false, true);
             UIFactory.Stretch(back.rectTransform);
             var ui = back.gameObject.AddComponent<ResultUI>();
             ui.root = back.rectTransform;
+            ui.dim = back;
 
-            ui.title = UIFactory.Label("Title", ui.root, "", 150, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
-            UIFactory.Place(ui.title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 420f), new Vector2(1000f, 220f));
+            ui.light = UIFactory.Image("Rays", ui.root, art.rays, Color.white);
+            ui.rays = ui.light.rectTransform;
+            UIFactory.Center(ui.rays, 0f, 400f, 1640f, 1640f);
+            ui.title = UIFactory.Label("Title", ui.root, "", 200, UiColor.Ink).Bold();
+            UIFactory.Center(ui.title.rectTransform, 0f, 420f, 1060f, 270f);
+            ui.stage = UIFactory.Label("Stage", ui.root, "", 48, UiColor.Ink);
+            UIFactory.Center(ui.stage.rectTransform, 0f, 256f, 900f, 70f);
 
-            Image panel = UIFactory.Image("Panel", ui.root, db.roundedRect, new Color(0.11f, 0.13f, 0.2f, 0.97f), true);
-            UIFactory.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(820f, 440f));
-            ui.stats = UIFactory.Label("Stats", panel.transform, "", 46, new Color(0.9f, 0.92f, 0.97f));
-            ui.stats.lineSpacing = 1.35f;
-            UIFactory.Stretch(ui.stats.rectTransform, 40f, 30f, 40f, 30f);
+            ui.panel = UIFactory.Panel("Panel", ui.root, art.panel, 0.42f);
+            UIFactory.Center(ui.panel, 0f, -30f, 820f, 410f);
+            Sprite[] icons = { art.clock, art.star, art.skull };
+            string[] names = { "생존 시간", "도달 레벨", "처치 수" };
+            Color[] tints = { UiColor.Teal, UiColor.Flame, UiColor.Ink };
+            for (int i = 0; i < 3; i++)
+            {
+                Image row = UIFactory.Image("Row", ui.panel, art.inset, Color.white, true);
+                ui.rows[i] = row.rectTransform;
+                UIFactory.Top(row.rectTransform, 0f, 84f + i * 121f, 756f, 106f);
+                Vector2 left = new Vector2(0f, 0.5f), right = new Vector2(1f, 0.5f);
+                Image icon = UIFactory.Image("Icon", row.transform, icons[i], tints[i]);
+                UIFactory.Place(icon.rectTransform, left, new Vector2(0.5f, 0.5f), new Vector2(64f, 0f), new Vector2(68f, 68f));
+                Text name = UIFactory.Label("Name", row.transform, names[i], 42, UiColor.Soft, TextAnchor.MiddleLeft);
+                UIFactory.Place(name.rectTransform, left, left, new Vector2(122f, 0f), new Vector2(340f, 64f));
+                ui.values[i] = UIFactory.Label("Value", row.transform, "0", 60, UiColor.Ink, TextAnchor.MiddleRight);
+                UIFactory.Place(ui.values[i].rectTransform, right, right, new Vector2(-38f, 0f), new Vector2(340f, 80f));
+            }
 
-            Button button = UIFactory.Button("Restart", ui.root, db.roundedRect, new Color(0.95f, 0.6f, 0.2f, 1f), out Image bg);
-            UIFactory.Place(bg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(560f, 150f));
-            Text label = UIFactory.Label("Label", bg.transform, "로비로", 60, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
-            UIFactory.Stretch(label.rectTransform);
-            button.onClick.AddListener(() => onRestart());
+            // 제목 위에 서 있는 주인공 (이기면 뛰고, 지면 풀이 죽는다)
+            ui.hero = UIFactory.Image("Hero", ui.root, art.hero, Color.white);
+            UIFactory.Center(ui.hero.rectTransform, 0f, 700f, 400f, 400f);
+            ui.hero.rectTransform.SetSiblingIndex(ui.title.rectTransform.GetSiblingIndex());
+
+            Button home = UIFactory.BigButton("Home", ui.root, "로비로", 60, out _, out _, ButtonTone.Blue);
+            ui.homeButton = (RectTransform)home.transform;
+            UIFactory.Center(ui.homeButton, -238f, -390f, 344f, 156f);
+            home.onClick.AddListener(() => onHome());
+            Button again = UIFactory.BigButton("Again", ui.root, "", 60, out _, out ui.againLabel);
+            ui.againButton = (RectTransform)again.transform;
+            UIFactory.Center(ui.againButton, 184f, -390f, 452f, 156f);
+            again.onClick.AddListener(() => onAgain());
 
             ui.root.gameObject.SetActive(false);
             return ui;
         }
 
-        public void Show(bool victory, float seconds, int level, int kills)
+        public void Show(bool victory, bool hasNext, string stageName, float survived, int reachedLevel, int killCount, Sprite portrait)
         {
             title.text = victory ? "승리!" : "패배";
-            title.color = victory ? new Color(1f, 0.88f, 0.4f) : new Color(1f, 0.45f, 0.45f);
-            int s = Mathf.FloorToInt(seconds);
-            stats.text = "생존 시간  " + (s / 60).ToString("00") + ":" + (s % 60).ToString("00") +
-                         "\n도달 레벨  Lv." + level +
-                         "\n처치 수  " + kills;
+            title.color = victory ? UiColor.Rgb(0xd9561e) : UiColor.Ink;
+            title.Outlined(victory ? 8f : 0f, UiColor.Paper);
+            light.color = UiColor.Rgb(0xfff6d8, victory ? 0.55f : 0.16f);
+            stage.text = stageName;
+            won = victory;
+            againLabel.text = hasNext ? "다음 스테이지" : "다시 도전";
+            hero.sprite = portrait;
+            hero.color = victory ? Color.white : UiColor.Rgb(0xb9c4bf);
+            PopIn.Play(hero, 0f, 0.4f, 0.5f, 60f);
+            seconds = Mathf.FloorToInt(survived);
+            level = reachedLevel;
+            kills = killCount;
+            time = 0f;
+            shown = -1;
             root.gameObject.SetActive(true);
             root.SetAsLastSibling();
+
+            PopIn.Play(title, 0.05f, 0.42f, victory ? 0.2f : 0.7f);
+            PopIn.Play(stage, 0.2f, 0.3f, 0.8f);
+            PopIn.Play(panel, 0.22f, 0.32f, 0.88f, 60f);
+            for (int i = 0; i < rows.Length; i++) PopIn.Play(rows[i], 0.34f + i * 0.09f, 0.28f, 0.92f);
+            PopIn.Play(homeButton, 0.75f, 0.32f, 0.6f);
+            PopIn.Play(againButton, 0.83f, 0.32f, 0.6f);
+            Tick(0f);
+        }
+
+        void Update() => Tick(Time.unscaledDeltaTime);
+
+        void Tick(float dt)
+        {
+            time += dt;
+            dim.color = UiColor.Alpha(won ? UiColor.Scrim : UiColor.Rgb(0x7e9690), 0.94f * Mathf.Clamp01(time / 0.25f));
+            rays.localRotation = Quaternion.Euler(0f, 0f, -Time.unscaledTime * 6f);
+            hero.rectTransform.localRotation = Quaternion.Euler(0f, 0f, won ? 5f * Mathf.Sin(time * 5f) : 9f);
+            float t = Mathf.Clamp01((time - CountDelay) / CountTime);
+            int step = Mathf.RoundToInt(t * 60f);
+            if (step == shown) return;
+            shown = step;
+            float k = 1f - (1f - t) * (1f - t);
+            int s = Mathf.RoundToInt(seconds * k);
+            values[0].text = (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
+            values[1].text = Mathf.RoundToInt(level * k).ToString();
+            values[2].text = Mathf.RoundToInt(kills * k).ToString();
         }
     }
 }

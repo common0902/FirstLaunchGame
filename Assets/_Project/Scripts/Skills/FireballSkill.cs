@@ -50,7 +50,7 @@ namespace ElementMage
         protected override void OnCreated()
         {
             tr = transform;
-            glow = Gfx.NewGlow("Glow", tr, GameManager.Db.softCircle, Gfx.OrderProjectile - 1, Color.white);
+            glow = Gfx.NewGlow("Glow", tr, GameManager.Db.softCircle, Gfx.OrderProjectile - 2, Color.white);
             sr = Gfx.NewSprite("Visual", tr, null, Gfx.OrderProjectile, Color.white);
         }
 
@@ -72,7 +72,7 @@ namespace ElementMage
             tr.rotation = Quaternion.Euler(0f, 0f, Gfx.Angle(dir));
             sr.sprite = skill.Data.mainSprite;
             sr.color = Color.white;
-            Gfx.SetDiameter(sr.transform, sr.sprite, 0.8f);
+            Gfx.SetDiameter(sr.transform, sr.sprite, 1.15f);
             color = skill.Data.color;
             trailTimer = 0f;
             glow.color = Gfx.WithAlpha(color, 0.55f);
@@ -91,14 +91,15 @@ namespace ElementMage
             trailTimer -= dt;
             if (trailTimer <= 0f)
             {
-                trailTimer = 0.022f;
+                trailTimer = 0.04f;
+                if (traveled > 0.9f) Fx.Tail(pos, dir, 0.95f, false, 0.2f, Gfx.OrderProjectile - 1);
                 Vector2 back = pos - dir * 0.3f;
-                Vfx.Glow(back + Random.insideUnitCircle * 0.08f, -dir * 1.2f, Random.Range(0.3f, 0.48f), 0.24f, Gfx.WithAlpha(color, 0.75f));
+                Vfx.Glow(back + Random.insideUnitCircle * 0.08f, -dir * 1.2f, Random.Range(0.16f, 0.28f), 0.24f, color);
                 if (Random.value < 0.45f)
                     Vfx.Glow(back, Gfx.Rotate(-dir, Random.Range(-50f, 50f)) * Random.Range(1.5f, 3.5f),
                         Random.Range(0.08f, 0.15f), Random.Range(0.3f, 0.5f), Color.Lerp(color, Color.white, 0.35f));
                 if (Random.value < 0.2f)
-                    Vfx.Smoke(back, Vector2.up * 0.4f, 0.4f, 0.5f, new Color(0.15f, 0.13f, 0.14f, 0.22f));
+                    Vfx.Smoke(back, Vector2.up * 0.4f, 0.4f, 0.5f, Gfx.SmokeColor(0.2f));
             }
 
             if (EnemyQuery.Circle(pos, 0.3f, buffer) > 0 || traveled >= maxDistance)
@@ -155,9 +156,7 @@ namespace ElementMage
                 return;
             }
             AreaDamage.Circle(pos, radius, damage, element);
-            Fx.Explosion(pos, radius, color);
-            Fx.Shockwave(pos, radius * 1.4f, color, 0.4f);
-            Fx.Glow(pos, radius * 3.4f, Gfx.WithAlpha(color, 0.5f), 0.3f);
+            Fx.Explosion(pos, radius, color, element);
             Juice.Shake(0.12f);
             Release();
         }

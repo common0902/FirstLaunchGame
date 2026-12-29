@@ -37,6 +37,8 @@ namespace ElementMage
         public string displayName;
         public Element element;
         public SkillKind kind;
+        [Tooltip("켜면 시작 스킬 카드에 나오지 않는다 (혼자서는 적을 못 잡는 스킬)")]
+        public bool excludeFromStart;
         public Sprite icon;
         [TextArea] public string summary;
         [Tooltip("각 수치 필드가 이 스킬에서 무엇을 뜻하는지 (개발 메모)")]

@@ -1,0 +1,18 @@
+import sys,json; sys.path.insert(0,r"C:\AI\tools"); from v2lib import *
+D=r"C:\AI\out\v2\kit"; B=json.load(open(D+"/borders.json")); L=lambda n:Image.open(f"{D}/{n}.png").convert("RGBA")
+o=Image.new("RGBA",(1500,1100),(64,104,88,255))
+def P(n,x,y,w=None,h=None,tint=None):
+    i=L(n)
+    if n in B and w: i=nine(i,w,h,B[n])
+    elif w: i=i.resize((w,h),Image.LANCZOS)
+    if tint: a=np.asarray(i).astype(float); a[...,:3]*=A(tint)/255; i=Image.fromarray(a.astype("uint8"))
+    q=Image.new("RGBA",o.size); q.paste(i,(x,y)); o.alpha_composite(q)
+P("ui_shadow",0,0,580,480); P("ui_panel",40,30,500,400); P("ui_card",80,70,420,170); P("ui_inset",80,270,190,120); P("ui_inset_light",300,270,190,120)
+P("ui_button",600,30,560,170); P("ui_button_alt",600,220,320,130); P("ui_button_off",940,220,320,130)
+P("ui_pill",600,380,200,60,"#ff8a3d"); P("ui_pill",820,380,200,60,"#3db4ff"); P("ui_pill",1040,380,200,60,"#5cc441")
+P("ui_bar_back",600,470,500,44); P("ui_bar_fill",605,475,320,34,"#ff5a63"); P("ui_bar_back",600,530,500,44); P("ui_bar_fill",605,535,220,34,"#52e0a0")
+for i,n in enumerate("ui_chevron ui_plus ui_check ui_swap ui_skull ui_clock ui_star ui_heart".split()): P(n,40+i*110,620)
+P("ui_joy_base",1190,470); P("ui_joy_knob",1260,540)
+P("ui_tabbar",0,800,1080,220); P("ui_tab_on",360,780,360,240); P("ui_rays",1000,700,460,460,"#ffd860")
+P("ui_disc",900,620,96,96,"#5a48c8"); P("ui_disc_line",900,620,96,96)
+o.convert("RGB").save(r"C:\AI\out\v2\kitprev.png")

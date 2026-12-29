@@ -55,7 +55,7 @@ namespace ElementMage
 
         Transform tr;
         SpriteRenderer warning, warningRing, rock, rockGlow;
-        float trailTimer;
+        float trailTimer, tailTimer;
         Vector2 target;
         float radius, damage, fallTime, time;
         bool final;
@@ -92,6 +92,7 @@ namespace ElementMage
             Gfx.SetDiameter(rockGlow.transform, rockGlow.sprite, Mathf.Min(radius * 2f, 5f));
             rockGlow.color = Gfx.WithAlpha(color, 0.5f);
             trailTimer = 0f;
+            tailTimer = 0f;
             Apply(0f);
         }
 
@@ -104,6 +105,12 @@ namespace ElementMage
             {
                 Apply(t);
                 // 떨어지는 동안 불꼬리와 연기를 남긴다
+                tailTimer -= dt;
+                if (tailTimer <= 0f)
+                {
+                    tailTimer = 0.045f;
+                    Fx.Tail(rock.transform.position, -FallOffset.normalized, Mathf.Min(radius * 1.15f, 2.6f), final, 0.24f, Gfx.OrderFx + 1);
+                }
                 trailTimer -= dt;
                 if (trailTimer <= 0f)
                 {
@@ -111,9 +118,9 @@ namespace ElementMage
                     Vector2 p = rock.transform.position;
                     Vector2 back = FallOffset.normalized;
                     Vfx.Glow(p + back * 0.3f + Random.insideUnitCircle * 0.2f, back * Random.Range(1f, 3f),
-                        Random.Range(0.35f, 0.7f), Random.Range(0.25f, 0.4f), Gfx.WithAlpha(color, 0.8f));
+                        Random.Range(0.2f, 0.42f), Random.Range(0.25f, 0.4f), color);
                     Vfx.Smoke(p + back * 0.5f, back * 1.2f + Random.insideUnitCircle * 0.5f,
-                        Random.Range(0.5f, 0.9f), Random.Range(0.5f, 0.8f), new Color(0.13f, 0.11f, 0.12f, 0.3f));
+                        Random.Range(0.35f, 0.6f), Random.Range(0.4f, 0.65f), Gfx.SmokeColor(0.3f));
                     if (Random.value < 0.5f)
                         Vfx.Streak(p, Gfx.Rotate(back, Random.Range(-40f, 40f)) * Random.Range(3f, 7f), 0.1f, 0.3f,
                             Color.Lerp(color, Color.white, 0.4f));
@@ -125,17 +132,17 @@ namespace ElementMage
             Fx.Explosion(target, radius, color);
             // 착탄: 큰 섬광 + 이중 충격파 + 사방으로 튀는 불똥 + 오래 남는 그을음
             Fx.Glow(target, radius * 4f, Gfx.WithAlpha(color, 0.55f), 0.32f);
-            Fx.Shockwave(target, radius * 1.5f, Gfx.WithAlpha(color, 0.8f), 0.42f);
             Vfx.Sparks(target, Color.Lerp(color, Color.white, 0.5f), 12, radius * 4f, radius * 9f);
             Vfx.Burst(target, color, 10, radius * 2f, radius * 5f, 0.14f, 0.3f, 0.4f, 0.8f);
-            Vfx.SmokePuff(target, new Color(0.12f, 0.1f, 0.11f, 0.38f), 5, radius * 0.6f, radius * 1.1f, 1.1f);
-            Fx.Decal(target, radius * 0.95f, new Color(0.02f, 0.02f, 0.03f, 0.42f), 3.2f);
+            Vfx.SmokePuff(target, Gfx.SmokeColor(0.2f), 3, radius * 0.6f, radius * 1.1f, 1.1f);
+            Fx.Decal(target, radius * 0.95f, Gfx.WithAlpha(UiColor.Outline, 0.16f), 3.2f);
+            Fx.Shockwave(target, radius * 1.15f, Gfx.WithAlpha(Color.Lerp(color, Color.white, 0.4f), 0.8f), 0.38f);
+            Vfx.Stars(target, new Color(1f, 0.97f, 0.86f), 5, radius, 0.8f);
             Juice.Shake(final ? 0.6f : 0.42f);
             Juice.HitStop(final ? 0.07f : 0.05f);
             if (final)
             {
-                Fx.Shockwave(target, radius * 1.9f, color, 0.55f);
-                Fx.Shockwave(target, radius * 1.1f, Color.Lerp(color, Color.white, 0.5f), 0.35f);
+                Fx.Shockwave(target, radius * 1.3f, color, 0.4f);
                 Fx.Glow(target, radius * 5.5f, Gfx.WithAlpha(color, 0.4f), 0.45f);
             }
             Release();
@@ -146,10 +153,10 @@ namespace ElementMage
             Vector2 p = target + FallOffset * (1f - t * t);
             rock.transform.position = p;
             rockGlow.transform.position = p;
-            // 경고 표시: 떨어질수록 빠르게 깜빡이고 고리가 안쪽으로 조여든다
+            // 착탄 표시: 떨어질수록 빠르게 깜빡이고 고리가 안쪽으로 조여든다. 빨간색은 보스의 위험 표시에만 쓰므로 스킬 색으로 그린다
             float blink = 0.5f + 0.5f * Mathf.Sin(t * t * 40f);
-            warning.color = new Color(1f, 0.2f, 0.1f, 0.06f + 0.12f * t + 0.05f * blink);
-            warningRing.color = new Color(1f, 0.3f, 0.15f, 0.35f + 0.4f * t);
+            warning.color = Gfx.WithAlpha(color, 0.06f + 0.12f * t + 0.05f * blink);
+            warningRing.color = Gfx.WithAlpha(color, 0.3f + 0.35f * t);
             Gfx.SetDiameter(warningRing.transform, warningRing.sprite, radius * 2f * Mathf.Lerp(1.35f, 1f, t));
         }
     }

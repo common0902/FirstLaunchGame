@@ -27,6 +27,8 @@ namespace ElementMage
         float speedBoost = 1f;
         SpriteRig rig;
         float nextCastAnim;
+        HeroLook look;
+        SpriteRenderer lamp;
 
         public void Init(GameManager manager)
         {
@@ -34,16 +36,35 @@ namespace ElementMage
             tr = transform;
             GameDatabase db = gm.Database;
             rig = new SpriteRig(tr, Gfx.OrderPlayer);
-            rig.Setup(db.player, 1.1f, db.playerAnimator);
+            // 보이는 크기만 키운 값. 맞는 판정은 GameConfig.playerRadius를 따른다
+            rig.Setup(db.player, 1.95f, db.playerAnimator);
+
+            // 머리의 불빛이 발밑 땅을 은은하게 비춘다
+            lamp = Gfx.NewSprite("Lamp", tr, db.softCircle, Gfx.OrderLight, Color.clear);
+            lamp.transform.localPosition = new Vector3(0f, -0.35f, 0f);
+            Gfx.SetDiameter(lamp.transform, db.softCircle, 6.4f);
+            SetLook(gm.SlotA);
 
             Health = gameObject.AddComponent<PlayerHealth>();
             Health.Init(gm, rig.Renderer);
+            PlayerBar.Create(tr, gm);
             Experience = gameObject.AddComponent<PlayerExperience>();
             Experience.Init(gm);
             Skills = gameObject.AddComponent<SkillManager>();
             Skills.Init(gm, this);
             Position = tr.position;
         }
+
+        /// <summary>첫 번째로 고른 원소에 맞춰 머리 모양과 불빛을 바꾼다 (보기만 바뀐다)</summary>
+        public void SetLook(Element element)
+        {
+            look = gm.Database.LookOf(element);
+            if (look == null) return;
+            rig.SetFrames(look.idle, IdleFrame);
+            lamp.color = Gfx.WithAlpha(look.light, 0.42f);
+        }
+
+        const float IdleFrame = 0.34f, WalkFrame = 0.15f;
 
         /// <summary>
         /// 이동속도 배율 요청 (현재 사용처 없음: 격류 가속은 파도로 재기획하며 제거). 같은 프레임에 여러 번 들어오면 가장 큰 값만 쓴다.
@@ -73,6 +94,12 @@ namespace ElementMage
             // 비주얼: 좌우 반전과 Animator 상태만 넘긴다. 실제 움직임은 애니메이션 클립에 있다
             if (Mathf.Abs(input.x) > 0.05f) rig.SetFacing(input.x < 0f);
             rig.SetMoving(MoveDir != Vector2.zero);
+            if (look != null)
+            {
+                if (MoveDir != Vector2.zero) rig.SetFrames(look.walk, WalkFrame);
+                else rig.SetFrames(look.idle, IdleFrame);
+                rig.Animate(Time.time);
+            }
             if (MoveDir != Vector2.zero)
                 rig.SetMoveSpeed(Mathf.Clamp(input.magnitude * speed / Mathf.Max(0.1f, gm.ConfigAsset.playerMoveSpeed), 0.5f, 1.8f));
         }

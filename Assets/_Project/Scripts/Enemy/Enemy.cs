@@ -14,6 +14,9 @@ namespace ElementMage
         static readonly Dictionary<Collider2D, Enemy> byCollider = new Dictionary<Collider2D, Enemy>(256);
         static int uidCounter;
 
+        /// <summary>이 적 위에 마지막으로 뜬 피해 숫자 (DamagePopup 전용)</summary>
+        internal DamagePopup Popup;
+
         public static Enemy FromCollider(Collider2D c)
         {
             return byCollider.TryGetValue(c, out Enemy e) ? e : null;
@@ -31,9 +34,13 @@ namespace ElementMage
         public float Hp { get; private set; }
         public float MaxHp { get; private set; }
         public bool IsBoss { get; private set; }
+        /// <summary>정예: 잘 밀리지 않고, 죽으면 보물상자를 떨어뜨린다</summary>
+        public bool IsElite { get; private set; }
         public bool IsDead { get; private set; }
         public float Radius { get; private set; }
         public Vector2 Position => rb.position;
+        /// <summary>보이는 폭. 같은 종류라도 조금씩 다르다 (판정은 Radius 그대로)</summary>
+        public float LookWidth { get; private set; }
 
         /// <summary>값이 있으면 자체 추적 이동 대신 이 속도를 쓴다 (보스 돌진용)</summary>
         public Vector2? MoveOverride;
@@ -54,12 +61,13 @@ namespace ElementMage
         SpriteRenderer rootSr;
         // 씨앗이 심어진 적 머리 위의 새싹 표시
         SpriteRenderer seedSr;
+        EliteMark mark;
 
         Rigidbody2D rb;
         CircleCollider2D col;
         SpriteRenderer sr;
         SpriteRig rig;
-        float flashTimer;
+        float flashTimer, flashRest;
         Material normalMaterial, currentMaterial;
 
         // 휩쓸림: 이 시간 동안 자체 이동을 멈추고 외부 힘으로만 움직인다 (파도)
@@ -103,6 +111,7 @@ namespace ElementMage
             Data = data;
             Uid = ++uidCounter;
             IsBoss = data.isBoss;
+            IsElite = data.isElite;
             IsDead = false;
             MaxHp = data.maxHp * hpMultiplier;
             Hp = MaxHp;
@@ -124,19 +133,30 @@ namespace ElementMage
             impulseTimer = 0f;
             sweptTimer = 0f;
             flashTimer = 0f;
+            flashRest = 0f;
             SetMaterial(normalMaterial);
 
             transform.position = pos;
             rb.position = pos;
             rb.linearVelocity = Vector2.zero;
-            rb.mass = IsBoss ? 200f : 1f;
+            rb.mass = IsBoss ? 200f : IsElite ? 12f : 1f;
             col.radius = Radius;
 
-            rig.Setup(data.sprite, data.visualWidth, data.animator);
+            LookWidth = data.visualWidth * (IsBoss || IsElite ? 1f : Random.Range(0.9f, 1.12f));
+            rig.Setup(data.sprite, LookWidth, data.animator);
             // 같은 종류의 적이 한꺼번에 똑같이 움직이지 않도록 시작 시점을 흩뜨린다
             rig.Play(SpriteRig.MoveState, Random.value);
+            // 같은 종류라도 생김새가 여러 가지면 번갈아 태어난다
+            if (data.looks != null && data.looks.Length > 0)
+                rig.SetFrames(data.looks[Uid % data.looks.Length].frames, data.frameTime, Random.value * 4f);
             sr.color = data.tint;
-            sr.sortingOrder = IsBoss ? Gfx.OrderEnemy + 1 : Gfx.OrderEnemy;
+            sr.sortingOrder = IsBoss || IsElite ? Gfx.OrderEnemy + 1 : Gfx.OrderEnemy;
+            if (IsElite)
+            {
+                if (mark == null) mark = EliteMark.Create(transform);
+                mark.Show(Radius * 2.7f, LookWidth);
+            }
+            else if (mark != null) mark.Hide();
 
             if (!byCollider.ContainsKey(col)) byCollider[col] = this;
             Active.Add(this);
@@ -164,7 +184,7 @@ namespace ElementMage
         /// </summary>
         public void SetSwept(float duration)
         {
-            if (IsBoss) return;
+            if (IsBoss || IsElite) return;
             sweptTimer = Mathf.Max(sweptTimer, duration);
         }
 
@@ -174,12 +194,13 @@ namespace ElementMage
         /// </summary>
         public void SetRooted(float duration)
         {
+            if (IsElite) duration *= GameManager.Config.eliteRootFactor;
             if (duration <= 0f) return;
             if (rootTimer <= 0f && !IsBoss && GameManager.Db.rootBind != null)
             {
                 rootSr.sprite = GameManager.Db.rootBind;
-                rootSr.transform.localScale = Vector3.one * Gfx.ScaleForWidth(rootSr.sprite, Data.visualWidth * 1.25f);
-                rootSr.transform.localPosition = new Vector3(0f, -Data.visualWidth * 0.22f, 0f);
+                rootSr.transform.localScale = Vector3.one * Gfx.ScaleForWidth(rootSr.sprite, LookWidth * 1.25f);
+                rootSr.transform.localPosition = new Vector3(0f, -LookWidth * 0.22f, 0f);
                 rootSr.gameObject.SetActive(true);
             }
             rootTimer = Mathf.Max(rootTimer, duration);
@@ -243,6 +264,7 @@ namespace ElementMage
                 ext = Vector2.ClampMagnitude(continuousForce, cfg.maxContinuousForce);
             }
             if (IsBoss) ext *= cfg.bossForceFactor;
+            else if (IsElite) ext *= cfg.eliteForceFactor;
             continuousForce = Vector2.zero;
 
             // 3) 합산 후 전체 속도 상한 (보스 돌진은 상한 예외)
@@ -293,11 +315,15 @@ namespace ElementMage
             // 색을 곱하면 적이 어두워져 바닥에 묻히므로 전용 머티리얼로 색을 입힌다.
             // 겹치면 화상 > 젖음 > 씨앗 순으로 하나만 보여 준다 (씨앗은 머리 위 새싹으로도 알 수 있다)
             Material status = BurnTimer > 0f ? Vfx.Burn : WetTimer > 0f ? Vfx.Wet : SeedTimer > 0f ? Vfx.Seed : null;
+            if ((IsBoss || IsElite) && status != null) status = Vfx.Soft(status);
             sr.color = Data.tint;
 
             rig.SetFacing(player.Position.x < rb.position.x);
+            if (rootTimer <= 0f && sr.isVisible) rig.Animate(Time.time);
             // 휩쓸린 적은 물살에 뒤집히듯 흔들린다
             rig.SetTilt(sweptTimer > 0f ? Mathf.Sin(Time.time * 18f + Uid) * 22f : 0f);
+            if (IsElite) mark.Tick(Hp / MaxHp);
+            if (flashRest > 0f) flashRest -= dt;
             if (flashTimer > 0f) flashTimer -= dt;
             if (flashTimer <= 0f) SetMaterial(status != null ? status : normalMaterial);
         }
@@ -310,10 +336,14 @@ namespace ElementMage
             Hp -= amount;
             if (!feedback) return;
             rig.Hit();
-            Material flash = Vfx.Flash;
+            // 연달아 맞아도 그림이 하얗게 덮여 있지 않도록, 한 번 번쩍인 뒤에는 잠깐 쉰다.
+            // 보스는 몸집이 커서 하얀 덩어리로 보이므로 그림이 비치는 약한 번쩍임을 쓴다
+            if (flashRest > 0f) return;
+            Material flash = IsBoss || IsElite ? Vfx.SoftFlash : Vfx.Flash;
             if (flash != null)
             {
-                flashTimer = IsBoss ? 0.05f : 0.075f;
+                flashTimer = 0.075f;
+                flashRest = 0.2f;
                 SetMaterial(flash);
             }
         }
@@ -338,8 +368,8 @@ namespace ElementMage
             if (SeedTimer <= 0f && GameManager.Db.sprout != null)
             {
                 seedSr.sprite = GameManager.Db.sprout;
-                seedSr.transform.localScale = Vector3.one * Gfx.ScaleForWidth(seedSr.sprite, Mathf.Clamp(Data.visualWidth * 0.42f, 0.35f, 0.8f));
-                seedSr.transform.localPosition = new Vector3(0f, Data.visualWidth * 0.55f, 0f);
+                seedSr.transform.localScale = Vector3.one * Gfx.ScaleForWidth(seedSr.sprite, Mathf.Clamp(LookWidth * 0.42f, 0.35f, 0.8f));
+                seedSr.transform.localPosition = new Vector3(0f, LookWidth * (IsElite ? 0.14f : 0.55f), 0f);   // 정예는 뿔 사이에 돋는다
                 seedSr.gameObject.SetActive(true);
             }
             SeedTimer = duration;
@@ -381,13 +411,16 @@ namespace ElementMage
                     XpOrb.XpFromKills += killXp;
                     GameManager.I.Player.Experience.AddXp(killXp);
                 }
-                XpOrb.DropFromKill(Position, Data);
+                if (IsElite) TreasureChest.Drop(Position);
+                else XpOrb.DropFromKill(Position, Data);
                 // 씨앗이 심어진 채 죽으면 잠시 뒤 새싹이 터진다
                 if (SeedTimer > 0f) Sprout.Spawn(Position);
-                Fx.Puff(Position, Data.visualWidth * 1.3f, Gfx.WithAlpha(Color.white, 0.7f));
-                Vfx.Death(Position, Data.visualWidth);
-                EnemyCorpse.Spawn(Data, Position, rig.FacingLeft);
-                Juice.Shake(IsBoss ? 0.9f : 0.035f);
+                Fx.Puff(Position, LookWidth * 1.5f, new Color(1f, 0.97f, 0.86f));
+                Vfx.Death(Position, LookWidth);
+                EnemyCorpse.Spawn(Data, sr.sprite, Position, LookWidth, rig.FacingLeft);
+                Juice.Shake(IsBoss ? 0.9f : IsElite ? 0.45f : 0.035f);
+                if (IsElite) Juice.HitStop(0.09f);   // 정예를 쓰러뜨리는 손맛
+                Sound.Play(IsBoss || IsElite ? Sfx.BossDie : Sfx.Pop);
             }
             gameObject.SetActive(false);
             GameManager.I.Spawner.QueueRelease(this);

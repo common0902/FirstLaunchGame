@@ -24,6 +24,10 @@ namespace ElementMage
         public string description;
         public Sprite icon;
         public Color accent;
+
+        /// <summary>이 카드를 고르면 최대 레벨이 되는지</summary>
+        public bool IsMaxLevel => type == LevelUpOptionType.Skill ? nextLevel >= skill.MaxLevel
+            : type == LevelUpOptionType.Passive && nextLevel >= passive.maxLevel;
     }
 
     /// <summary>
@@ -42,13 +46,13 @@ namespace ElementMage
 
         public LevelUpManager(GameManager manager) => gm = manager;
 
-        /// <summary>시작 스킬: 장착한 원소의 일반기 중 무작위 3개</summary>
+        /// <summary>시작 스킬: 장착한 원소의 일반기 중 무작위 3개 (혼자서는 적을 못 잡는 스킬은 뺀다)</summary>
         public List<LevelUpOption> BuildStartOptions()
         {
             pool.Clear();
             foreach (SkillData skill in gm.Database.skills)
             {
-                if (skill == null || skill.kind != SkillKind.Normal || !gm.HasElement(skill.element)) continue;
+                if (skill == null || skill.excludeFromStart || skill.kind != SkillKind.Normal || !gm.HasElement(skill.element)) continue;
                 pool.Add(MakeSkillOption(skill, 0, 1f));
             }
             return Draw(false);
@@ -157,21 +161,94 @@ namespace ElementMage
                 PassiveData req = skill.evolutionRequiredPassive;
                 if (skills.PassiveLevel(req) < req.maxLevel) continue;
 
-                options.Add(new LevelUpOption
-                {
-                    type = LevelUpOptionType.Evolution,
-                    skill = skill,
-                    nextLevel = skill.MaxLevel,
-                    isHidden = true,
-                    title = skill.evolutionName,
-                    tag = "특수 진화",
-                    levelText = "히든",
-                    description = skill.evolutionDescription,
-                    icon = skill.evolutionIcon != null ? skill.evolutionIcon : skill.icon,
-                    accent = new Color(1f, 0.85f, 0.3f)
-                });
+                options.Add(MakeEvolutionOption(skill));
                 return;
             }
+        }
+
+        static LevelUpOption MakeEvolutionOption(SkillData skill)
+        {
+            return new LevelUpOption
+            {
+                type = LevelUpOptionType.Evolution,
+                skill = skill,
+                nextLevel = skill.MaxLevel,
+                isHidden = true,
+                title = skill.evolutionName,
+                tag = "특수 진화",
+                levelText = "히든",
+                description = skill.evolutionDescription,
+                icon = skill.evolutionIcon != null ? skill.evolutionIcon : skill.icon,
+                accent = new Color(1f, 0.85f, 0.3f)
+            };
+        }
+
+        // ---------- 보물상자 ----------
+
+        /// <summary>
+        /// 보물상자: 가진 스킬 1~3개를 골라 바로 한 단계씩 올린다. 서로 다른 스킬이 뽑히고,
+        /// 올릴 액티브가 없으면 가진 패시브를, 그것도 없으면 체력을 회복한다.
+        /// </summary>
+        /// <returns>실제로 적용한 보상 (화면에 보여 줄 목록)</returns>
+        public List<LevelUpOption> OpenChest()
+        {
+            var rewards = new List<LevelUpOption>(3);
+            int count = RollChestCount(gm.ConfigAsset.chestCountChances);
+            for (int i = 0; i < count; i++)
+            {
+                LevelUpOption pick = PickChestReward(rewards);
+                if (pick == null) break;
+                Apply(pick);
+                rewards.Add(pick);
+            }
+            if (rewards.Count == 0)
+            {
+                LevelUpOption heal = MakeHealOption();
+                Apply(heal);
+                rewards.Add(heal);
+            }
+            return rewards;
+        }
+
+        static int RollChestCount(float[] chances)
+        {
+            if (chances == null || chances.Length == 0) return 1;
+            float total = 0f;
+            for (int i = 0; i < chances.Length; i++) total += Mathf.Max(0f, chances[i]);
+            float roll = Random.value * total;
+            for (int i = 0; i < chances.Length; i++)
+            {
+                roll -= Mathf.Max(0f, chances[i]);
+                if (roll <= 0f) return i + 1;
+            }
+            return 1;
+        }
+
+        LevelUpOption PickChestReward(List<LevelUpOption> taken)
+        {
+            SkillManager skills = gm.Player.Skills;
+            pool.Clear();
+            for (int i = 0; i < skills.Actives.Count; i++)
+            {
+                SkillData skill = skills.Actives[i].Data;
+                int level = skills.Actives[i].Level;
+                if (level >= skill.MaxLevel || taken.Exists(o => o.skill == skill)) continue;
+                // 진화할 수 있는 스킬의 마지막 단계: 조건이 갖춰졌으면 진화시키고, 아니면 기회가 사라지지 않게 건드리지 않는다
+                if (skill.hasEvolution && skill.evolutionRequiredPassive != null && level + 1 == skill.MaxLevel)
+                {
+                    PassiveData req = skill.evolutionRequiredPassive;
+                    if (skills.PassiveLevel(req) >= req.maxLevel) pool.Add(MakeEvolutionOption(skill));
+                    continue;
+                }
+                pool.Add(MakeSkillOption(skill, level, 1f));
+            }
+            if (pool.Count == 0)
+                for (int i = 0; i < skills.Passives.Count; i++)
+                {
+                    PassiveSlot slot = skills.Passives[i];
+                    if (slot.level < slot.data.maxLevel && !taken.Exists(o => o.passive == slot.data)) pool.Add(MakePassiveOption(slot.data, slot.level, 1f));
+                }
+            return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : null;
         }
 
         LevelUpOption MakeSkillOption(SkillData skill, int currentLevel, float weight)
@@ -190,8 +267,8 @@ namespace ElementMage
                 weight = weight,
                 isOwnedSkillUpgrade = !isNew,
                 title = skill.displayName,
-                tag = elementName + (skill.kind == SkillKind.Ultimate ? " · 궁극기" : " · 일반기"),
-                levelText = isNew ? "신규" : "Lv." + currentLevel + " → Lv." + next,
+                tag = elementName + (skill.kind == SkillKind.Ultimate ? " 궁극기" : " 일반기"),
+                levelText = isNew ? "신규" : "Lv." + next,
                 description = isNew ? skill.summary : effect,
                 icon = skill.icon,
                 accent = ElementInfo.ColorOf(db, skill.element)
@@ -211,7 +288,7 @@ namespace ElementMage
                 weight = weight,
                 title = passive.displayName,
                 tag = "패시브",
-                levelText = isNew ? "신규" : "Lv." + currentLevel + " → Lv." + next,
+                levelText = isNew ? "신규" : "Lv." + next,
                 description = passive.DescribeLevel(next),
                 icon = passive.icon,
                 accent = new Color(0.75f, 0.8f, 0.9f)

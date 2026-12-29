@@ -13,6 +13,8 @@ namespace ElementMage
     /// </summary>
     public class ThornShieldSkill : SkillBase
     {
+        const float BodyScale = 1.42f;      // 주인공이 보이는 크기에 껍질을 맞춘 배율 (판정과 무관)
+
         public static int Blocks, Breaks;
         static readonly List<Enemy> buffer = new List<Enemy>(32);
         const int MaxPips = 8;
@@ -63,7 +65,7 @@ namespace ElementMage
         void UpdateVisual()
         {
             if (shell == null) return;
-            float size = Data.Extra("shellSize", 1.7f) * (IsFinal ? 1.15f : 1f);
+            float size = Data.Extra("shellSize", 1.7f) * BodyScale * (IsFinal ? 1.15f : 1f);
             float fill = maxCharges > 0 ? charges / (float)maxCharges : 0f;
             bool on = charges > 0;
             shell.gameObject.SetActive(on);
@@ -104,6 +106,8 @@ namespace ElementMage
             Burst(pos, radius, Dmg(s.damage), s.speed, 0f);
             Fx.Shockwave(pos, radius, Gfx.WithAlpha(bright, 0.8f), 0.3f);
             Vfx.Sparks(pos, bright, 10, 5f, 10f);
+            Vfx.Leaves(pos, c, 8, 3f, 7f, 0.28f);
+            Vfx.Stars(pos, new Color(0.97f, 1f, 0.85f), 3, radius * 0.6f, 0.6f);
             DamagePopup.ShowText(pos + Vector2.up * 0.6f, "막음!", bright, 1.1f, 0.1f);
             Juice.Shake(0.15f);
 
@@ -115,7 +119,8 @@ namespace ElementMage
                 Burst(pos, big, Dmg(s.damage) * s.special2, s.speed * 1.5f, s.duration);
                 Fx.Shockwave(pos, big, Gfx.WithAlpha(bright, 0.9f), 0.45f);
                 Fx.Glow(pos, big * 1.6f, Gfx.WithAlpha(c, 0.5f), 0.35f);
-                Vfx.Burst(pos, c, 18, 3f, 8f, 0.1f, 0.22f, 0.3f, 0.6f);
+                Fx.Burst(pos, big, c, Element.Grass);
+                Vfx.Leaves(pos, c, 18, 4f, 9f, 0.34f);
                 DamagePopup.ShowText(pos + Vector2.up * 1f, "가시 폭발!", bright, 1.4f, 0f);
                 Juice.Shake(0.35f);
             }

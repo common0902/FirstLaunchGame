@@ -14,13 +14,38 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ElementMage.EnemyData
   displayName: "\uC2AC\uB77C\uC784"
   sprite: {fileID: 21300000, guid: ad04b0132bc79b9468fdbed5ef08eba9, type: 3}
+  looks:
+  - frames:
+    - {fileID: 21300000, guid: ad04b0132bc79b9468fdbed5ef08eba9, type: 3}
+    - {fileID: 21300000, guid: 362add94a9115fe317c92bd2c60683e8, type: 3}
+    - {fileID: 21300000, guid: ad04b0132bc79b9468fdbed5ef08eba9, type: 3}
+    - {fileID: 21300000, guid: 362add94a9115fe317c92bd2c60683e8, type: 3}
+    - {fileID: 21300000, guid: ad04b0132bc79b9468fdbed5ef08eba9, type: 3}
+    - {fileID: 21300000, guid: 362add94a9115fe317c92bd2c60683e8, type: 3}
+    - {fileID: 21300000, guid: ad04b0132bc79b9468fdbed5ef08eba9, type: 3}
+    - {fileID: 21300000, guid: 362add94a9115fe317c92bd2c60683e8, type: 3}
+    - {fileID: 21300000, guid: ad04b0132bc79b9468fdbed5ef08eba9, type: 3}
+    - {fileID: 21300000, guid: 1528e8dcf216bd8d8962ac6beeb9b1bd, type: 3}
+  - frames:
+    - {fileID: 21300000, guid: 6b45476d87be7548626ef7d8d9477e43, type: 3}
+    - {fileID: 21300000, guid: 456aedcf0b7d2bb3f6efe262870ec3f0, type: 3}
+    - {fileID: 21300000, guid: 6b45476d87be7548626ef7d8d9477e43, type: 3}
+    - {fileID: 21300000, guid: 456aedcf0b7d2bb3f6efe262870ec3f0, type: 3}
+    - {fileID: 21300000, guid: 6b45476d87be7548626ef7d8d9477e43, type: 3}
+    - {fileID: 21300000, guid: 456aedcf0b7d2bb3f6efe262870ec3f0, type: 3}
+    - {fileID: 21300000, guid: 6b45476d87be7548626ef7d8d9477e43, type: 3}
+    - {fileID: 21300000, guid: 456aedcf0b7d2bb3f6efe262870ec3f0, type: 3}
+    - {fileID: 21300000, guid: 6b45476d87be7548626ef7d8d9477e43, type: 3}
+    - {fileID: 21300000, guid: 4658a3b18f2974198e71d9c7236318f6, type: 3}
+  frameTime: 0.3
   animator: {fileID: 9100000, guid: c9d776228af84814ba3d0a291e50eb8d, type: 2}
   tint: {r: 1, g: 1, b: 1, a: 1}
   maxHp: 10
-  moveSpeed: 1.5
-  contactDamage: 5
+  moveSpeed: 2.1
+  contactDamage: 4
   radius: 0.38
-  visualWidth: 0.95
+  visualWidth: 1.32
   xp: 1
   orbDropChance: 0.35
   isBoss: 0
+  isElite: 0

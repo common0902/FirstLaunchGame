@@ -1,0 +1,6 @@
+p='chars.py'; s=open(p,encoding='utf8').read()
+s=s.replace('c = Fog(640, 700, seed=12, ss=2); R = random.Random(3)','c = Fog(640, 724, seed=12, ss=2); c.oy = 22; R = random.Random(3)').replace('square(boss(f), 640, 480, 1035, .55)','square(boss(f), 640, 480, 1068, .545)'); open(p,'w',encoding='utf8').write(s)
+p='scenes.py'; s=open(p,encoding='utf8').read()
+s=s.replace('boss_big.png','beast_big.png').replace('q.height*298/700','q.height*320/724').replace('c.fill([(-10, 330), (18, 286, 1), (32, 300), (52, 330), (30, 346), (0, 340)], "#f2f7f7"); c.fill([(462, 500), (478, 462, 1), (500, 446), (524, 470), (524, 506), (490, 498)], "#f2f7f7")','c.fill([(-12, 330), (-12, 262), (14, 254), (40, 272), (58, 316), (42, 330), (22, 320), (4, 334)], "#f2f7f7"); c.fill([(452, 490), (462, 446), (488, 428), (530, 440), (530, 500), (508, 486), (484, 500), (466, 486)], "#f2f7f7")')
+s=s.replace('.46, 920, 1700)','.46, 920, 1775)').replace('.46, 900, 1690)','.46, 900, 1770)').replace('; [c.stroke([(x, y), (x1, y1)], 6, "#f2f7f7", a=.5, b=.2) for x, y, x1, y1 in ((60, 538, 122, 518),)]',''); open(p,'w',encoding='utf8').write(s)
+p='world.py'; s=open(p,encoding='utf8').read(); s=s.replace('soft = lambda t, w=16','soft = lambda t, w=9').replace('integers(-6, 7, 2)','integers(-5, 6, 2)'); open(p,'w',encoding='utf8').write(s)

@@ -46,6 +46,7 @@ namespace ElementMage
             Hp = Mathf.Min(MaxHp, Hp + amount);
             float healed = Hp - before;
             HealedTotal += healed;
+            if (healed >= 0.5f) Sound.Play(Sfx.Heal);
             Vector2 pos = transform.position;
             // 실제로 회복된 양을 초록 숫자로 보여 준다 (체력이 가득이면 뜨지 않는다)
             if (healed >= 0.5f)
@@ -70,9 +71,10 @@ namespace ElementMage
             if (gm.State != GameState.Playing) return;
             invincibleTimer = gm.ConfigAsset.playerHitInvincibleTime;
             // 가시 껍질 등 피격을 대신 막는 효과 (테스트 무적이어도 발동해 자동 플레이로 확인할 수 있게)
-            if (BlockHit != null && BlockHit()) return;
+            if (BlockHit != null && BlockHit()) { Sound.Play(Sfx.Block); return; }
             flashTimer = 0.2f;
             gm.Player.PlayHit();
+            Sound.Play(Sfx.Hurt);
             if (DebugInvincible) return;
 
             Hp = Mathf.Max(0f, Hp - amount);

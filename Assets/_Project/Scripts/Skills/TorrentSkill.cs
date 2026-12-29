@@ -6,7 +6,7 @@ namespace ElementMage
     /// <summary>
     /// 파도 (구 격류, SkillId.Torrent 유지): 플레이어 앞에서 일어난 파도가 적이 몰린 쪽으로 밀려간다.
     /// 파도에 닿은 일반 적은 무게·속도와 상관없이 휩쓸려 함께 떠내려가고(자체 이동 정지),
-    /// 파도가 끝까지 가면 부서지며 실려 온 적과 그 자리의 적에게 큰 피해를 준다. 보스는 휩쓸리지 않고 밀리기만 한다.
+    /// 파도가 끝까지 가면 부서지며 실려 온 적과 그 자리의 적에게 큰 피해를 준다. 보스와 정예는 휩쓸리지 않고, 파도가 닿을 때 부서짐 피해를 한 번 받으며 조금 밀린다.
     /// Lv.5 파도 2개 / Lv.6 많이 휩쓸수록 크게 부서짐 / Lv.7 해일.
     /// 수치: damage(부서짐 피해), cooldown, count(파도 수), area(파도 길이), speed(파도 속도, 지속형 힘 상한 이하),
     ///       range(밀려가는 거리), special(휩쓴 적 1마리당 부서짐 피해 증가율), special2(닿는 순간 피해)
@@ -114,6 +114,8 @@ namespace ElementMage
 
         Vector2 Front => start + dir * traveled;
 
+        static bool IsBig(Enemy e) => e.IsBoss || e.IsElite;
+
         void Update()
         {
             float dt = Time.deltaTime;
@@ -126,7 +128,14 @@ namespace ElementMage
             for (int i = 0; i < buffer.Count; i++)
             {
                 Enemy e = buffer[i];
-                if (e.IsBoss || !captured.Add(e.Uid)) continue;
+                if (!captured.Add(e.Uid)) continue;
+                // 보스와 정예는 휩쓸리지 않는 대신, 파도가 몸에 부딪혀 그 자리에서 부서지는 피해를 받는다
+                if (IsBig(e))
+                {
+                    Vfx.Splash(e.Position, color, 1.8f);
+                    DamageSystem.Deal(e, damage, Element.Water);
+                    continue;
+                }
                 carried.Add(e);
                 carriedUid.Add(e.Uid);
                 e.SetSwept(0.25f);
@@ -165,7 +174,7 @@ namespace ElementMage
             // 보스: 휩쓸리지 않고 앞면에서 밀리기만 한다 (보스 저항은 적 쪽에서 처리)
             EnemyQuery.Box(Front, new Vector2(captureThick * 1.5f, length), Gfx.Angle(dir), buffer);
             for (int i = 0; i < buffer.Count; i++)
-                if (buffer[i].IsBoss) buffer[i].AddContinuousForce(dir * speed);
+                if (IsBig(buffer[i])) buffer[i].AddContinuousForce(dir * speed);
         }
 
         void Crash()
@@ -178,7 +187,7 @@ namespace ElementMage
             crashHit.Clear();
             EnemyQuery.Box(front, new Vector2(crashThick, length * 1.1f), Gfx.Angle(dir), buffer);
             for (int i = 0; i < buffer.Count; i++)
-                if (crashHit.Add(buffer[i].Uid)) DamageSystem.Deal(buffer[i], dmg, Element.Water);
+                if (!(IsBig(buffer[i]) && captured.Contains(buffer[i].Uid)) && crashHit.Add(buffer[i].Uid)) DamageSystem.Deal(buffer[i], dmg, Element.Water);
             float impulseTime = GameManager.Config.impulseDuration;
             for (int i = 0; i < carried.Count; i++)
             {
@@ -197,6 +206,8 @@ namespace ElementMage
                 Vector2 p = front + perp * t * length;
                 Vfx.Splash(p, color, final ? 2.2f : 1.6f);
                 Vfx.SparksCone(p, dir, 60f, Color.Lerp(color, Color.white, 0.6f), 3, 5f, 11f);
+                Vfx.DropsCone(p, dir, 70f, color, 4, 4f, 10f, 0.3f);
+                Vfx.Stars(p, Color.white, 1, 0.5f, 0.6f);
             }
             Fx.Shockwave(front, length * (final ? 0.75f : 0.6f), Gfx.WithAlpha(Color.white, 0.6f), 0.45f);
             Fx.Glow(front, length * 1.2f, Gfx.WithAlpha(color, 0.45f), 0.3f);

@@ -17,7 +17,7 @@ namespace ElementMage
 
     public enum PassiveType { Area, Damage, Cooldown, MoveSpeed }
 
-    public enum GameState { ElementSelect, Playing, LevelUp, Victory, Defeat }
+    public enum GameState { ElementSelect, Playing, LevelUp, Victory, Defeat, Paused, Chest }
 
     /// <summary>원소별 이름·색·문장·궁극기·반응 이름을 한곳에서 꺼내 쓴다</summary>
     public static class ElementInfo
@@ -90,21 +90,11 @@ namespace ElementMage
             return "";
         }
 
-        /// <summary>로비에 보여 줄 조합 이름과 설명</summary>
+        /// <summary>로비에 보여 줄 조합 이름과, 그 조합에서만 나오는 것(원소 반응 또는 궁극기)</summary>
         public static void Describe(Element a, Element b, out string combo, out string detail)
         {
-            if (a != b)
-            {
-                // 표시 순서를 고정한다 (불 → 물 → 풀)
-                Element first = a < b ? a : b, second = a < b ? b : a;
-                combo = Name(first) + " + " + Name(second);
-                detail = "양쪽 일반기 8개 · 원소 반응 '" + ReactionName(a, b) + "'";
-            }
-            else
-            {
-                combo = Name(a) + " + " + Name(a);
-                detail = Name(a) + " 일반기 4개 · 궁극기 '" + UltimateName(a) + "'";
-            }
+            combo = Name(a) + " + " + Name(b);
+            detail = a != b ? "원소 반응 '" + ReactionName(a, b) + "'" : "궁극기 '" + UltimateName(a) + "'";
         }
     }
 }

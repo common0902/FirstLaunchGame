@@ -124,8 +124,8 @@ namespace ElementMage
                     float k = Gfx.ScaleForWidth(edge.sprite, heavy ? 0.75f : 0.5f);
                     SpriteFx.Play(edge.sprite, land, 0f, Vector3.one * k * 0.2f, Vector3.one * k,
                         Gfx.WithAlpha(Color.Lerp(color, Color.white, 0.5f), 0.6f * fade), Gfx.WithAlpha(color, 0f), 0.3f, Gfx.OrderZone + 2);
-                    Vfx.Glow(land, new Vector2(Random.Range(-1.2f, 1.2f), Random.Range(0.8f, 2.2f)), heavy ? 0.16f : 0.11f, 0.25f,
-                        Gfx.WithAlpha(Color.white, 0.7f * fade));
+                    if (fade > 0.5f && (heavy || i % 2 == 0)) Fx.Crown(land, heavy ? 0.75f : 0.5f, 0.26f, Gfx.OrderZone + 3);
+                    Vfx.Drop(land, new Vector2(Random.Range(-1.2f, 1.2f), Random.Range(1.4f, 2.8f)), heavy ? 0.17f : 0.12f, 0.3f, Gfx.WithAlpha(Color.Lerp(color, Color.white, 0.6f), 0.9f * fade));
                     streakPhase[i] -= 1f;
                     streakPos[i] = Random.insideUnitCircle * radius * 0.9f;
                 }

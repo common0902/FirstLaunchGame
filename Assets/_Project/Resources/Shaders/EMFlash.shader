@@ -1,10 +1,11 @@
-// 피격 순간 스프라이트를 단색(흰색)으로 번쩍이게 하는 셰이더
+// 피격 순간 스프라이트를 단색(흰색)으로 번쩍이게 하는 셰이더 (_Amount가 1보다 작으면 그림이 비친다)
 Shader "ElementMage/Flash"
 {
     Properties
     {
         [PerRendererData] _MainTex ("Texture", 2D) = "white" {}
         _FlashColor ("Flash Color", Color) = (1, 1, 1, 1)
+        _Amount ("Amount", Range(0, 1)) = 1
     }
     SubShader
     {
@@ -29,6 +30,7 @@ Shader "ElementMage/Flash"
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _FlashColor;
+                float _Amount;
             CBUFFER_END
 
             Varyings vert(Attributes v)
@@ -42,8 +44,8 @@ Shader "ElementMage/Flash"
 
             half4 frag(Varyings i) : SV_Target
             {
-                half a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a * i.color.a;
-                return half4(_FlashColor.rgb, a * _FlashColor.a);
+                half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * i.color;
+                return half4(lerp(c.rgb, _FlashColor.rgb, _Amount), c.a * _FlashColor.a);
             }
             ENDHLSL
         }

@@ -22,18 +22,26 @@ namespace ElementMage
 
         /// <summary>그림에서 발(그림자 중심)이 중심보다 아래에 있는 비율</summary>
         const float FootRatio = 0.4f;
+        /// <summary>그림자 폭 (캐릭터 폭 대비)</summary>
+        const float ShadowRatio = 0.78f;
 
         public readonly SpriteRenderer Renderer;
         public readonly Animator Animator;
         public bool FacingLeft { get; private set; }
 
         readonly Transform body, visual;
+        readonly SpriteRenderer shadow;
         float width = 1f;
         float moveSpeed = 1f;
         bool hasController;
+        Sprite[] frames;
+        float frameTime = 0.15f, framePhase;
+        int shownFrame = -1;
 
         public SpriteRig(Transform parent, int order)
         {
+            // 그림자는 몸과 따로 두어, 뛰거나 기울어도 바닥에 그대로 있다
+            shadow = Gfx.NewSprite("Shadow", parent, GameManager.Db != null ? GameManager.Db.shadow : null, Gfx.OrderShadow, Color.white);
             body = new GameObject("Body").transform;
             body.SetParent(parent, false);
             var motion = new GameObject("Motion").transform;
@@ -49,6 +57,8 @@ namespace ElementMage
         public void Setup(Sprite sprite, float worldWidth, RuntimeAnimatorController controller)
         {
             Renderer.sprite = sprite;
+            frames = null;
+            shownFrame = -1;
             width = Mathf.Max(0.01f, worldWidth);
             float k = Gfx.ScaleForWidth(sprite, 1f);
             visual.localScale = Vector3.one * k;
@@ -56,6 +66,8 @@ namespace ElementMage
             visual.localPosition = new Vector3(0f, foot, 0f);
             body.localPosition = new Vector3(0f, -foot * width, 0f);
             body.localRotation = Quaternion.identity;
+            shadow.transform.localPosition = new Vector3(0f, -foot * width, 0f);
+            SetShadow(1f);
             SetFacing(false);
 
             hasController = controller != null;
@@ -65,11 +77,40 @@ namespace ElementMage
             SetMoveSpeed(1f);
         }
 
+        /// <summary>번갈아 보여 줄 그림을 정한다. 모두 같은 크기로 그린 그림이어야 한다.</summary>
+        /// <param name="phase">시작 시점을 흩뜨리는 값(초). 같은 종류가 한꺼번에 똑같이 움직이지 않게 한다</param>
+        public void SetFrames(Sprite[] sprites, float secondsPerFrame, float phase = 0f)
+        {
+            if (ReferenceEquals(frames, sprites)) return;
+            frames = sprites != null && sprites.Length > 0 ? sprites : null;
+            frameTime = Mathf.Max(0.02f, secondsPerFrame);
+            framePhase = phase;
+            shownFrame = -1;
+            Animate(Time.time);
+        }
+
+        /// <summary>시간에 맞는 그림으로 바꾼다. 그림이 바뀔 때만 렌더러를 건드린다.</summary>
+        public void Animate(float time)
+        {
+            if (frames == null) return;
+            int i = (int)((time + framePhase) / frameTime) % frames.Length;
+            if (i == shownFrame) return;
+            shownFrame = i;
+            Renderer.sprite = frames[i];
+        }
+
         /// <summary>좌우 반전. 몸 전체를 뒤집으므로 기울이는 동작도 바라보는 쪽에 맞춰진다.</summary>
         public void SetFacing(bool left)
         {
             FacingLeft = left;
             body.localScale = new Vector3(left ? -width : width, width, 1f);
+        }
+
+        /// <summary>그림자 크기 (1 = 평소, 0 = 없음). 죽어 사라질 때 함께 줄인다.</summary>
+        public void SetShadow(float amount)
+        {
+            shadow.enabled = amount > 0.01f && shadow.sprite != null;
+            if (shadow.enabled) shadow.transform.localScale = Vector3.one * (Gfx.ScaleForWidth(shadow.sprite, width * ShadowRatio) * amount);
         }
 
         public void SetTilt(float degrees) => body.localRotation = Quaternion.Euler(0f, 0f, degrees);

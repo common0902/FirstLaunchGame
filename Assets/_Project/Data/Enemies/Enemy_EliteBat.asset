@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 999c00428e26da14ea1a4e4eab2ddf54, type: 3}
+  m_Name: Enemy_EliteBat
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.EnemyData
+  displayName: "\uBFD4 \uB3CB\uC740 \uADF8\uB298\uB098\uBC29"
+  sprite: {fileID: 21300000, guid: c3f31e93313dd67ebff717c385cd07e3, type: 3}
+  looks:
+  - frames:
+    - {fileID: 21300000, guid: c3f31e93313dd67ebff717c385cd07e3, type: 3}
+    - {fileID: 21300000, guid: 9eb19ea772234b78c417742b4e7dd167, type: 3}
+    - {fileID: 21300000, guid: 16d2e0aa423c62592bb788cfbf93272d, type: 3}
+    - {fileID: 21300000, guid: 9eb19ea772234b78c417742b4e7dd167, type: 3}
+  frameTime: 0.075
+  animator: {fileID: 9100000, guid: 81c8c0b4a784ff64c9deeead657efec6, type: 2}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  maxHp: 300
+  moveSpeed: 2.6
+  contactDamage: 10
+  radius: 0.7
+  visualWidth: 2.8
+  xp: 25
+  orbDropChance: 0
+  isBoss: 0
+  isElite: 1

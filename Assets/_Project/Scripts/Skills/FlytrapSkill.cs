@@ -65,7 +65,7 @@ namespace ElementMage
         {
             tr = transform;
             GameDatabase db = GameManager.Db;
-            shadow = Gfx.NewSprite("Shadow", tr, db.softCircle, Gfx.OrderZone, new Color(0f, 0f, 0f, 0.3f));
+            shadow = Gfx.NewSprite("Shadow", tr, db.softCircle, Gfx.OrderZone, new Color(0.16f, 0.36f, 0.2f, 0.3f));
             basePlant = Gfx.NewSprite("Base", tr, null, Gfx.OrderEnemy - 2, Color.white);
             for (int i = 0; i < MaxHeads; i++)
             {
@@ -121,8 +121,8 @@ namespace ElementMage
                 h.neck.sprite = data.effectSprite;
             }
             Apply();
-            Vfx.Burst(pos, color, 8, 1f, 3f, 0.08f, 0.16f, 0.25f, 0.45f);
-            Vfx.SmokePuff(pos, new Color(0.45f, 0.34f, 0.22f, 0.3f), 3, 0.3f, 0.7f, 0.5f);
+            Vfx.Leaves(pos, color, 8, 1.5f, 4.5f, 0.28f);
+            Vfx.Stars(pos, new Color(0.97f, 1f, 0.8f), 3, size * 0.5f, 0.35f);
         }
 
         void Update()
@@ -132,7 +132,7 @@ namespace ElementMage
             time += dt;
             if (time >= life || skill == null)
             {
-                Vfx.Burst(pos, color, 6, 1f, 2.5f, 0.08f, 0.14f, 0.3f, 0.5f);
+                Vfx.Leaves(pos, color, 6, 1.5f, 4f, 0.26f);
                 Release();
                 return;
             }
@@ -241,13 +241,14 @@ namespace ElementMage
             }
 
             GameDatabase db = GameManager.Db;
-            bool swallow = !e.IsBoss && swallowMul > 0f && e.Hp <= damage * swallowMul;
+            bool swallow = !e.IsBoss && !e.IsElite && swallowMul > 0f && e.Hp <= damage * swallowMul;
             if (swallow)
             {
                 // 꿀꺽: 통째로 삼킨다
                 FlytrapSkill.Swallowed++;
                 h.swallowed = true;
-                Vfx.Burst(p, db.grassColor, 10, 2f, 5f, 0.12f, 0.24f, 0.3f, 0.5f);
+                Fx.Burst(p, 0.9f, db.grassColor, Element.Grass);
+                Vfx.Leaves(p, db.grassColor, 8, 2.5f, 6f, 0.3f);
                 Fx.Shockwave(p, 1f, Gfx.WithAlpha(Color.Lerp(color, Color.white, 0.4f), 0.8f), 0.25f);
                 DamagePopup.ShowText(p, "꿀꺽!", Color.Lerp(color, Color.white, 0.35f), 1.15f, 0.08f);
                 e.Kill(true);
@@ -269,7 +270,7 @@ namespace ElementMage
             float pop = 1f - (1f - grow) * (1f - grow) * (1f - grow);
             Color c = new Color(1f, 1f, 1f, fade);
             basePlant.color = c;
-            shadow.color = new Color(0f, 0f, 0f, 0.3f * fade);
+            shadow.color = new Color(0.16f, 0.36f, 0.2f, 0.3f * fade);
             SkillData data = skill != null ? skill.Data : null;
 
             for (int i = 0; i < headCount; i++)
@@ -284,7 +285,7 @@ namespace ElementMage
                 Transform nt = h.neck.transform;
                 nt.localPosition = root + d * 0.5f;
                 nt.localRotation = Quaternion.Euler(0f, 0f, Gfx.Angle(d));
-                nt.localScale = Gfx.ScaleFor(h.neck.sprite, len, size * 0.2f);
+                nt.localScale = Gfx.ScaleFor(h.neck.sprite, len, size * 0.5f);
                 h.neck.color = c;
 
                 // 머리: 입 방향(오른쪽 기준)으로 기울인다
