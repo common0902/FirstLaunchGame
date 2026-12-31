@@ -101,6 +101,11 @@ namespace ElementMage.EditorTools
             new[] { new K(0f, 0f, 1.05f, 0.95f, 0f), new K(0.28f, 0.05f, 0.99f, 1.02f, 6f), new K(0.5f, 0f, 1.05f, 0.95f, 0f), new K(0.78f, 0.05f, 0.99f, 1.02f, -6f), new K(1f, 0f, 1.05f, 0.95f, 0f) },
             new[] { new K(0f, 0f, 1f, 1f, 0f), new K(0.12f, 0.03f, 1.05f, 1.02f, 8f), new K(0.34f, 0f, 1.15f, 0.55f, 14f), new K(0.45f, 0f, 1.2f, 0f, 14f) });
 
+        /// <summary>짧은 다리로 뒤뚱거리는 잰걸음 (숯사람)</summary>
+        public static RuntimeAnimatorController Coal() => Enemy("Coal",
+            new[] { new K(0f, 0f, 1.04f, 0.96f, 0f), new K(0.14f, 0.06f, 0.98f, 1.03f, 7f), new K(0.28f, 0f, 1.04f, 0.96f, 0f), new K(0.42f, 0.06f, 0.98f, 1.03f, -7f), new K(0.56f, 0f, 1.04f, 0.96f, 0f) },
+            new[] { new K(0f, 0f, 1f, 1f, 0f), new K(0.1f, 0.06f, 1.1f, 1f, 14f), new K(0.3f, 0f, 1.25f, 0.5f, 40f), new K(0.42f, 0f, 1.3f, 0f, 60f) });
+
         public static RuntimeAnimatorController Boss() => Enemy("Boss",
             new[] { new K(0f, 0f, 1.025f, 0.98f, 0f), new K(0.45f, 0.035f, 0.985f, 1.03f, 2.5f), new K(0.9f, 0f, 1.025f, 0.98f, 0f), new K(1.35f, 0.035f, 0.985f, 1.03f, -2.5f), new K(1.8f, 0f, 1.025f, 0.98f, 0f) },
             new[] { new K(0f, 0f, 1f, 1f, 0f), new K(0.15f, 0f, 1.12f, 0.9f, 6f), new K(0.3f, 0f, 0.95f, 1.08f, -6f), new K(0.45f, 0f, 1.12f, 0.9f, 6f), new K(0.65f, 0.05f, 0.9f, 1.15f, 0f), new K(1.1f, 0f, 1.4f, 0f, 0f) });

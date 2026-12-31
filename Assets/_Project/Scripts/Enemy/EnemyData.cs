@@ -9,6 +9,14 @@ namespace ElementMage
         public Sprite[] frames;
     }
 
+    /// <summary>한 속성의 맵에서 보여 줄 모습 한 벌</summary>
+    [System.Serializable]
+    public class ElementLook
+    {
+        public Element element;
+        public SpriteSet[] looks;
+    }
+
     [CreateAssetMenu(menuName = "ElementMage/Enemy Data", fileName = "EnemyData")]
     public class EnemyData : ScriptableObject
     {
@@ -18,6 +26,8 @@ namespace ElementMage
         public SpriteSet[] looks;
         [Tooltip("생김새 그림 한 장을 보여 주는 시간(초)")]
         public float frameTime = 0.15f;
+        [Tooltip("맵의 속성별 모습. 목록에 없는 속성의 맵에서는 위의 looks를 쓴다")]
+        public ElementLook[] elementLooks;
         [Tooltip("이동(Move)·피격(Hit)·사망(Die) 상태를 가진 Animator Controller. 비우면 움직임 없이 그림만 나온다")]
         public RuntimeAnimatorController animator;
         public Color tint = Color.white;
@@ -35,5 +45,24 @@ namespace ElementMage
         public bool isBoss;
         [Tooltip("정예: 발밑에 금빛 고리와 체력 막대가 붙고, 잘 밀리지 않으며, 죽으면 보물상자를 떨어뜨린다")]
         public bool isElite;
+        [Tooltip("보스 전용: 돌진과 번갈아 용암 덩이를 쏘아 올린다 (수치는 GameConfig의 '용암 분출')")]
+        public bool erupts;
+
+        /// <summary>그 속성의 맵에서 보여 줄 모습</summary>
+        public SpriteSet[] LooksOf(Element element)
+        {
+            if (elementLooks != null)
+                for (int i = 0; i < elementLooks.Length; i++)
+                    if (elementLooks[i].element == element && elementLooks[i].looks != null && elementLooks[i].looks.Length > 0) return elementLooks[i].looks;
+            return looks;
+        }
+
+        /// <summary>그 속성의 맵에서 쓰는 대표 그림 (보스 체력 막대의 얼굴)</summary>
+        public Sprite FaceOf(Element element)
+        {
+            SpriteSet[] set = LooksOf(element);
+            if (set == null || ReferenceEquals(set, looks) || set[0].frames.Length == 0) return sprite;
+            return set[0].frames[Mathf.Min(1, set[0].frames.Length - 1)];   // 걷는 그림의 두 번째 장이 바로 선 자세다
+        }
     }
 }

@@ -68,6 +68,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 115c60e24b5aa4147b07118396681b05, type: 2}
   - {fileID: 11400000, guid: 7964c06af972358419a1ddc919d1439b, type: 2}
   - {fileID: 11400000, guid: dbb084cc51e354d45b3e53dde1b9b07d, type: 2}
+  - {fileID: 11400000, guid: faff7c4810b2d88ffde039436b7d2aae, type: 2}
   equipment:
   - {fileID: 11400000, guid: 6390467d42f01f84794feac28503178f, type: 2}
   - {fileID: 11400000, guid: 0262b60a1a3412b43b676cbc1f64d1c5, type: 2}
@@ -126,6 +127,7 @@ MonoBehaviour:
     sound: {fileID: 21300000, guid: b43fb5db1495576a908d43075ae50d6b, type: 3}
     shake: {fileID: 21300000, guid: 76c2909b8f2bcc935254c82247064ac2, type: 3}
     close: {fileID: 21300000, guid: 64ef59001b7478a0e71139ae31c87580, type: 3}
+    shop: {fileID: 21300000, guid: 25cacc62b545b5e64acc7d7a15624143, type: 3}
     joyBase: {fileID: 21300000, guid: dde8b46b194ba214a04a89a3e18ca036, type: 3}
     joyKnob: {fileID: 21300000, guid: 596fd3ccddf39ddc53ecb8353e331a4a, type: 3}
     hudBranch: {fileID: 21300000, guid: b2446097f373a60ae154dabaf0e7d1aa, type: 3}
@@ -176,6 +178,11 @@ MonoBehaviour:
   pickupArrow: {fileID: 21300000, guid: c88009faba81a644e8c904353c15e750, type: 3}
   chest: {fileID: 21300000, guid: 567e6c3c17947773f815ff8b6582e788, type: 3}
   chestOpen: {fileID: 21300000, guid: c3f1ee3a9f477574b50168f96c9b1a86, type: 3}
+  coin: {fileID: 21300000, guid: e9fcf3809d6ac59d6bab74790c788bb4, type: 3}
+  equipmentBox: {fileID: 21300000, guid: 583a6f9723bb233ee13584f6d41929c0, type: 3}
+  equipmentBoxOpen: {fileID: 21300000, guid: e706fa3a29dc590a41028262be519660, type: 3}
+  elementBox: {fileID: 21300000, guid: aaf58664585c2254dcb916de9a94f2b6, type: 3}
+  elementBoxOpen: {fileID: 21300000, guid: 535b40f4ef3eb4f746209f6da9c4bf5c, type: 3}
   eliteRing: {fileID: 21300000, guid: 2f4808dc280c53ec0cafbbd6af446a6e, type: 3}
   groundTile: {fileID: 21300000, guid: 6940e0adc160df145a0ce8c0da8daea4, type: 3}
   circle: {fileID: 21300000, guid: 4001750252621284e89ca3b80ea3c726, type: 3}
@@ -262,9 +269,14 @@ MonoBehaviour:
   fireEmblem: {fileID: 21300000, guid: 41ad4f801987b8e4495773ba696d70f0, type: 3}
   waterEmblem: {fileID: 21300000, guid: fabf806d8f3ce9548b20e1c927331e55, type: 3}
   grassEmblem: {fileID: 21300000, guid: dd234b6bfe058c24db402ecaf7c674ab, type: 3}
+  fireItem: {fileID: 21300000, guid: a7f0779d7da0483c898ff6c6573c19a7, type: 3}
+  waterItem: {fileID: 21300000, guid: c1f09793673d71229615bfe799e374e2, type: 3}
+  grassItem: {fileID: 21300000, guid: 5ed169cd8fc13cb2934f8c43acedb5f7, type: 3}
   rootBind: {fileID: 21300000, guid: 1fa9f506c8e980941879a2bd4ce336c5, type: 3}
   sprout: {fileID: 21300000, guid: d903ef7630b213b4fb289f53469abf8e, type: 3}
   bloom: {fileID: 21300000, guid: 02b4a407996b9184abddab17d5e36bec, type: 3}
+  lavaRock: {fileID: 21300000, guid: 0acc58e0103e9d79c029da165f277aaf, type: 3}
+  lavaPool: {fileID: 21300000, guid: 23adb0a8aec12cdee20a2d26a536e2e4, type: 3}
   fireColor: {r: 0.94, g: 0.48, b: 0.2, a: 1}
   blueFlameColor: {r: 0.25, g: 0.52, b: 0.9, a: 1}
   waterColor: {r: 0.2, g: 0.62, b: 0.76, a: 1}

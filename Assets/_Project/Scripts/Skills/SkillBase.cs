@@ -44,7 +44,7 @@ namespace ElementMage
         /// <summary>최종 단계면 푸른 화염 등 최종 색을 쓴다</summary>
         public Color MainColor => IsFinal ? Data.finalColor : Data.color;
 
-        public float Dmg(float value) => value * manager.DamageMul;
+        public float Dmg(float value) => value * manager.DamageMul * manager.ElementMul(Data.element);
         public float Area(float value) => value * manager.AreaMul;
         public float CooldownTime => Mathf.Max(0.05f, Stats.cooldown * manager.CooldownMul);
 

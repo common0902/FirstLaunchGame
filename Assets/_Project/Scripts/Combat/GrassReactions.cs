@@ -25,7 +25,8 @@ namespace ElementMage
             Sprout.ResetCount();
         }
 
-        public static void Wildfire(Enemy source, GameConfig cfg)
+        /// <param name="innate">타고난 속성으로 일어난 반응 (이름표를 띄엄띄엄 띄운다)</param>
+        public static void Wildfire(Enemy source, GameConfig cfg, bool innate = false)
         {
             GameDatabase db = GameManager.Db;
             Vector2 center = source.Position;
@@ -38,7 +39,7 @@ namespace ElementMage
             Vfx.Leaves(center, Color.Lerp(db.grassColor, fire, 0.7f), 10, 2f, 6f, 0.32f, 0.8f);
             for (int i = 0; i < 6; i++)
                 Vfx.Glow(center + Random.insideUnitCircle * 0.5f, Vector2.up * Random.Range(2f, 4f), Random.Range(0.3f, 0.5f), 0.5f, fire);
-            DamagePopup.ShowText(center, "산불!", hot);
+            DamagePopup.ShowText(center, "산불!", hot, 1.3f, DamageSystem.LabelGap(innate));
             DamageSystem.Deal(source, cfg.wildfireDamage, Element.None, false);
 
             // 가까운 적부터 몇 마리에게 옮겨붙는다
@@ -77,15 +78,18 @@ namespace ElementMage
                 Fx.Glow(to, 1.6f, Gfx.WithAlpha(fire, 0.6f), 0.3f);
                 Vfx.Sparks(to, hot, 5, 3f, 8f);
 
+                e.RestInnate(cfg.innateRecharge);
                 if (DamageSystem.Deal(e, cfg.wildfireSpreadDamage, Element.None, false)) continue;
+                // 원래 불타고 있는 불 속성 적에게는 옮겨붙지 않는다. 안 그러면 풀로 한 번 때릴 때마다 산불이 무리 전체로 이어진다
+                if (innate && e.Innate == Element.Fire) continue;
                 e.SetBurn(cfg.burnDuration);
                 // 씨앗이 남아 있으면 잠시 뒤 그 적에서 다시 산불 → 번져 나가는 연쇄
                 if (e.SeedTimer > 0f) WildfireChain.Schedule(e, cfg.wildfireChainDelay);
             }
-            Juice.Shake(0.08f);
+            if (!innate) Juice.Shake(0.08f);
         }
 
-        public static void Bloom(Vector2 center, GameConfig cfg)
+        public static void Bloom(Vector2 center, GameConfig cfg, bool innate = false)
         {
             GameDatabase db = GameManager.Db;
             BloomFx.Play(center, cfg.bloomRadius);
@@ -94,12 +98,13 @@ namespace ElementMage
             Vfx.Leaves(center, db.bloomColor, 14, 2f, 6f, 0.32f, 0.9f);
             Vfx.Leaves(center, db.grassColor, 6, 1.5f, 4.5f, 0.26f, 0.7f);
             Vfx.Stars(center, new Color(1f, 0.95f, 0.85f), 4, cfg.bloomRadius * 0.7f, 0.6f);
-            DamagePopup.ShowText(center, "개화!", Color.Lerp(db.bloomColor, Color.white, 0.3f));
+            DamagePopup.ShowText(center, "개화!", Color.Lerp(db.bloomColor, Color.white, 0.3f), 1.3f, DamageSystem.LabelGap(innate));
 
             EnemyQuery.Circle(center, cfg.bloomRadius, buffer);
             for (int i = 0; i < buffer.Count; i++)
             {
                 Enemy e = buffer[i];
+                e.RestInnate(cfg.innateRecharge);
                 if (DamageSystem.Deal(e, cfg.bloomDamage, Element.None, false)) continue;
                 e.SetRooted(cfg.bloomRootDuration);
             }

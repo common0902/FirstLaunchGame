@@ -19,6 +19,7 @@ namespace ElementMage
         Image hitFlash, topFade;
         Text levelText, timerText, killText, hpText, bossName, banner;
         RectTransform bossBar, bannerRoot;
+        Image bossFace;
         CanvasGroup bannerGroup;
         Enemy boss;
 
@@ -109,7 +110,7 @@ namespace ElementMage
             UIFactory.Place(face.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(58f, 0f), new Vector2(116f, 116f));
             if (db.boss != null)
             {
-                Image portrait = UIFactory.Image("Portrait", face.transform, db.boss.sprite, Color.white);
+                Image portrait = bossFace = UIFactory.Image("Portrait", face.transform, db.boss.sprite, Color.white);
                 portrait.preserveAspect = true;
                 UIFactory.Center(portrait.rectTransform, 0f, 2f, 104f, 104f);
             }
@@ -155,6 +156,7 @@ namespace ElementMage
         {
             boss = bossEnemy;
             bossName.text = bossEnemy.Data.displayName;
+            if (bossFace != null) bossFace.sprite = bossEnemy.Data.FaceOf(bossEnemy.Innate);
             bossBar.gameObject.SetActive(true);
             bossGauge.Set(1f);
             PopIn.Play(bossBar, 0.1f, 0.35f, 0.7f, -60f);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ElementMage
@@ -24,6 +25,17 @@ namespace ElementMage
         public Sprite path;
         [Tooltip("길 위에만 놓는 장식 (연잎 등)")]
         public Sprite[] pathProps;
+        [Header("속성과 몬스터")]
+        [Tooltip("이 맵의 속성. 몬스터가 모두 이 속성을 타고나고(같은 원소 피해 감소, 다른 원소에 바로 반응), 이기면 이 원소가 잘 나온다. None이면 몬스터에 속성이 없고 세 원소가 고르게 나온다")]
+        public Element element = Element.None;
+        [Tooltip("이 맵에만 더 나오는 몬스터. 공용 시간표(GameDatabase의 spawnTable)와 함께 뽑는다")]
+        public List<SpawnEntry> extraSpawns = new List<SpawnEntry>();
+        [Tooltip("이 맵의 보스. 비우면 공용 보스(GameDatabase의 boss)가 나온다")]
+        public EnemyData boss;
+        [Header("보상")]
+        [Tooltip("이겼을 때 받는 장비의 등급 확률")]
+        public GradeOdds equipmentOdds = new GradeOdds(0.9f, 0.1f, 0f, 0f, 0f);
+        [Header("난이도")]
         public float enemyHpMultiplier = 1f;
         public float enemyDamageMultiplier = 1f;
         [Tooltip("1보다 크면 적이 더 자주 나온다")]

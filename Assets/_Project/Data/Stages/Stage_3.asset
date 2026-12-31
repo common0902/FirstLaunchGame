@@ -23,17 +23,16 @@ MonoBehaviour:
   preview: {fileID: 21300000, guid: 243cdd24b48b7ec0cd4bdac7173c6417, type: 3}
   moteColor: {r: 0.95, g: 0.98, b: 1, a: 1}
   moteSpeed: -1.6
-  props:
-  - {fileID: 21300000, guid: 0d64959d702205dae7eda9a168610e92, type: 3}
-  - {fileID: 21300000, guid: c60dee2c45fe882c9a0a30f807bc16bc, type: 3}
-  - {fileID: 21300000, guid: 5a9d609423dac462da67d09bde12eaba, type: 3}
-  - {fileID: 21300000, guid: 0d64959d702205dae7eda9a168610e92, type: 3}
-  - {fileID: 21300000, guid: 2c89e91c77b136c6402c1931725af7b3, type: 3}
-  - {fileID: 21300000, guid: 3a76779243488d4c408f8b0142532aee, type: 3}
-  - {fileID: 21300000, guid: d6489bd5cf37c36191cd329c6075dd59, type: 3}
-  - {fileID: 21300000, guid: 1c638f93d2847b22ff4adae736562daf, type: 3}
+  props: []
   path: {fileID: 21300000, guid: aff0ea63e0d0c7c6ea1655f5308a8ff3, type: 3}
   pathProps: []
-  enemyHpMultiplier: 1.5
-  enemyDamageMultiplier: 1.6
-  spawnRateMultiplier: 1.15
+  element: 0
+  equipmentOdds:
+    normal: 0.55
+    rare: 0.33
+    hero: 0.1
+    legend: 0.02
+    unique: 0
+  enemyHpMultiplier: 1.0
+  enemyDamageMultiplier: 1.05
+  spawnRateMultiplier: 1.0

@@ -42,6 +42,14 @@ namespace ElementMage
         /// <summary>보이는 폭. 같은 종류라도 조금씩 다르다 (판정은 Radius 그대로)</summary>
         public float LookWidth { get; private set; }
 
+        /// <summary>타고난 속성 (맵의 속성). 같은 원소로 맞으면 덜 아프고, 다른 원소로 맞으면 바로 반응이 일어난다</summary>
+        public Element Innate { get; private set; }
+        float innateReadyTime;
+        /// <summary>타고난 속성이 지금 원소 반응에 쓰일 수 있는지</summary>
+        public bool InnateReady => Innate != Element.None && Time.time >= innateReadyTime;
+        /// <summary>반응에 쓰였거나 휩쓸린 뒤: 잠시 동안 타고난 속성으로는 반응하지 않는다</summary>
+        internal void RestInnate(float seconds) => innateReadyTime = Time.time + seconds;
+
         /// <summary>값이 있으면 자체 추적 이동 대신 이 속도를 쓴다 (보스 돌진용)</summary>
         public Vector2? MoveOverride;
         public float ContactDamageMultiplier = 1f;
@@ -122,6 +130,8 @@ namespace ElementMage
             WetTimer = 0f;
             SeedTimer = 0f;
             NextReactionTime = 0f;
+            Innate = GameManager.I.StageElement;
+            innateReadyTime = 0f;
             burnTickTimer = 0f;
             rootTimer = 0f;
             slowTimer = 0f;
@@ -147,8 +157,9 @@ namespace ElementMage
             // 같은 종류의 적이 한꺼번에 똑같이 움직이지 않도록 시작 시점을 흩뜨린다
             rig.Play(SpriteRig.MoveState, Random.value);
             // 같은 종류라도 생김새가 여러 가지면 번갈아 태어난다
-            if (data.looks != null && data.looks.Length > 0)
-                rig.SetFrames(data.looks[Uid % data.looks.Length].frames, data.frameTime, Random.value * 4f);
+            SpriteSet[] looks = data.LooksOf(Innate);
+            if (looks != null && looks.Length > 0)
+                rig.SetFrames(looks[Uid % looks.Length].frames, data.frameTime, Random.value * 4f);
             sr.color = data.tint;
             sr.sortingOrder = IsBoss || IsElite ? Gfx.OrderEnemy + 1 : Gfx.OrderEnemy;
             if (IsElite)

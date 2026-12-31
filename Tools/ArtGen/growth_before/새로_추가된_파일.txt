@@ -1,0 +1,27 @@
+이 백업으로 되돌릴 때 지울 파일
+Art/Icons/item_fire.png
+Art/Icons/item_fire.png.meta
+Art/Icons/item_grass.png
+Art/Icons/item_grass.png.meta
+Art/Icons/item_water.png
+Art/Icons/item_water.png.meta
+Art/Sprites/box_element.png
+Art/Sprites/box_element.png.meta
+Art/Sprites/box_element_open.png
+Art/Sprites/box_element_open.png.meta
+Art/Sprites/box_equip.png
+Art/Sprites/box_equip.png.meta
+Art/Sprites/box_equip_open.png
+Art/Sprites/box_equip_open.png.meta
+Art/Sprites/coin.png
+Art/Sprites/coin.png.meta
+Art/Sprites/flytrap_neck.png
+Art/Sprites/flytrap_neck.png.meta
+Art/UI/ui_shop.png
+Art/UI/ui_shop.png.meta
+Scripts/Core/Growth.cs
+Scripts/Core/Growth.cs.meta
+Scripts/UI/ItemUI.cs
+Scripts/UI/ItemUI.cs.meta
+Scripts/UI/ShopUI.cs
+Scripts/UI/ShopUI.cs.meta

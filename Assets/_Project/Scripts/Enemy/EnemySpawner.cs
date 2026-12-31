@@ -93,12 +93,24 @@ namespace ElementMage
 
         EnemyData PickEnemy(float elapsed)
         {
-            List<SpawnEntry> table = gm.Database.spawnTable;
+            // 공용 시간표 + 이 맵에만 나오는 몬스터
+            List<SpawnEntry> table = gm.Database.spawnTable, extra = gm.Stage != null ? gm.Stage.extraSpawns : null;
+            float roll = Random.value * (TotalWeight(table, elapsed) + TotalWeight(extra, elapsed));
+            return Pick(table, elapsed, ref roll) ?? Pick(extra, elapsed, ref roll);
+        }
+
+        static float TotalWeight(List<SpawnEntry> table, float elapsed)
+        {
             float total = 0f;
-            for (int i = 0; i < table.Count; i++)
-                if (IsAvailable(table[i], elapsed)) total += table[i].weight;
-            if (total <= 0f) return null;
-            float roll = Random.value * total;
+            if (table != null)
+                for (int i = 0; i < table.Count; i++)
+                    if (IsAvailable(table[i], elapsed)) total += table[i].weight;
+            return total;
+        }
+
+        static EnemyData Pick(List<SpawnEntry> table, float elapsed, ref float roll)
+        {
+            if (table == null) return null;
             for (int i = 0; i < table.Count; i++)
             {
                 if (!IsAvailable(table[i], elapsed)) continue;
@@ -131,8 +143,7 @@ namespace ElementMage
 
         public Enemy SpawnBoss(Vector2 pos)
         {
-            EnemyData data = gm.Database.boss;
-            Boss = Enemy.Spawn(data, pos, gm.StageHpMul);
+            Boss = Enemy.Spawn(gm.BossData, pos, gm.StageHpMul);
             var brain = Boss.gameObject.GetComponent<BossController>();
             if (brain == null) brain = Boss.gameObject.AddComponent<BossController>();
             brain.Init(Boss, gm);

@@ -21,7 +21,7 @@ MonoBehaviour:
   fieldGuide: "damage \uAE68\uBB3C\uAE30 \uD53C\uD574 / cooldown / count \uC2EC\uB294 \uAF43 \uC218 / area \uAF43 \uD06C\uAE30 / speed \uAF43 \uD558\uB098\uC758 \uBA38\uB9AC \uC218(\uCD5C\uB300 2) / duration \uAF43 \uC218\uBA85\nrange \uBAA9\uC774 \uB2FF\uB294 \uAC70\uB9AC / tickInterval \uB2E4\uC74C \uAE68\uBB3C\uAE30\uAE4C\uC9C0 / special \uC0BC\uD0B4 \uBC30\uC728(\uB0A8\uC740 \uCCB4\uB825 \u2264 \uAE68\uBB3C\uAE30 \uD53C\uD574 \xD7 \uC774 \uAC12\uC774\uBA74 \uC0BC\uD0B4, \uBCF4\uC2A4 \uC81C\uC678, 0=\uC548 \uC0BC\uD0B4) / special2 \uC0BC\uD0A8 \uB4A4 \uC539\uB294 \uC2DC\uAC04\nextras: plantOffset \uAF43 \uC0AC\uC774 \uAC70\uB9AC, searchRange \uC2EC\uAE30 \uC804 \uC801 \uD655\uC778 \uBC18\uACBD, lungeTime \uBAA9\uC744 \uBED7\uB294 \uC2DC\uAC04"
   mainSprite: {fileID: 21300000, guid: c0d628366b2054148954328e482a2045, type: 3}
   subSprite: {fileID: 21300000, guid: c4d47135e22e17d4795c9a94b7bfe1d6, type: 3}
-  effectSprite: {fileID: 21300000, guid: 868f577f17ce39a4b92c109549962ceb, type: 3}
+  effectSprite: {fileID: 21300000, guid: 70ad610cfb0bac60d78d4d2617844bb3, type: 3}
   color: {r: 0.44, g: 0.74, b: 0.34, a: 1}
   finalColor: {r: 0.66, g: 0.86, b: 0.4, a: 1}
   levels:

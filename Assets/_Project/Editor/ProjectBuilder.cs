@@ -115,7 +115,7 @@ namespace ElementMage.EditorTools
             s.id = SkillId.Flytrap; s.displayName = "식인꽃"; s.element = Element.Grass; s.kind = SkillKind.Normal;
             s.summary = "발밑에 식인꽃을 심는다. 꽃은 가까이 온 적을 목을 뻗어 콱 깨물고, 약한 적은 통째로 삼킨다.";
             s.fieldGuide = "damage 깨물기 피해 / cooldown / count 심는 꽃 수 / area 꽃 크기 / speed 꽃 하나의 머리 수(최대 2) / duration 꽃 수명\nrange 목이 닿는 거리 / tickInterval 다음 깨물기까지 / special 삼킴 배율(남은 체력 ≤ 깨물기 피해 × 이 값이면 삼킴, 보스 제외, 0=안 삼킴) / special2 삼킨 뒤 씹는 시간\nextras: plantOffset 꽃 사이 거리, searchRange 심기 전 적 확인 반경, lungeTime 목을 뻗는 시간";
-            s.icon = S("icon_flytrap"); s.mainSprite = S("flytrap_head"); s.subSprite = S("flytrap_closed"); s.effectSprite = S("vine");
+            s.icon = S("icon_flytrap"); s.mainSprite = S("flytrap_head"); s.subSprite = S("flytrap_closed"); s.effectSprite = S("flytrap_neck");
             s.color = GrassColor; s.finalColor = GrassFinalColor;
             s.levels = new[]
             {
@@ -573,6 +573,10 @@ namespace ElementMage.EditorTools
             EnemyData bat = Enemy("Enemy_Bat", "그늘나방", "bat", 7f, 3.2f, 3f, 0.32f, 1.5f, 2, false, overwrite);
             EnemyData golem = Enemy("Enemy_Golem", "골렘", "golem", 45f, 1.6f, 8f, 0.55f, 2f, 5, false, overwrite);
             EnemyData boss = Enemy("Enemy_Boss", "이끼뿔", "boss", 26000f, 1.6f, 20f, 1.25f, 4.1f, 0, true, overwrite);
+            // 화염 맵에만 나오는 몬스터와 보스
+            EnemyData coal = Enemy("Enemy_Coal", "숯사람", "coal_0", 16f, 2.1f, 5f, 0.4f, 1.75f, 3, false, overwrite);
+            EnemyData volcano = Enemy("Enemy_Volcano", "화산뿔", "volcano_0", 26000f, 1.6f, 20f, 1.25f, 4.4f, 0, true, overwrite);
+            volcano.erupts = true;
 
             // ---- 정예: 뿔을 물려받은 커다란 몬스터. 죽으면 보물상자를 떨어뜨린다
             EnemyData eliteSlime = Enemy("Enemy_EliteSlime", "뿔 돋은 슬라임", "elite_slime_0", 300f, 2.1f, 10f, 0.75f, 3f, 25, false, overwrite, true);
@@ -587,6 +591,18 @@ namespace ElementMage.EditorTools
             LinkLooks(eliteSlime, 0.3f, "elite_slime_0 elite_slime_1 elite_slime_0 elite_slime_1 elite_slime_0 elite_slime_1 elite_slime_0 elite_slime_1 elite_slime_0 elite_slime_2");
             LinkLooks(eliteBat, 0.075f, "elite_moth_0 elite_moth_1 elite_moth_2 elite_moth_1");
             LinkLooks(eliteGolem, 0.24f, "elite_golem_1 elite_golem_0 elite_golem_2 elite_golem_0");
+            LinkLooks(coal, 0.14f, "coal_1 coal_0 coal_2 coal_0");
+            LinkLooks(volcano, 0.24f, "volcano_1 volcano_0 volcano_2 volcano_0");
+            // 맵의 속성을 따르는 모습. 풀 맵에서는 위의 기본 모습을 쓴다
+            const string All = "water frost fire";
+            LinkElementLooks(slime, All, "slime_#_00 slime_#_01 slime_#_00 slime_#_01 slime_#_00 slime_#_01 slime_#_00 slime_#_01 slime_#_00 slime_#_02",
+                "slime_#_10 slime_#_11 slime_#_10 slime_#_11 slime_#_10 slime_#_11 slime_#_10 slime_#_11 slime_#_10 slime_#_12");
+            LinkElementLooks(bat, All, "moth_#_0 moth_#_1 moth_#_2 moth_#_1");
+            LinkElementLooks(golem, All, "golem_#_1 golem_#_0 golem_#_2 golem_#_0");
+            LinkElementLooks(eliteSlime, All, "elite_slime_#_0 elite_slime_#_1 elite_slime_#_0 elite_slime_#_1 elite_slime_#_0 elite_slime_#_1 elite_slime_#_0 elite_slime_#_1 elite_slime_#_0 elite_slime_#_2");
+            LinkElementLooks(eliteBat, All, "elite_moth_#_0 elite_moth_#_1 elite_moth_#_2 elite_moth_#_1");
+            LinkElementLooks(eliteGolem, All, "elite_golem_#_1 elite_golem_#_0 elite_golem_#_2 elite_golem_#_0");
+            LinkElementLooks(boss, "water frost", "boss_#_1 boss_#_0 boss_#_2 boss_#_0");
 
             LinkAnimator(slime, AnimationBuilder.Slime());
             LinkAnimator(bat, AnimationBuilder.Bat());
@@ -595,6 +611,8 @@ namespace ElementMage.EditorTools
             LinkAnimator(eliteSlime, slime.animator);
             LinkAnimator(eliteBat, bat.animator);
             LinkAnimator(eliteGolem, golem.animator);
+            LinkAnimator(coal, AnimationBuilder.Coal());
+            LinkAnimator(volcano, boss.animator);
 
             // ---- 데이터베이스
             GameDatabase db = LoadOrCreate<GameDatabase>(DatabasePath, out bool dbCreated);
@@ -606,10 +624,18 @@ namespace ElementMage.EditorTools
             // ---- 로비: 스테이지와 장비 (기획이 없는 영역이라 내용·수치 모두 임시 테스트 값)
             db.stages = new List<StageData>
             {
-                Stage("Stage_1", "초록 숲", "슬라임이 모여드는 평화로운 숲.\n기본 난이도", "forest", "bush bush_2 bush_3 bush bush_2 tuft stump stones shroom flowers", "", new Color(1f, 0.95f, 0.6f), 1f, 1f, 1f, 1f, overwrite),
-                Stage("Stage_2", "황혼 늪", "붉게 물든 늪지대.\n적 체력·피해·수가 늘어난다", "swamp", "sbush_1 sbush_2 reeds sbush_1 deadbranch srock sfern reeds", "lily", new Color(1f, 0.72f, 0.4f), 0.8f, 1.3f, 1.3f, 1.1f, overwrite),
-                Stage("Stage_3", "서리 폐허", "얼어붙은 옛 왕국의 폐허.\n적이 훨씬 강하고 많다", "frost", "fbush_1 fbush_2 pillar_1 fbush_1 pillar_2 crystal snowrock frosttuft", "", new Color(0.95f, 0.98f, 1f), -1.6f, 1.5f, 1.6f, 1.15f, overwrite),
+                Stage("Stage_1", "초록 숲", "슬라임이 모여드는 평화로운 숲.\n기본 난이도", "forest", "", "", new Color(1f, 0.95f, 0.6f), 1f, 1f, 1f, 1f, Element.Grass, new GradeOdds(0.9f, 0.1f, 0f, 0f, 0f), overwrite),
+                Stage("Stage_2", "황혼 늪", "붉게 물든 늪지대.\n적 체력·피해·수가 늘어난다", "swamp", "", "", new Color(1f, 0.72f, 0.4f), 0.8f, 1f, 1.05f, 1f, Element.Water, new GradeOdds(0.75f, 0.22f, 0.03f, 0f, 0f), overwrite),
+                Stage("Stage_3", "서리 폐허", "얼어붙은 옛 왕국의 폐허.\n적이 훨씬 강하고 많다", "frost", "", "", new Color(0.95f, 0.98f, 1f), -1.6f, 1f, 1.05f, 1f, Element.None, new GradeOdds(0.55f, 0.33f, 0.1f, 0.02f, 0f), overwrite),
+                Stage("Stage_4", "잿불 협곡", "용암이 식지 않는 협곡.\n숯사람과 화산뿔이 나온다", "ember", "", "", new Color(1f, 0.55f, 0.25f), 1.5f, 1f, 1.05f, 1f, Element.Fire, new GradeOdds(0.4f, 0.4f, 0.16f, 0.04f, 0f), overwrite),
             };
+            StageData ember = db.stages[3];
+            if (ember.boss == null)
+            {
+                ember.boss = volcano;
+                ember.extraSpawns = new List<SpawnEntry> { new SpawnEntry { enemy = coal, startTime = 75f, weight = 0.4f } };
+                EditorUtility.SetDirty(ember);
+            }
             db.equipment = new List<EquipmentData>
             {
                 Equip("Equip_Staff", "견습생 지팡이", EquipSlot.Weapon, "eq_staff", EquipStat.Damage, 0.10f, overwrite),
@@ -661,6 +687,11 @@ namespace ElementMage.EditorTools
             db.chest = S("chest");
             db.chestOpen = S("chest_open");
             db.eliteRing = S("elite_ring");
+            db.coin = S("coin");
+            db.equipmentBox = S("box_equip");
+            db.equipmentBoxOpen = S("box_equip_open");
+            db.elementBox = S("box_element");
+            db.elementBoxOpen = S("box_element_open");
             db.groundTile = S("ground");
             db.circle = S("circle");
             db.softCircle = S("soft_circle");
@@ -723,6 +754,7 @@ namespace ElementMage.EditorTools
                 sound = S("ui_sound"),
                 shake = S("ui_vibrate"),
                 close = S("ui_close"),
+                shop = S("ui_shop"),
                 joyBase = S("ui_joy_base"),
                 joyKnob = S("ui_joy_knob"),
                 hudBranch = S("hud_branch"),
@@ -732,9 +764,14 @@ namespace ElementMage.EditorTools
             db.fireEmblem = S("emblem_fire");
             db.waterEmblem = S("emblem_water");
             db.grassEmblem = S("emblem_grass");
+            db.fireItem = S("item_fire");
+            db.waterItem = S("item_water");
+            db.grassItem = S("item_grass");
             db.rootBind = S("root_bind");
             db.sprout = S("sprout");
             db.bloom = S("bloom");
+            db.lavaRock = S("lava_rock");
+            db.lavaPool = S("lava_pool");
             EditorUtility.SetDirty(db);
             return db;
         }
@@ -785,7 +822,7 @@ namespace ElementMage.EditorTools
             return clip;
         }
 
-        static StageData Stage(string file, string name, string desc, string art, string props, string onPath, Color mote, float moteSpeed, float hp, float damage, float spawn, bool overwrite)
+        static StageData Stage(string file, string name, string desc, string art, string props, string onPath, Color mote, float moteSpeed, float hp, float damage, float spawn, Element element, GradeOdds odds, bool overwrite)
         {
             StageData s = LoadOrCreate<StageData>(DataDir + "/Stages/" + file + ".asset", out bool created);
             if (created || overwrite)
@@ -795,10 +832,11 @@ namespace ElementMage.EditorTools
                 for (int i = 0; i < s.grounds.Length; i++) s.grounds[i] = S("ground_" + art + "_" + (i + 1));
                 s.preview = S("scene_" + art);
                 s.moteColor = mote; s.moteSpeed = moteSpeed;
-                s.props = Sheet("prop_" + props.Replace(" ", " prop_"));
+                s.props = props.Length > 0 ? Sheet("prop_" + props.Replace(" ", " prop_")) : new Sprite[0];
                 s.path = S("path_" + art);
                 s.pathProps = onPath.Length > 0 ? Sheet("prop_" + onPath.Replace(" ", " prop_")) : new Sprite[0];
                 s.enemyHpMultiplier = hp; s.enemyDamageMultiplier = damage; s.spawnRateMultiplier = spawn;
+                s.element = element; s.equipmentOdds = odds;
                 EditorUtility.SetDirty(s);
             }
             return s;
@@ -878,6 +916,24 @@ namespace ElementMage.EditorTools
             e.frameTime = frameTime;
             e.looks = new SpriteSet[looks.Length];
             for (int i = 0; i < looks.Length; i++) e.looks[i] = new SpriteSet { frames = Sheet(looks[i]) };
+            EditorUtility.SetDirty(e);
+        }
+
+        /// <summary>맵의 속성별 모습이 비어 있을 때만 채운다. 이름 속의 #은 속성 이름(water·frost·fire)으로 바뀐다. frost는 속성이 없는 맵</summary>
+        static void LinkElementLooks(EnemyData e, string keys, params string[] looks)
+        {
+            if (e.elementLooks != null && e.elementLooks.Length > 0) return;
+            string[] k = keys.Split(' ');
+            e.elementLooks = new ElementLook[k.Length];
+            for (int i = 0; i < k.Length; i++)
+            {
+                string key = k[i];
+                e.elementLooks[i] = new ElementLook
+                {
+                    element = key == "water" ? Element.Water : key == "fire" ? Element.Fire : Element.None,
+                    looks = System.Array.ConvertAll(looks, names => new SpriteSet { frames = Sheet(names.Replace("#", key)) }),
+                };
+            }
             EditorUtility.SetDirty(e);
         }
 

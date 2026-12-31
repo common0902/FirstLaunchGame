@@ -66,11 +66,11 @@ namespace ElementMage
             tr = transform;
             GameDatabase db = GameManager.Db;
             shadow = Gfx.NewSprite("Shadow", tr, db.softCircle, Gfx.OrderZone, new Color(0.16f, 0.36f, 0.2f, 0.3f));
-            basePlant = Gfx.NewSprite("Base", tr, null, Gfx.OrderEnemy - 2, Color.white);
+            basePlant = Gfx.NewSprite("Base", tr, null, Gfx.OrderEnemy - 1, Color.white);
             for (int i = 0; i < MaxHeads; i++)
             {
                 var h = new Head();
-                h.neck = Gfx.NewSprite("Neck", tr, null, Gfx.OrderEnemy - 1, Color.white);
+                h.neck = Gfx.NewSprite("Neck", tr, null, Gfx.OrderEnemy - 2, Color.white);
                 h.sr = Gfx.NewSprite("Head", tr, null, Gfx.OrderEnemy + 4, Color.white);
                 heads[i] = h;
             }
@@ -277,8 +277,10 @@ namespace ElementMage
             {
                 Head h = heads[i];
                 Vector2 head = h.current * pop;
-                Vector2 root = h.rootOffset;
+                // 그림은 두 잎 사이 마디에서 나와 꽃부리 바로 뒤에서 끝난다
+                Vector2 root = new Vector2(h.rootOffset.x * 0.3f, h.rootOffset.y - size * 0.1f);
                 Vector2 d = head - root;
+                d *= Mathf.Max(0.1f, 1f - size * 0.1f / Mathf.Max(0.01f, d.magnitude));
 
                 // 목: 뿌리에서 머리까지 늘어나는 덩굴
                 float len = Mathf.Max(0.05f, d.magnitude);

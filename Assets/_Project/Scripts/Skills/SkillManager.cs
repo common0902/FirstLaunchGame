@@ -104,12 +104,19 @@ namespace ElementMage
             RecalculateMultipliers();
         }
 
+        readonly float[] elementMul = { 1f, 1f, 1f, 1f };
+
+        /// <summary>원소 등급에 따른 그 원소 스킬의 피해 배율</summary>
+        public float ElementMul(Element e) => elementMul[(int)e];
+
         EquipmentBonus equipment;
 
-        /// <summary>장착 장비 효과를 반영한다 (판 시작 시 한 번)</summary>
+        /// <summary>장착 장비와 원소 등급의 효과를 반영한다 (판 시작 시 한 번)</summary>
         public void SetEquipmentBonus(EquipmentBonus bonus)
         {
             equipment = bonus;
+            for (int i = 0; i < ElementInfo.Playable.Length; i++)
+                elementMul[(int)ElementInfo.Playable[i]] = 1f + Inventory.ElementBonus(ElementInfo.Playable[i]);
             RecalculateMultipliers();
         }
 

@@ -23,19 +23,16 @@ MonoBehaviour:
   preview: {fileID: 21300000, guid: cf88707c9bf1b0e58b09fa693f0d2be9, type: 3}
   moteColor: {r: 1, g: 0.95, b: 0.6, a: 1}
   moteSpeed: 1
-  props:
-  - {fileID: 21300000, guid: 8b5d6bc01e70632ad4a61f73a25dfb7d, type: 3}
-  - {fileID: 21300000, guid: e94f295863fb89640e58eba7e9b11be5, type: 3}
-  - {fileID: 21300000, guid: 7204fdc11295d2b26906468350d66a23, type: 3}
-  - {fileID: 21300000, guid: 8b5d6bc01e70632ad4a61f73a25dfb7d, type: 3}
-  - {fileID: 21300000, guid: e94f295863fb89640e58eba7e9b11be5, type: 3}
-  - {fileID: 21300000, guid: a59d22edac8a6703a88bf50e079fd24d, type: 3}
-  - {fileID: 21300000, guid: b8901580c1f886f41d8a2fb370a4b4f3, type: 3}
-  - {fileID: 21300000, guid: bf26ed8b93a296431459bd3e204050d9, type: 3}
-  - {fileID: 21300000, guid: 5b83f33dc2f8267c54b00c1705202657, type: 3}
-  - {fileID: 21300000, guid: ab375c440b79c8b22405d036a8fdcc5e, type: 3}
+  props: []
   path: {fileID: 21300000, guid: 3e0258d89b2423f55ab59e2b39385645, type: 3}
   pathProps: []
+  element: 3
+  equipmentOdds:
+    normal: 0.9
+    rare: 0.1
+    hero: 0
+    legend: 0
+    unique: 0
   enemyHpMultiplier: 1
   enemyDamageMultiplier: 1
   spawnRateMultiplier: 1

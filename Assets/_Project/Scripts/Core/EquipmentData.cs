@@ -13,23 +13,27 @@ namespace ElementMage
         public EquipSlot slot;
         public Sprite icon;
         public EquipStat stat;
-        [Tooltip("0.1 = +10% (쿨타임은 감소량)")]
+        [Tooltip("희귀 등급일 때의 효과. 0.1 = +10% (쿨타임은 감소량)")]
         public float value = 0.1f;
 
         public string Id => name;
 
-        public string Describe()
+        /// <param name="power">등급 배율</param>
+        public string Describe(float power)
         {
-            int percent = Mathf.RoundToInt(value * 100f);
+            string percent = Percent(value * power);
             switch (stat)
             {
-                case EquipStat.MaxHp: return "최대 체력 +" + percent + "%";
-                case EquipStat.Damage: return "스킬 피해 +" + percent + "%";
-                case EquipStat.Cooldown: return "스킬 쿨타임 -" + percent + "%";
-                case EquipStat.MoveSpeed: return "이동속도 +" + percent + "%";
-                default: return "스킬 범위 +" + percent + "%";
+                case EquipStat.MaxHp: return "최대 체력 +" + percent;
+                case EquipStat.Damage: return "스킬 피해 +" + percent;
+                case EquipStat.Cooldown: return "스킬 쿨타임 -" + percent;
+                case EquipStat.MoveSpeed: return "이동속도 +" + percent;
+                default: return "스킬 범위 +" + percent;
             }
         }
+
+        /// <summary>0.036 → "3.6%", 0.06 → "6%"</summary>
+        public static string Percent(float v) => (Mathf.Round(v * 1000f) / 10f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
 
         public static string SlotName(EquipSlot slot)
         {

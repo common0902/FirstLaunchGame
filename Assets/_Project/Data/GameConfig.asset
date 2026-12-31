@@ -76,12 +76,50 @@ MonoBehaviour:
   maxEnemySpeed: 9
   impulseDuration: 0.25
   bossForceFactor: 0.3
+  growth:
+    equipmentPower:
+    - 0.6
+    - 1
+    - 1.4
+    - 1.8
+    - 2.4
+    elementDamage:
+    - 0
+    - 0.1
+    - 0.2
+    - 0.35
+    - 0.5
+    mergeCount: 3
+    startEquipment: Equip_Staff
+    goldInterval: 10
+    goldPerInterval: 3
+    goldPerElite: 20
+    goldForBoss: 100
+    winEquipment: 3
+    winElements: 1
+    stageElementChance: 0.8
+    elementOdds:
+      normal: 0.9
+      rare: 0.1
+      hero: 0
+      legend: 0
+      unique: 0
+    equipmentBoxPrice: 300
+    elementBoxPrice: 300
+    boxOdds:
+      normal: 0.9
+      rare: 0.1
+      hero: 0
+      legend: 0
+      unique: 0
   burnDuration: 3
   burnDps: 4
   burnTickInterval: 0.5
   wetDuration: 3
   wetSlow: 0.1
   bossWetSlowFactor: 0.5
+  sameElementDamage: 0.75
+  innateRecharge: 5
   seedDuration: 4
   seedSproutDamage: 6
   seedSproutRadius: 1.1
@@ -95,11 +133,11 @@ MonoBehaviour:
   wildfireSpreadCount: 5
   wildfireSpreadDamage: 12
   wildfireChainDelay: 0.25
-  bloomDamage: 18
-  bloomRadius: 2.2
-  bloomRootDuration: 0.8
+  bloomDamage: 15
+  bloomRadius: 1.7
+  bloomRootDuration: 0.4
   bloomHeal: 1
-  bloomHealInterval: 1
+  bloomHealInterval: 6
   ownedUpgradeWeight: 2
   newSkillWeight: 1
   newSkillWeightWhenFew: 3
@@ -115,5 +153,13 @@ MonoBehaviour:
   bossDashDuration: 0.55
   bossDashCooldown: 3.5
   bossDashDamageMultiplier: 1.5
+  eruptionCount: 5
+  eruptionRadius: 1.1
+  eruptionDelay: 1.25
+  eruptionInterval: 0.22
+  eruptionCastTime: 0.9
+  eruptionDamage: 14
+  lavaDuration: 2.5
+  lavaDamage: 5
   showDamageNumbers: 1
   maxDamagePopups: 40

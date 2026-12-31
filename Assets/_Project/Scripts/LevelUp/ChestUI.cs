@@ -8,6 +8,9 @@ namespace ElementMage
     /// <summary>보물상자를 여는 화면: 상자가 들썩이다 열리고, 강해진 스킬이 하나씩 나온다. 아무 곳이나 누르면 닫힌다.</summary>
     public class ChestUI : MonoBehaviour
     {
+        /// <summary>열린 상자 그림은 뚜껑이 솟는 만큼 몸통이 아래에 그려져 있다. 바닥을 맞추려고 올리는 양 (그림 높이 대비)</summary>
+        public const float OpenLift = 0.128f;
+
         const float OpenTime = 0.55f;                       // 상자가 들썩이는 시간
         const float RowDelay = 0.16f, RowWidth = 900f, RowHeight = 176f, RowGap = 22f, ChestWidth = 460f;
 
@@ -23,7 +26,7 @@ namespace ElementMage
 
         public static ChestUI Create(Transform canvas, GameDatabase database)
         {
-            Image back = UIFactory.Image("ChestUI", canvas, null, UiColor.Alpha(UiColor.Night, 0.82f), false, true);
+            Image back = UIFactory.Image("ChestUI", canvas, null, UiColor.Alpha(UiColor.Night, 0.94f), false, true);
             UIFactory.Stretch(back.rectTransform);
             var ui = back.gameObject.AddComponent<ChestUI>();
             ui.db = database;
@@ -57,7 +60,7 @@ namespace ElementMage
 
             float rowsHeight = rewards.Count * (RowHeight + RowGap);
             float top = (190f + 420f + rowsHeight + 90f) * 0.5f;
-            UIFactory.Center(title, 0f, top - 80f, 1040f, 160f);
+            UIFactory.Center(title, 0f, top - 50f, 1040f, 160f);
             float chestY = top - 190f - 200f;
             UIFactory.Center(chestRect, 0f, chestY, ChestWidth, ChestWidth * 0.92f);
             UIFactory.Center(rays, 0f, chestY, 1300f, 1300f);
@@ -103,6 +106,7 @@ namespace ElementMage
             {
                 opened = true;
                 chest.sprite = db.chestOpen;
+                chestRect.anchoredPosition += new Vector2(0f, ChestWidth * 0.917f * OpenLift);
                 Sound.Play(Sfx.Rare);
             }
             if (opened)
@@ -118,7 +122,7 @@ namespace ElementMage
 
         void Animate()
         {
-            dim.color = UiColor.Alpha(UiColor.Night, 0.82f * Mathf.Clamp01(time / 0.15f));
+            dim.color = UiColor.Alpha(UiColor.Night, 0.94f * Mathf.Clamp01(time / 0.15f));
             rays.localRotation = Quaternion.Euler(0f, 0f, -Time.unscaledTime * 10f);
             float shake = opened ? 0f : Mathf.Sin(time * 46f) * 7f * Mathf.Clamp01(time / OpenTime);
             float after = Mathf.Clamp01((time - OpenTime) / 0.3f);

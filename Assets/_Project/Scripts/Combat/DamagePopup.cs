@@ -16,6 +16,8 @@ namespace ElementMage
         const int OutlineSteps = 12;
         const float MergeTime = 0.22f;          // 이 시간 안에 같은 적이 또 맞으면 새로 띄우지 않고 숫자를 더한다
         const float OutlineWidth = 6.5f, ShadowDrop = 1f;
+        const float ResistedSize = 0.8f;
+        static readonly Color Resisted = UiColor.Rgb(0x8a9a98);
 
         static int activeCount;
         static uint serial;
@@ -36,6 +38,7 @@ namespace ElementMage
         Enemy owner;
         Element element;
         float total;
+        bool resisted;
 
         public static void ResetStatics()
         {
@@ -69,7 +72,8 @@ namespace ElementMage
         /// 피해 숫자. 여러 스킬이 한 적을 동시에 때려도 숫자가 쌓이지 않도록 짧은 시간 안의 피해는 한 숫자로 합친다.
         /// 몸집이 큰 적(보스)은 몸 전체에 흩어 띄운다.
         /// </summary>
-        public static void Show(Enemy enemy, float amount, Element element)
+        /// <param name="resisted">같은 속성이라 약해진 피해. 작고 흐린 숫자로 보여 준다</param>
+        public static void Show(Enemy enemy, float amount, Element element, bool resisted = false)
         {
             GameConfig cfg = GameManager.Config;
             if (cfg == null || !cfg.showDamageNumbers || !GameSettings.Numbers) return;
@@ -86,8 +90,10 @@ namespace ElementMage
             // 큰 피해일수록 숫자가 크다. 양옆으로 번갈아 튀어 올라 서로 덜 겹친다.
             float side = (serial & 1) == 0 ? 1f : -1f, body = enemy.Data.visualWidth;
             Vector2 offset = new Vector2(side * Random.Range(0.08f, 0.34f), Random.Range(0.3f, 0.55f)) * Mathf.Max(1f, body * 0.85f);
-            DamagePopup p = Spawn(enemy.Position + offset, Mathf.RoundToInt(amount).ToString(), UiColor.Ink, UiColor.Ink,
-                SizeOf(amount), 0.62f, new Vector2(side * Random.Range(0.3f, 1f), 2.8f));
+            Color ink = resisted ? Resisted : UiColor.Ink;
+            DamagePopup p = Spawn(enemy.Position + offset, Mathf.RoundToInt(amount).ToString(), ink, ink,
+                SizeOf(amount) * (resisted ? ResistedSize : 1f), 0.62f, new Vector2(side * Random.Range(0.3f, 1f), 2.8f));
+            p.resisted = resisted;
             p.owner = enemy;
             p.element = element;
             p.total = amount;
@@ -100,7 +106,7 @@ namespace ElementMage
         {
             total += amount;
             content = Mathf.RoundToInt(total).ToString();
-            baseScale = SizeOf(total);
+            baseScale = SizeOf(total) * (resisted ? ResistedSize : 1f);
             life = Mathf.Max(life, time + 0.45f);
             Rebuild();
         }

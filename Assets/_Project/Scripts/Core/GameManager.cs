@@ -30,6 +30,7 @@ namespace ElementMage
         public GameState State { get; private set; }
         public float Elapsed { get; private set; }
         public int Kills { get; private set; }
+        public int EliteKills { get; private set; }
         public bool BossPhase { get; private set; }
         public Element SlotA { get; private set; }
         public Element SlotB { get; private set; }
@@ -56,11 +57,19 @@ namespace ElementMage
         public float StageHpMul => Stage != null ? Stage.enemyHpMultiplier : 1f;
         public float StageDamageMul => Stage != null ? Stage.enemyDamageMultiplier : 1f;
         public float StageSpawnMul => Stage != null ? Stage.spawnRateMultiplier : 1f;
+        /// <summary>이 맵의 속성 (몬스터가 모두 타고난다). 속성이 없는 맵은 None</summary>
+        public Element StageElement => Stage != null ? Stage.element : Element.None;
+        /// <summary>이 맵의 보스</summary>
+        public EnemyData BossData => Stage != null && Stage.boss != null ? Stage.boss : database.boss;
         public LobbyUI Lobby => lobby;
         ResultUI result;
         PauseUI pause;
         SettingsUI settings;
         ConfirmUI confirm;
+        ShopUI shop;
+        ItemUI itemInfo;
+        RewardUI rewardScreen;
+        bool rewardGiven;       // 한 판의 보상은 한 번만 준다
         static bool runAgain;   // 결과 화면에서 다시 도전을 누르면 로비를 건너뛰고 바로 시작한다
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -81,6 +90,7 @@ namespace ElementMage
             XpOrb.ResetStatics();
             TreasureChest.ResetStatics();
             BossArena.ResetStatics();
+            LavaBomb.ResetStatics();
             DamageSystem.ResetStatics();
             DamagePopup.ResetStatics();
             Juice.Reset();
@@ -141,6 +151,9 @@ namespace ElementMage
             lobby = LobbyUI.Create(canvas, this, StartRun);
             pause = PauseUI.Create(canvas, this);
             settings = SettingsUI.Create(canvas, database);
+            shop = ShopUI.Create(canvas, this);
+            itemInfo = ItemUI.Create(canvas, this);
+            rewardScreen = RewardUI.Create(canvas, database);
             confirm = ConfirmUI.Create(canvas, database);
             Hud.SetVisible(false);
         }
@@ -275,7 +288,40 @@ namespace ElementMage
         public void OpenSettings() => settings.Show();
 
         public void AskQuitRun() =>
-            confirm.Ask("포기할까요?", "이번 판의 기록은 사라지고\n로비로 돌아가요", "포기하기", "계속하기", () => ScreenFade.Run(Restart));
+            confirm.Ask("포기할까요?", "지금까지 번 금화 " + GoldSoFar(false) + "만 받고\n로비로 돌아가요", "포기하기", "계속하기", QuitRun);
+
+        void QuitRun()
+        {
+            GiveReward(false);
+            ScreenFade.Run(Restart);
+        }
+
+        // ---------- 보상·상점 ----------
+
+        int GoldSoFar(bool victory) => Rewards.GoldFor(ConfigAsset.growth, Elapsed, RunDuration, EliteKills, victory);
+
+        /// <summary>한 판의 보상을 정하고 바로 저장한다. 두 번째부터는 null</summary>
+        RunReward GiveReward(bool victory)
+        {
+            if (rewardGiven) return null;
+            rewardGiven = true;
+            return Rewards.Give(database, Stage, Elapsed, RunDuration, EliteKills, victory);
+        }
+
+        public void OpenShop() => shop.Show();
+        public void OpenItem(ItemStack kind) => itemInfo.Show(kind);
+
+        /// <summary>얻은 물건을 크게 보여 준다. 상자를 주면 상자가 열리며 나온다.</summary>
+        public void ShowItems(string title, List<ItemStack> items, Sprite box = null, Sprite boxOpen = null) =>
+            rewardScreen.Show(title, items, box, boxOpen);
+
+        /// <summary>금화나 가진 물건이 바뀐 뒤 열려 있는 화면을 맞춘다</summary>
+        public void RefreshItems()
+        {
+            lobby.RefreshItems();
+            if (shop.IsOpen) shop.RefreshItems();
+            if (itemInfo.IsOpen) itemInfo.RefreshItems();
+        }
 
         /// <summary>휴대폰의 뒤로 가기 버튼 (PC에서는 Esc). 맨 위에 떠 있는 창부터 닫는다.</summary>
         public void OnBack()
@@ -283,6 +329,9 @@ namespace ElementMage
             if (ScreenFade.Busy) return;
             if (confirm.IsOpen) { confirm.Back(); return; }
             if (settings.IsOpen) { settings.Back(); return; }
+            if (rewardScreen.IsOpen) { rewardScreen.TryClose(); return; }
+            if (itemInfo.IsOpen) { itemInfo.Back(); return; }
+            if (shop.IsOpen) { shop.Back(); return; }
             switch (State)
             {
                 case GameState.Playing: PauseRun(); break;
@@ -343,7 +392,7 @@ namespace ElementMage
             // 등장 시점에 아레나 밖에 있는 일반 적은 제거
             Spawner.RemoveEnemiesOutside(center, cfg.bossArenaRadius);
 
-            EnemyData boss = database.boss;
+            EnemyData boss = BossData;
             Vector2 spawn = center + Vector2.up * Mathf.Max(0.5f, cfg.bossArenaRadius - boss.radius - 0.3f);
             Enemy bossEnemy = Spawner.SpawnBoss(spawn);
             Hud.ShowBoss(bossEnemy);
@@ -357,6 +406,7 @@ namespace ElementMage
         public void OnEnemyKilled(Enemy enemy, bool rewarded)
         {
             if (rewarded) Kills++;
+            if (rewarded && enemy.IsElite) EliteKills++;
             if (enemy.IsBoss && rewarded) Finish(true);
         }
 
@@ -368,25 +418,26 @@ namespace ElementMage
             State = victory ? GameState.Victory : GameState.Defeat;
             // 승리하면 다음 스테이지가 열린다
             if (victory && StageIndex >= SaveData.UnlockedStage) SaveData.UnlockedStage = StageIndex + 1;
+            RunReward reward = GiveReward(victory);
             Time.timeScale = 0f;
             Joystick.ResetInput();
             LevelUpScreen.Hide();
             Hud.HideBanner();
             Sound.Music(null);
-            StartCoroutine(ShowResult(victory));
+            StartCoroutine(ShowResult(victory, reward));
         }
 
         /// <summary>결과 화면이 떴는지 (사망 동작이 끝나기를 기다리는 동안은 false)</summary>
         public bool ResultShown { get; private set; }
 
         /// <summary>시간이 멈춘 채로 사망 동작을 보여 준 뒤 결과 화면을 띄운다</summary>
-        System.Collections.IEnumerator ShowResult(bool victory)
+        System.Collections.IEnumerator ShowResult(bool victory, RunReward reward)
         {
             if (ConfigAsset.resultDelay > 0f) yield return new WaitForSecondsRealtime(ConfigAsset.resultDelay);
             Hud.SetVisible(false);   // 결과 화면 뒤에 체력·스킬 표시가 비치지 않게
             HasNextStage = victory && database.stages != null && StageIndex + 1 < database.stages.Count;
             Sound.Play(victory ? Sfx.Win : Sfx.Lose);
-            result.Show(victory, HasNextStage, Stage != null ? Stage.displayName : "", Elapsed, Player.Experience.Level, Kills, database.PortraitOf(SlotA));
+            result.Show(victory, HasNextStage, Stage != null ? Stage.displayName : "", Elapsed, Player.Experience.Level, Kills, database.PortraitOf(SlotA), reward);
             ResultShown = true;
         }
 

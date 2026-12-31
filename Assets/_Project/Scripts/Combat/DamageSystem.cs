@@ -37,13 +37,17 @@ namespace ElementMage
         {
             if (enemy == null || enemy.IsDead || amount <= 0f) return false;
 
+            // 상성: 타고난 속성과 같은 원소로 때리면 덜 들어간다
+            bool resisted = element != Element.None && element == enemy.Innate;
+            if (resisted) amount *= GameManager.Config.sameElementDamage;
+
             // 화상 틱 같은 잔피해는 연출 없이 숫자만 띄운다
             bool feedback = applyStatus || element == Element.None;
             enemy.ReceiveDamage(amount, feedback);
             if (feedback) Vfx.Hit(enemy.Position, element);
             TotalDamage += amount;
             if (feedback) Sound.Play(Sfx.Hit);
-            DamagePopup.Show(enemy, amount, element);
+            DamagePopup.Show(enemy, amount, element, resisted);
 
             if (enemy.Hp <= 0f)
             {
@@ -67,45 +71,60 @@ namespace ElementMage
         /// - 화상 + 젖음 = 증발 폭발(2-5): 그 자리 범위 폭발
         /// - 씨앗 + 화상 = 산불: 불이 주변 적에게 번져 옮겨붙는다
         /// - 씨앗 + 젖음 = 개화: 꽃이 피어 주변 적을 묶고 플레이어를 조금 회복시킨다
-        /// 적별 재발동 대기 시간이 있어 난사되지 않는다. 한 판에는 원소가 2개뿐이라 반응도 한 종류만 일어난다.
+        /// 타고난 속성이 있는 적은 그 속성의 상태이상이 늘 걸려 있는 것처럼 친다. 그래서 다른 원소로 한 번만 때려도 반응한다.
+        /// 적별 재발동 대기 시간이 있고, 반응에 휩쓸린 적의 타고난 속성은 잠시 쉬므로 무리 전체가 한꺼번에 터지지 않는다.
         /// </summary>
         internal static void TryReaction(Enemy enemy, GameConfig cfg)
         {
             bool burn = enemy.BurnTimer > 0f, wet = enemy.WetTimer > 0f, seed = enemy.SeedTimer > 0f;
             if (Time.time < enemy.NextReactionTime) return;
 
+            // 걸린 상태이상끼리 짝이 맞지 않을 때만 타고난 속성이 나머지 한쪽이 된다
+            bool innate = !(burn && wet) && !(seed && burn) && !(seed && wet) && enemy.InnateReady;
+            if (innate)
+            {
+                burn |= enemy.Innate == Element.Fire;
+                wet |= enemy.Innate == Element.Water;
+                seed |= enemy.Innate == Element.Grass;
+            }
+
             if (burn && wet)
             {
                 enemy.ConsumeStatuses(true, true, false);
                 MarkReaction(enemy, cfg);
                 SteamCount++;
-                Steam(enemy.Position, cfg);
+                Steam(enemy.Position, cfg, innate);
             }
             else if (seed && burn)
             {
                 enemy.ConsumeStatuses(true, false, true);
                 MarkReaction(enemy, cfg);
                 WildfireCount++;
-                GrassReactions.Wildfire(enemy, cfg);
+                GrassReactions.Wildfire(enemy, cfg, innate);
             }
             else if (seed && wet)
             {
                 enemy.ConsumeStatuses(false, true, true);
                 MarkReaction(enemy, cfg);
                 BloomCount++;
-                GrassReactions.Bloom(enemy.Position, cfg);
+                GrassReactions.Bloom(enemy.Position, cfg, innate);
             }
         }
+
+        /// <summary>반응 이름표 사이의 간격. 타고난 속성으로 일어난 반응은 잦아서 글자가 전장을 덮지 않게 띄엄띄엄 띄운다</summary>
+        internal static float LabelGap(bool innate) => innate ? 0.6f : 0.12f;
 
         static void MarkReaction(Enemy enemy, GameConfig cfg)
         {
             enemy.NextReactionTime = Time.time + cfg.reactionCooldown;
+            enemy.RestInnate(cfg.innateRecharge);
             ReactionCount++;
             Sound.Play(Sfx.Reaction);
         }
 
         /// <summary>증발 폭발 (2-5)</summary>
-        static void Steam(Vector2 center, GameConfig cfg)
+        /// <param name="innate">타고난 속성으로 일어난 반응. 자주 일어나므로 화면을 멈추는 연출은 뺀다</param>
+        static void Steam(Vector2 center, GameConfig cfg, bool innate)
         {
             GameDatabase db = GameManager.Db;
             Fx.Explosion(center, cfg.reactionRadius, db.steamColor, Element.Water);
@@ -114,13 +133,16 @@ namespace ElementMage
             Vfx.SmokePuff(center, new Color(0.95f, 0.97f, 1f, 0.42f), 6, cfg.reactionRadius * 0.7f, cfg.reactionRadius * 1.1f, 0.9f);
             Vfx.Sparks(center, db.fireColor, 5, 5f, 11f);
             Vfx.Burst(center, db.waterColor, 6, 2f, 6f, 0.1f, 0.2f, 0.3f, 0.55f);
-            Juice.HitStop(0.035f);
-            DamagePopup.ShowText(center, "증발!", db.steamColor);
+            if (!innate) Juice.HitStop(0.035f);
+            DamagePopup.ShowText(center, "증발!", db.steamColor, 1.3f, LabelGap(innate));
 
             // 반응 피해는 원소 없음 → 상태이상을 걸지 않으므로 연쇄 반응이 일어나지 않는다
             EnemyQuery.Circle(center, cfg.reactionRadius, reactionBuffer);
             for (int i = 0; i < reactionBuffer.Count; i++)
+            {
+                reactionBuffer[i].RestInnate(cfg.innateRecharge);
                 Deal(reactionBuffer[i], cfg.reactionDamage, Element.None, false);
+            }
         }
     }
 

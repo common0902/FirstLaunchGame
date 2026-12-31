@@ -94,6 +94,9 @@ namespace ElementMage
         [Tooltip("보스에게 적용되는 외부 힘 비율")]
         public float bossForceFactor = 0.3f;
 
+        [Header("등급·합성·보상·상점 (시작값)")]
+        public GrowthSettings growth = new GrowthSettings();
+
         [Header("상태이상 (2-4)")]
         public float burnDuration = 3f;
         public float burnDps = 4f;
@@ -102,6 +105,12 @@ namespace ElementMage
         [Range(0f, 1f)] public float wetSlow = 0.1f;
         [Tooltip("보스가 받는 젖음 감속 비율")]
         public float bossWetSlowFactor = 0.5f;
+
+        [Header("상성 (맵의 몬스터는 모두 그 맵의 속성을 타고난다)")]
+        [Tooltip("몬스터의 속성과 같은 원소로 때릴 때의 피해 배율 (0.75 = 25% 덜 들어간다)")]
+        [Range(0f, 1f)] public float sameElementDamage = 0.75f;
+        [Tooltip("몬스터의 속성이 원소 반응에 한 번 쓰이면 이 시간(초)이 지나야 다시 반응한다. 반응에 휩쓸린 적도 함께 쉰다")]
+        public float innateRecharge = 5f;
 
         [Header("풀 상태이상 (테스트 값)")]
         [Tooltip("씨앗 지속 시간")]
@@ -133,14 +142,14 @@ namespace ElementMage
         public float wildfireChainDelay = 0.25f;
 
         [Header("개화 (풀+물, 테스트 값)")]
-        public float bloomDamage = 18f;
-        public float bloomRadius = 2.2f;
+        public float bloomDamage = 15f;
+        public float bloomRadius = 1.7f;
         [Tooltip("꽃 주변 적 속박 시간")]
-        public float bloomRootDuration = 0.8f;
+        public float bloomRootDuration = 0.4f;
         [Tooltip("개화 1회당 플레이어 회복량")]
         public float bloomHeal = 1f;
         [Tooltip("개화 회복의 최소 간격(초). 회복이 쏟아지지 않게 하는 상한")]
-        public float bloomHealInterval = 1f;
+        public float bloomHealInterval = 6f;
 
         [Header("레벨업 후보 가중치")]
         [Tooltip("보유 스킬 강화 카드 가중치")]
@@ -167,6 +176,23 @@ namespace ElementMage
         public float bossDashDuration = 0.55f;
         public float bossDashCooldown = 3.5f;
         public float bossDashDamageMultiplier = 1.5f;
+
+        [Header("용암 분출 (화염 맵 보스의 두 번째 공격)")]
+        [Tooltip("한 번에 떨어지는 용암 덩이 수. 첫 덩이는 플레이어를 노리고 나머지는 둘레에 흩어진다")]
+        public int eruptionCount = 5;
+        [Tooltip("덩이 하나가 터지는 반지름")]
+        public float eruptionRadius = 1.1f;
+        [Tooltip("바닥에 붉은 표시가 뜨고 떨어지기까지의 시간")]
+        public float eruptionDelay = 1.25f;
+        [Tooltip("덩이와 덩이 사이의 간격")]
+        public float eruptionInterval = 0.22f;
+        [Tooltip("보스가 멈춰 서서 뿜는 시간")]
+        public float eruptionCastTime = 0.9f;
+        public float eruptionDamage = 14f;
+        [Tooltip("떨어진 자리에 용암이 남는 시간")]
+        public float lavaDuration = 2.5f;
+        [Tooltip("용암을 밟았을 때의 피해 (피격 무적 시간마다 한 번)")]
+        public float lavaDamage = 5f;
 
         [Header("기타")]
         public bool showDamageNumbers = true;

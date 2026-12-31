@@ -130,7 +130,7 @@ namespace ElementMage
         static readonly List<TreasureChest> active = new List<TreasureChest>(4);
 
         Transform tr, visual;
-        SpriteRenderer sr, glow, halo;
+        SpriteRenderer sr, glow, shade;
         float time;
 
         public static void ResetStatics() => active.Clear();
@@ -140,7 +140,7 @@ namespace ElementMage
             tr = transform;
             GameDatabase db = GameManager.Db;
             glow = Gfx.NewGlow("Glow", tr, db.softCircle, Gfx.OrderOrb - 2, new Color(1f, 0.78f, 0.3f, 0.6f));
-            halo = Gfx.NewSprite("Halo", tr, db.eliteRing, Gfx.OrderOrb - 1, Color.white);
+            shade = Gfx.NewSprite("Shadow", tr, db.shadow, Gfx.OrderShadow, Color.white);
             sr = Gfx.NewSprite("Chest", tr, db.chest, Gfx.OrderEnemy + 5, Color.white);
             visual = sr.transform;
         }
@@ -185,10 +185,10 @@ namespace ElementMage
             float k = Gfx.ScaleForWidth(sr.sprite, Width);
             visual.localPosition = new Vector3(0f, 0.25f + hop + beat * 0.06f, 0f);
             visual.localScale = new Vector3(k * (1f - squash), k * (1f + squash), 1f);
-            float r = Gfx.ScaleForWidth(halo.sprite, Width * 1.35f);
-            halo.transform.localScale = new Vector3(r, r * 0.45f, 1f);
-            halo.transform.localPosition = new Vector3(0f, -0.4f, 0f);
-            halo.color = new Color(1f, 1f, 1f, 0.75f * fall);
+            // 캐릭터와 같은 그림자를 바닥에 깔아 땅에 놓인 물건으로 보이게 한다
+            float r = Gfx.ScaleForWidth(shade.sprite, Width * (0.98f - 0.14f * Mathf.Clamp01(hop)));
+            shade.transform.localScale = new Vector3(r, r, 1f);
+            shade.transform.localPosition = new Vector3(0f, -0.27f, 0f);
             Gfx.SetDiameter(glow.transform, glow.sprite, Width * (2.3f + 0.3f * beat));
         }
 

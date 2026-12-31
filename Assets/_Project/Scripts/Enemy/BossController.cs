@@ -3,12 +3,13 @@ using UnityEngine;
 namespace ElementMage
 {
     /// <summary>
-    /// 보스 패턴 하나: 돌진 예고 띠 표시 → 돌진.
+    /// 보스 공격. 모든 보스: 돌진 예고 띠 표시 → 돌진.
+    /// EnemyData.erupts가 켜진 보스는 돌진과 번갈아 멈춰 서서 용암 덩이를 쏘아 올린다.
     /// 이동 자체는 Enemy가 처리하고, 여기서는 MoveOverride만 바꾼다.
     /// </summary>
     public class BossController : MonoBehaviour
     {
-        enum Phase { Chase, Telegraph, Dash }
+        enum Phase { Chase, Telegraph, Dash, Erupt }
 
         Enemy enemy;
         GameManager gm;
@@ -16,6 +17,8 @@ namespace ElementMage
         float timer;
         Vector2 dashDir;
         DashWarning warning;
+        bool eruptNext;
+        readonly System.Collections.Generic.List<Vector2> targets = new System.Collections.Generic.List<Vector2>(8);
 
         public void Init(Enemy owner, GameManager manager)
         {
@@ -23,6 +26,7 @@ namespace ElementMage
             gm = manager;
             phase = Phase.Chase;
             timer = gm.ConfigAsset.bossDashCooldown;
+            eruptNext = false;
             if (warning == null) warning = DashWarning.Create(gm.Database);
             warning.gameObject.SetActive(false);
             enabled = true;
@@ -37,8 +41,17 @@ namespace ElementMage
             switch (phase)
             {
                 case Phase.Chase:
-                    if (timer <= 0f)
+                    if (timer <= 0f && eruptNext)
                     {
+                        eruptNext = false;
+                        phase = Phase.Erupt;
+                        timer = cfg.eruptionCastTime;
+                        enemy.MoveOverride = Vector2.zero;
+                        Erupt(cfg);
+                    }
+                    else if (timer <= 0f)
+                    {
+                        eruptNext = enemy.Data.erupts;
                         Vector2 to = gm.Player.Position - enemy.Position;
                         dashDir = to.sqrMagnitude > 0.01f ? to.normalized : Vector2.up;
                         phase = Phase.Telegraph;
@@ -63,6 +76,15 @@ namespace ElementMage
                     break;
                 }
 
+                case Phase.Erupt:
+                    if (timer <= 0f)
+                    {
+                        phase = Phase.Chase;
+                        timer = cfg.bossDashCooldown;
+                        enemy.MoveOverride = null;
+                    }
+                    break;
+
                 case Phase.Dash:
                     if (timer <= 0f)
                     {
@@ -72,6 +94,36 @@ namespace ElementMage
                         enemy.ContactDamageMultiplier = 1f;
                     }
                     break;
+            }
+        }
+
+        /// <summary>등에서 용암이 솟고, 첫 덩이는 플레이어 자리로, 나머지는 둘레로 차례차례 떨어진다</summary>
+        void Erupt(GameConfig cfg)
+        {
+            Color fire = gm.Database.fireColor;
+            Vector2 crater = enemy.Position + Vector2.up * enemy.LookWidth * 0.34f;
+            Fx.Burst(crater, 1.5f, fire, Element.Fire);
+            Vfx.SparksCone(crater, Vector2.up, 46f, Color.Lerp(fire, Color.yellow, 0.4f), 18, 8f, 17f);
+            Vfx.SmokePuff(crater, Gfx.SmokeColor(0.4f), 5, 0.8f, 1.1f, 0.9f);
+            Juice.Shake(0.5f);
+            Sound.Play(Sfx.BossWarn);
+
+            targets.Clear();
+            float gap = cfg.eruptionRadius * 1.7f;
+            for (int i = 0; i < cfg.eruptionCount; i++)
+            {
+                Vector2 at = gm.Player.Position;
+                // 덩이끼리 겹치지 않게 떨어뜨려서 사이에 피할 자리를 남긴다
+                for (int tries = 0; i > 0 && tries < 14; tries++)
+                {
+                    at = gm.Player.Position + Gfx.Dir(Random.Range(0f, 360f)) * Random.Range(gap, gap * 2.3f);
+                    if (BossArena.Active != null) at = BossArena.Active.Clamp(at, cfg.eruptionRadius * 0.6f);
+                    bool free = true;
+                    for (int k = 0; k < targets.Count && free; k++) free = (targets[k] - at).sqrMagnitude >= gap * gap;
+                    if (free) break;
+                }
+                targets.Add(at);
+                LavaBomb.Launch(at, 0.35f + i * cfg.eruptionInterval);
             }
         }
 

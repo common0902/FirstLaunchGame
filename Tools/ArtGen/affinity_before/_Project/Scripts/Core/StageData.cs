@@ -1,0 +1,38 @@
+using UnityEngine;
+
+namespace ElementMage
+{
+    /// <summary>스테이지 한 개. 같은 적·같은 규칙에 배율과 바닥 그림만 다르다 (임시 테스트 값).</summary>
+    [CreateAssetMenu(menuName = "ElementMage/Stage Data", fileName = "StageData")]
+    public class StageData : ScriptableObject
+    {
+        public string displayName;
+        [TextArea] public string description;
+        [Tooltip("바닥 타일에 곱하는 색")]
+        public Color groundTint = Color.white;
+        [Tooltip("바닥 타일. 가장자리가 서로 맞는 그림 여러 장을 섞어 깔아 반복 무늬가 보이지 않게 한다. 비어 있으면 공용 바닥을 쓴다")]
+        public Sprite[] grounds;
+        [Tooltip("로비 전체에 까는 세로 풍경 그림")]
+        public Sprite preview;
+        [Tooltip("로비 그림 위에 떠다니는 빛 알갱이의 색")]
+        public Color moteColor = new Color(1f, 0.93f, 0.55f);
+        [Tooltip("알갱이가 떠오르는 속도. 음수면 눈처럼 내린다")]
+        public float moteSpeed = 1f;
+        [Tooltip("바닥에 흩어 놓는 장식 (충돌 없음)")]
+        public Sprite[] props;
+        [Tooltip("굽이치는 길(숲길·물길·돌길) 그림. 위아래가 이어지는 그림이어야 한다. 비우면 길이 없다")]
+        public Sprite path;
+        [Tooltip("길 위에만 놓는 장식 (연잎 등)")]
+        public Sprite[] pathProps;
+        [Header("보상")]
+        [Tooltip("이 맵의 속성. 이기면 이 원소가 잘 나온다. None이면 세 원소가 고르게 나온다")]
+        public Element element = Element.None;
+        [Tooltip("이겼을 때 받는 장비의 등급 확률")]
+        public GradeOdds equipmentOdds = new GradeOdds(0.9f, 0.1f, 0f, 0f, 0f);
+        [Header("난이도")]
+        public float enemyHpMultiplier = 1f;
+        public float enemyDamageMultiplier = 1f;
+        [Tooltip("1보다 크면 적이 더 자주 나온다")]
+        public float spawnRateMultiplier = 1f;
+    }
+}

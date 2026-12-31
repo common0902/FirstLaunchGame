@@ -7,7 +7,7 @@ namespace ElementMage
 
     public enum EquipStat { MaxHp, Damage, Cooldown, MoveSpeed, Area }
 
-    /// <summary>장착한 장비의 효과 합계</summary>
+    /// <summary>장착한 장비의 효과 합계 (가진 것 중 가장 높은 등급 기준)</summary>
     public struct EquipmentBonus
     {
         public float maxHp, damage, cooldown, moveSpeed, area;
@@ -19,29 +19,20 @@ namespace ElementMage
             for (int i = 0; i < db.equipment.Count; i++)
             {
                 EquipmentData e = db.equipment[i];
-                if (e == null || SaveData.GetEquipped(e.slot) != e.Id) continue;
+                if (e == null || Inventory.Equipped(db, e.slot) != e) continue;
+                float value = e.value * db.config.growth.EquipmentPower(Inventory.Best(e.Id));
                 switch (e.stat)
                 {
-                    case EquipStat.MaxHp: bonus.maxHp += e.value; break;
-                    case EquipStat.Damage: bonus.damage += e.value; break;
-                    case EquipStat.Cooldown: bonus.cooldown += e.value; break;
-                    case EquipStat.MoveSpeed: bonus.moveSpeed += e.value; break;
-                    case EquipStat.Area: bonus.area += e.value; break;
+                    case EquipStat.MaxHp: bonus.maxHp += value; break;
+                    case EquipStat.Damage: bonus.damage += value; break;
+                    case EquipStat.Cooldown: bonus.cooldown += value; break;
+                    case EquipStat.MoveSpeed: bonus.moveSpeed += value; break;
+                    case EquipStat.Area: bonus.area += value; break;
                 }
             }
             return bonus;
         }
 
-        public string Describe()
-        {
-            var parts = new List<string>(5);
-            if (maxHp > 0f) parts.Add("체력 +" + Mathf.RoundToInt(maxHp * 100f) + "%");
-            if (damage > 0f) parts.Add("피해 +" + Mathf.RoundToInt(damage * 100f) + "%");
-            if (cooldown > 0f) parts.Add("쿨타임 -" + Mathf.RoundToInt(cooldown * 100f) + "%");
-            if (moveSpeed > 0f) parts.Add("이동속도 +" + Mathf.RoundToInt(moveSpeed * 100f) + "%");
-            if (area > 0f) parts.Add("범위 +" + Mathf.RoundToInt(area * 100f) + "%");
-            return parts.Count > 0 ? string.Join("   ", parts) : "장착 효과 없음";
-        }
     }
 
     /// <summary>판과 판 사이에 유지되는 저장 값 (PlayerPrefs)</summary>

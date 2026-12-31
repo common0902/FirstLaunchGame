@@ -1,0 +1,194 @@
+using UnityEngine;
+
+namespace ElementMage
+{
+    /// <summary>
+    /// 게임 전역 수치. 전부 테스트 값이며 Inspector에서 조정한다.
+    /// </summary>
+    [CreateAssetMenu(menuName = "ElementMage/Game Config", fileName = "GameConfig")]
+    public class GameConfig : ScriptableObject
+    {
+        [Header("판 진행")]
+        [Tooltip("보스가 등장하는 시간(초). 테스트할 때는 줄여서 쓴다.")]
+        public float runDuration = 480f;
+        public int maxActiveSlots = 5;
+        public int maxPassiveSlots = 5;
+        [Tooltip("이 플레이어 레벨부터 궁극기가 후보에 등장")]
+        public int ultimateUnlockLevel = 5;
+
+        [Header("플레이어")]
+        public float playerMaxHp = 100f;
+        public float playerMoveSpeed = 4.2f;
+        public float playerRadius = 0.35f;
+        [Tooltip("피격 후 무적 시간")]
+        public float playerHitInvincibleTime = 0.6f;
+        public float pickupRadius = 1.8f;
+        public float orbMagnetSpeed = 12f;
+
+        [Header("경험치 (다음 레벨 필요량 = base + growth × (레벨-1))")]
+        public float xpBase = 5f;
+        public float xpGrowthPerLevel = 5f;
+        [Tooltip("오브 개수 상한. 넘으면 새 오브를 만들지 않고 가장 가까운 오브에 경험치를 합친다")]
+        public int maxXpOrbs = 250;
+
+        [Header("경험치 수입 (목표: 8분에 레벨 45 — 테스트 값)")]
+        [Tooltip("처치 즉시 받는 경험치 = 적 경험치 × 이 값 (아주 적은 기본 수입)")]
+        public float killXpRatio = 0.2f;
+        [Tooltip("오브 등급별 확률 (소·중·대). 합이 1이 아니어도 비율로 계산한다")]
+        public float[] orbTierChances = { 0.8f, 0.17f, 0.03f };
+        [Tooltip("오브 등급별 경험치 (소·중·대). 적 종류와 무관한 고정값")]
+        public int[] orbTierValues = { 2, 6, 25 };
+        [Tooltip("오브 등급별 표시 크기 (소·중·대, 월드 단위)")]
+        public float[] orbTierSizes = { 0.38f, 0.52f, 0.72f };
+
+        [Header("바닥 오브")]
+        [Tooltip("바닥 오브 묶음이 생기는 간격(초). 0이면 생기지 않는다")]
+        public float floorOrbInterval = 40f;
+        [Tooltip("첫 묶음이 생기는 시간(초)")]
+        public float floorOrbFirstTime = 30f;
+        public int floorOrbMidMin = 2;
+        public int floorOrbMidMax = 3;
+        [Tooltip("묶음에 대 오브 1개가 섞일 확률")]
+        [Range(0f, 1f)] public float floorOrbLargeChance = 0.35f;
+        [Tooltip("묶음 대신 자석(화면의 오브를 전부 끌어옴)이 나올 확률")]
+        [Range(0f, 1f)] public float floorMagnetChance = 0.15f;
+        [Tooltip("화면 가장자리 바깥으로 이만큼 떨어진 곳에 생성")]
+        public float floorOrbMargin = 1.2f;
+
+        [Header("결과 화면")]
+        [Tooltip("승패가 정해진 뒤 결과 화면이 뜨기까지의 실제 시간(초). 이 동안 화면은 멈추고 사망 동작만 재생된다")]
+        public float resultDelay = 1.2f;
+
+        [Header("카메라")]
+        [Tooltip("세로 화면 기준 직교 카메라 크기(화면 절반 높이)")]
+        public float cameraOrthoSize = 9f;
+
+        [Header("스폰")]
+        [Tooltip("1초에 나타나는 적 수. 판 시작부터 보스까지를 같은 간격으로 나눈 값이라, 8분에 17칸이면 한 칸이 30초다. 칸 사이는 부드럽게 이어진다")]
+        public float[] spawnPerSecond = { 1.4f, 1.9f, 2.6f, 2.6f, 3.6f, 4.8f, 4.4f, 6.2f, 7.6f, 6.6f, 9f, 10.5f, 9f, 12.5f, 14.5f, 12.5f, 16f };
+        public int maxEnemies = 220;
+        [Tooltip("화면 대각선 바깥으로 이만큼 더 떨어진 곳에 생성")]
+        public float spawnMargin = 1.5f;
+        [Tooltip("분당 적 체력 증가율 (0.35 = 1분마다 +35%)")]
+        public float enemyHpGrowthPerMinute = 0.4f;
+        [Tooltip("후반으로 갈수록 체력이 더 가파르게 오르는 정도 (분의 제곱에 곱한다). 배율 = 1 + 분×위 값 + 분×분×이 값")]
+        public float enemyHpGrowthCurve = 0.175f;
+        [Tooltip("플레이어와 이보다 멀어진 적은 반대편으로 재배치")]
+        public float despawnDistance = 20f;
+
+        [Header("정예와 보물상자 (등장 시간·종류·체력은 GameDatabase의 elites)")]
+        [Tooltip("정예가 받는 외부 힘 비율 (파도·분출에 덜 밀린다)")]
+        [Range(0f, 1f)] public float eliteForceFactor = 0.35f;
+        [Tooltip("정예가 받는 속박 시간 비율")]
+        [Range(0f, 1f)] public float eliteRootFactor = 0.5f;
+        [Tooltip("보물상자가 강화하는 스킬 수의 확률 (1개·2개·3개). 합이 1이 아니어도 비율로 계산한다")]
+        public float[] chestCountChances = { 0.6f, 0.3f, 0.1f };
+
+        [Header("이동 제어 (2-3)")]
+        [Tooltip("지속형 외부 힘 합계 상한")]
+        public float maxContinuousForce = 6f;
+        [Tooltip("적 전체 속도 상한")]
+        public float maxEnemySpeed = 9f;
+        [Tooltip("순간형 힘이 적용되는 시간")]
+        public float impulseDuration = 0.25f;
+        [Tooltip("보스에게 적용되는 외부 힘 비율")]
+        public float bossForceFactor = 0.3f;
+
+        [Header("등급·합성·보상·상점 (시작값)")]
+        public GrowthSettings growth = new GrowthSettings();
+
+        [Header("상태이상 (2-4)")]
+        public float burnDuration = 3f;
+        public float burnDps = 4f;
+        public float burnTickInterval = 0.5f;
+        public float wetDuration = 3f;
+        [Range(0f, 1f)] public float wetSlow = 0.1f;
+        [Tooltip("보스가 받는 젖음 감속 비율")]
+        public float bossWetSlowFactor = 0.5f;
+
+        [Header("풀 상태이상 (테스트 값)")]
+        [Tooltip("씨앗 지속 시간")]
+        public float seedDuration = 4f;
+        [Tooltip("씨앗이 심어진 적이 죽으면 새싹이 터지며 주는 피해 (원소 없음 → 연쇄는 씨앗 있는 적끼리만)")]
+        public float seedSproutDamage = 6f;
+        public float seedSproutRadius = 1.1f;
+        [Tooltip("죽은 뒤 새싹이 터지기까지의 지연 (연쇄가 눈에 보이게)")]
+        public float seedSproutDelay = 0.15f;
+        [Tooltip("보스가 속박 대신 받는 감속 비율")]
+        [Range(0f, 1f)] public float bossRootSlow = 0.4f;
+
+        [Header("증발 폭발 (2-5)")]
+        public float reactionDamage = 18f;
+        public float reactionRadius = 1.5f;
+        [Tooltip("적별 재발동 대기 시간 (모든 원소 반응 공통)")]
+        public float reactionCooldown = 1f;
+
+        [Header("산불 (풀+불, 테스트 값)")]
+        [Tooltip("반응이 일어난 적이 받는 피해")]
+        public float wildfireDamage = 25f;
+        [Tooltip("불이 옮겨붙는 반경")]
+        public float wildfireSpreadRadius = 3f;
+        [Tooltip("한 번에 옮겨붙는 최대 적 수")]
+        public int wildfireSpreadCount = 5;
+        [Tooltip("옮겨붙은 적이 받는 피해 (화상도 걸린다)")]
+        public float wildfireSpreadDamage = 12f;
+        [Tooltip("옮겨붙은 적에게 씨앗이 있으면 다음 산불이 일어나기까지의 지연")]
+        public float wildfireChainDelay = 0.25f;
+
+        [Header("개화 (풀+물, 테스트 값)")]
+        public float bloomDamage = 15f;
+        public float bloomRadius = 1.7f;
+        [Tooltip("꽃 주변 적 속박 시간")]
+        public float bloomRootDuration = 0.4f;
+        [Tooltip("개화 1회당 플레이어 회복량")]
+        public float bloomHeal = 1f;
+        [Tooltip("개화 회복의 최소 간격(초). 회복이 쏟아지지 않게 하는 상한")]
+        public float bloomHealInterval = 6f;
+
+        [Header("레벨업 후보 가중치")]
+        [Tooltip("보유 스킬 강화 카드 가중치")]
+        public float ownedUpgradeWeight = 2f;
+        [Tooltip("신규 스킬 카드 가중치")]
+        public float newSkillWeight = 1f;
+        [Tooltip("보유 액티브가 fewActivesThreshold 이하일 때의 신규 스킬 가중치")]
+        public float newSkillWeightWhenFew = 3f;
+        public int fewActivesThreshold = 2;
+        public float passiveWeight = 1f;
+        public float ultimateWeight = 1.5f;
+        [Tooltip("레벨업 후보가 0개일 때 나오는 체력 회복 카드의 회복량 (최대 체력 대비)")]
+        [Range(0f, 1f)] public float fallbackHealRatio = 0.3f;
+        [Tooltip("히든 4번째 카드 등장 연출 시간. 이 동안 모든 카드 입력 잠금")]
+        public float hiddenCardRevealTime = 0.5f;
+
+        [Header("보스 (2-6)")]
+        [Tooltip("보스전 원형 아레나 반지름")]
+        public float bossArenaRadius = 4.6f;
+        [Tooltip("보스전 중 일반 적 스폰 배율 (0 = 스폰 중단)")]
+        public float bossSpawnRateMultiplier = 0f;
+        public float bossTelegraphTime = 1f;
+        public float bossDashSpeed = 14f;
+        public float bossDashDuration = 0.55f;
+        public float bossDashCooldown = 3.5f;
+        public float bossDashDamageMultiplier = 1.5f;
+
+        [Header("기타")]
+        public bool showDamageNumbers = true;
+        public int maxDamagePopups = 40;
+
+        /// <summary>그 시각(초)에 태어나는 적의 체력 배율. 뒤로 갈수록 가파르게 오른다</summary>
+        public float EnemyHpAt(float seconds)
+        {
+            float min = seconds / 60f;
+            return 1f + min * enemyHpGrowthPerMinute + min * min * enemyHpGrowthCurve;
+        }
+
+        /// <summary>판 진행도(0~1)에서 1초에 나타나는 적 수</summary>
+        public float SpawnRateAt(float progress)
+        {
+            if (spawnPerSecond == null || spawnPerSecond.Length == 0) return 1f;
+            float x = Mathf.Clamp01(progress) * (spawnPerSecond.Length - 1);
+            int i = Mathf.Min((int)x, spawnPerSecond.Length - 1);
+            return Mathf.Lerp(spawnPerSecond[i], spawnPerSecond[Mathf.Min(i + 1, spawnPerSecond.Length - 1)], x - i);
+        }
+    }
+}

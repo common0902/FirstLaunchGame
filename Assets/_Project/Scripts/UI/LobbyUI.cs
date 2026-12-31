@@ -41,6 +41,9 @@ namespace ElementMage
         int stageIndex;
         Element slotA, slotB;
         Text stageName;
+        RectTransform elementMark;
+        Image elementIcon;
+        Text elementText;
         GameObject stageLock;
         Button prevButton, nextButton;
         ButtonPress startPress;
@@ -49,13 +52,19 @@ namespace ElementMage
 
         // 장비 페이지
         readonly Dictionary<EquipSlot, Image> slotIcons = new Dictionary<EquipSlot, Image>();
+        readonly Dictionary<EquipSlot, Image> slotBacks = new Dictionary<EquipSlot, Image>();
+        readonly Dictionary<EquipSlot, Text> slotLabels = new Dictionary<EquipSlot, Text>();
         readonly Dictionary<EquipSlot, Image> slotFrames = new Dictionary<EquipSlot, Image>();
         readonly List<GameObject> inventoryTiles = new List<GameObject>();
         readonly Text[] statValues = new Text[5];
         RectTransform inventoryGrid, stand, rune, hero, heroGlow, heroShade;
         readonly List<RectTransform> standSlots = new List<RectTransform>();   // 왼쪽·오른쪽 번갈아, 위에서 아래로
         float standHeight = -1f;
-        Text equipInfo, equipCount;
+        Text equipInfo, equipCount, elementNote;
+        RectTransform bagLine, mergeAll;
+        readonly Text[] bagWords = new Text[2];
+        readonly Image[] bagDots = new Image[2];     // 합성할 것이 있다는 표시
+        int bagTab;                                 // 0 = 장비, 1 = 원소
 
         // 도감 페이지
         Text codexInfo;
@@ -77,6 +86,8 @@ namespace ElementMage
 
         /// <summary>자동 플레이 테스트용: 해당 페이지를 즉시 보여 준다</summary>
         public void DebugShowPage(int page) => pager.GoTo(page, true);
+        /// <summary>테스트용: 스테이지가 새로 열렸을 때 자물쇠를 바로 치운다</summary>
+        public void DebugRefreshStage() => RefreshBattle(true);
 
         /// <summary>뒤로 가기: 다른 탭에 있으면 전투 탭으로 돌아간다</summary>
         /// <returns>할 일이 있었으면 true</returns>
@@ -308,8 +319,23 @@ namespace ElementMage
             UIFactory.Center(gear.rectTransform, 0f, 0f, 70f, 70f);
             UIFactory.MakeButton(gearHit.gameObject, gear).onClick.AddListener(() => gm.OpenSettings());
 
+            // 왼쪽 위의 상점
+            Image shopHit = UIFactory.Image("Shop", page, null, new Color(0f, 0f, 0f, 0f), false, true);
+            UIFactory.Place(shopHit.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(82f, -80f), new Vector2(150f, 150f));
+            Image stall = UIFactory.Image("Glyph", shopHit.transform, ui.shop, UiColor.Ink);
+            UIFactory.Center(stall.rectTransform, 0f, 14f, 78f, 78f);
+            Text shopName = UIFactory.Label("Name", shopHit.transform, "상점", 34, UiColor.Ink);
+            UIFactory.Center(shopName.rectTransform, 0f, -44f, 150f, 44f);
+            UIFactory.MakeButton(shopHit.gameObject, stall).onClick.AddListener(() => gm.OpenShop());
+
             stageName = UIFactory.Label("Name", page, "", 54, UiColor.Ink);
             UIFactory.Top(stageName.rectTransform, 0f, 380f, 420f, 70f);
+
+            // 이 맵의 속성: 몬스터가 모두 이 속성이라, 같은 원소로 가면 약해진다는 것을 미리 알려 준다
+            elementMark = UIFactory.Rect("Element", page);
+            UIFactory.Top(elementMark, 0f, 486f, 760f, 56f);
+            elementIcon = UIFactory.Image("Icon", elementMark, null, Color.white);
+            elementText = UIFactory.Label("Text", elementMark, "", 34, UiColor.Soft, TextAnchor.MiddleLeft).Outlined(3f, UiColor.Alpha(UiColor.Paper, 0.75f));
 
             // 잠금 표시
             RectTransform lockRoot = UIFactory.Rect("Lock", page);
@@ -388,12 +414,31 @@ namespace ElementMage
                 dots[i].rectTransform.sizeDelta = Vector2.one * (on ? 18f : 13f);
             }
             equipElements.Show(db, slotA, slotB);
+            RefreshElementMark();
 
             // 주인공의 머리와 불빛은 첫 번째 원소를 따른다
             HeroLook look = db.LookOf(slotA);
             sceneHero.sprite = heroImage.sprite = db.PortraitOf(slotA);
             sceneGlow.color = UiColor.Alpha(look != null ? look.light : Color.white, 0.6f);
             heroGlow.GetComponent<Image>().color = UiColor.Alpha(look != null ? look.light : Color.white, 0.75f);
+        }
+
+        void RefreshElementMark()
+        {
+            Element e = db.stages.Count > 0 ? db.stages[stageIndex].element : Element.None;
+            bool show = ElementInfo.IsPlayable(e);
+            elementMark.gameObject.SetActive(show);
+            if (!show) return;
+            string name = ElementInfo.Name(e);
+            bool weak = slotA == e || slotB == e;
+            elementIcon.sprite = ElementInfo.Emblem(db, e);
+            elementText.text = weak ? name + " 속성 맵, 내 " + name + " 공격 -" + Mathf.RoundToInt((1f - db.config.sameElementDamage) * 100f) + "%" : name + " 속성 맵";
+            elementText.color = weak ? UiColor.Combo : UiColor.Soft;
+            // 그림과 글자를 한 덩어리로 가운데에 둔다
+            const float Icon = 50f, Gap = 10f;
+            float width = elementText.preferredWidth, left = -(Icon + Gap + width) * 0.5f;
+            UIFactory.Center(elementIcon.rectTransform, left + Icon * 0.5f, 0f, Icon, Icon);
+            UIFactory.Center(elementText.rectTransform, left + Icon + Gap + width * 0.5f, 0f, width + 4f, 50f);
         }
 
         /// <summary>새 풍경이 이전 풍경 위로 서서히 드러난다</summary>
@@ -471,10 +516,12 @@ namespace ElementMage
             // 보유 장비
             RectTransform bag = UIFactory.Panel("Bag", page, ui.panel, 0.35f);
             UIFactory.Bottom(bag, 0f, 416f, 1000f, 764f);
-            Text bagTitle = UIFactory.Label("Title", bag, "보유 장비", 42, UiColor.Ink, TextAnchor.MiddleLeft);
-            UIFactory.Place(bagTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(46f, -52f), new Vector2(400f, 56f));
+            // 장비·원소를 바꿔 보는 낱말. 줄은 고른 쪽 아래에 놓인다
+            bagLine = UIFactory.Image("On", bag, ui.tabOn, UiColor.Flame).rectTransform;
+            bagWords[0] = MakeBagWord(bag, 0, "장비", 46f);
+            bagWords[1] = MakeBagWord(bag, 1, "원소", 196f);
             equipCount = UIFactory.Label("Count", bag, "", 30, UiColor.Dim, TextAnchor.MiddleRight);
-            UIFactory.Place(equipCount.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-46f, -52f), new Vector2(300f, 44f));
+            UIFactory.Place(equipCount.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-46f, -52f), new Vector2(420f, 44f));
 
             inventoryGrid = UIFactory.Rect("Inventory", bag);
             UIFactory.Top(inventoryGrid, 0f, 368f, 940f, 540f);
@@ -487,8 +534,41 @@ namespace ElementMage
 
             Image info = UIFactory.Image("Info", bag, ui.inset, Color.white, true);
             UIFactory.Bottom(info.rectTransform, 0f, 66f, 940f, 84f);
-            equipInfo = UIFactory.Label("Text", info.transform, "장비를 누르면 장착하거나 해제합니다", 32, UiColor.Soft).Fit(22);
+            equipInfo = UIFactory.Label("Text", info.transform, "", 32, UiColor.Soft).Fit(22);
             UIFactory.Stretch(equipInfo.rectTransform, 24f, 4f, 24f, 4f);
+            Button merge = UIFactory.BigButton("MergeAll", bag, "모두 합성", 50, out _, out _);
+            mergeAll = (RectTransform)merge.transform;
+            UIFactory.Bottom(mergeAll, 0f, 70f, 620f, 116f);
+            merge.onClick.AddListener(MergeAll);
+
+            // 어느 맵에서 어떤 원소가 잘 나오는지
+            elementNote = UIFactory.Label("ElementNote", bag, ElementSources(), 36, UiColor.Soft);
+            elementNote.lineSpacing = 1.25f;
+            UIFactory.Top(elementNote.rectTransform, 0f, 494f, 900f, 260f);
+        }
+
+        Text MakeBagWord(Transform bag, int index, string word, float x)
+        {
+            Button button = UIFactory.Button(index == 0 ? "BagEquipment" : "BagElements", bag, null, new Color(0f, 0f, 0f, 0f), out Image hit);
+            UIFactory.Place(hit.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(x - 16f, -54f), new Vector2(136f, 92f));
+            Text label = UIFactory.Label("Label", hit.transform, word, 46, UiColor.Ink);
+            UIFactory.Stretch(label.rectTransform);
+            bagDots[index] = UIFactory.Image("Dot", hit.transform, db.ui.disc, UiColor.Leaf);
+            UIFactory.Center(bagDots[index].rectTransform, 58f, 24f, 24f, 24f);
+            button.onClick.AddListener(() =>
+            {
+                bagTab = index;
+                RefreshEquipment();
+            });
+            return label;
+        }
+
+        string ElementSources()
+        {
+            string text = "스테이지에서 이기면 원소를 얻어요";
+            for (int i = 0; i < db.stages.Count; i++)
+                text += "\n" + db.stages[i].displayName + ":  " + (ElementInfo.IsPlayable(db.stages[i].element) ? ElementInfo.Name(db.stages[i].element) + " 원소가 잘 나와요" : "세 원소가 고르게 나와요");
+            return text;
         }
 
         /// <summary>남는 높이에 맞춰 주인공과 장착 칸을 키운다 (긴 화면에서 가운데가 비어 보이지 않게)</summary>
@@ -515,41 +595,33 @@ namespace ElementMage
             standSlots.Add(bg.rectTransform);
             Text label = UIFactory.Label("Label", bg.transform, EquipmentData.SlotName(slot), 28, UiColor.Dim);
             UIFactory.Stretch(label.rectTransform);
-            Image icon = UIFactory.Image("Icon", bg.transform, null, Color.white);
-            icon.preserveAspect = true;
-            UIFactory.Stretch(icon.rectTransform);
             Image frame = UIFactory.Image("Frame", bg.transform, db.ui.discLine, UiColor.FrameGold);
             UIFactory.Stretch(frame.rectTransform, -5f, -5f, -5f, -5f);
+            Image icon = UIFactory.Image("Icon", bg.transform, null, Color.white);
+            icon.preserveAspect = true;
+            icon.rectTransform.anchorMin = new Vector2(0.09f, 0.10f);
+            icon.rectTransform.anchorMax = new Vector2(0.91f, 0.92f);
+            icon.rectTransform.offsetMin = icon.rectTransform.offsetMax = Vector2.zero;
+            slotLabels[slot] = label;
+            slotBacks[slot] = bg;
             slotIcons[slot] = icon;
             slotFrames[slot] = frame;
-            button.onClick.AddListener(() => Unequip(slot));
+            button.onClick.AddListener(() =>
+            {
+                EquipmentData item = Inventory.Equipped(db, slot);
+                if (item != null) gm.OpenItem(new ItemStack(item, Grade.Normal));
+            });
         }
 
-        EquipmentData FindEquipped(EquipSlot slot)
-        {
-            string id = SaveData.GetEquipped(slot);
-            if (string.IsNullOrEmpty(id)) return null;
-            for (int i = 0; i < db.equipment.Count; i++)
-                if (db.equipment[i] != null && db.equipment[i].Id == id) return db.equipment[i];
-            return null;
-        }
+        /// <summary>합성·구매·장착으로 가진 것이 바뀌었을 때</summary>
+        public void RefreshItems() => RefreshEquipment();
 
-        void Unequip(EquipSlot slot)
+        void MergeAll()
         {
-            EquipmentData item = FindEquipped(slot);
-            if (item == null) return;
-            SaveData.SetEquipped(slot, "");
-            equipInfo.text = item.displayName + " 해제";
-            RefreshEquipment();
-        }
-
-        void ToggleEquip(EquipmentData item)
-        {
-            bool equipped = SaveData.GetEquipped(item.slot) == item.Id;
-            SaveData.SetEquipped(item.slot, equipped ? "" : item.Id);
-            equipInfo.text = item.displayName + (equipped ? " 해제" : " 장착   " + item.Describe());
-            RefreshEquipment();
-            if (!equipped) PopIn.Play(slotIcons[item.slot], 0f, 0.26f, 0.5f);
+            List<ItemStack> made = Inventory.MergeAll(db);
+            if (made.Count == 0) return;
+            gm.RefreshItems();
+            gm.ShowItems("합성 성공!", made);
         }
 
         void RefreshEquipment()
@@ -557,42 +629,42 @@ namespace ElementMage
             int worn = 0;
             foreach (KeyValuePair<EquipSlot, Image> pair in slotIcons)
             {
-                EquipmentData item = FindEquipped(pair.Key);
+                EquipmentData item = Inventory.Equipped(db, pair.Key);
                 pair.Value.sprite = item != null ? item.icon : null;
                 pair.Value.enabled = item != null;
-                slotFrames[pair.Key].color = item != null ? UiColor.FrameGold : UiColor.Frame;
+                slotLabels[pair.Key].enabled = item == null;
+                slotBacks[pair.Key].color = item != null ? GradeInfo.BackOf(Inventory.Best(item.Id)) : UiColor.Rgb(0xf1efdc, 0.92f);
+                slotFrames[pair.Key].color = item != null ? GradeInfo.ColorOf(Inventory.Best(item.Id)) : UiColor.Frame;
                 if (item != null) worn++;
             }
-            equipCount.text = "장착 " + worn + " / " + slotIcons.Count;
 
             for (int i = 0; i < inventoryTiles.Count; i++) Destroy(inventoryTiles[i]);
             inventoryTiles.Clear();
+            bool elements = bagTab == 1, equipMerge = false, elementMerge = false;
             for (int i = 0; i < db.equipment.Count; i++)
             {
-                EquipmentData item = db.equipment[i];
-                if (item == null) continue;
-                bool equipped = SaveData.GetEquipped(item.slot) == item.Id;
-
-                // 칸 전체가 눌리지만, 보이는 것은 아이콘과 이름뿐이다
-                Button button = UIFactory.Button("Item", inventoryGrid, null, new Color(0f, 0f, 0f, 0f), out Image bg);
-                Image icon = UIFactory.Image("Icon", bg.transform, item.icon, Color.white);
-                icon.preserveAspect = true;
-                UIFactory.Top(icon.rectTransform, 0f, 100f, 184f, 184f);
-                button.targetGraphic = icon;
-                if (equipped)
-                {
-                    Image frame = UIFactory.Image("Frame", icon.transform, db.ui.discLine, UiColor.FrameGold);
-                    UIFactory.Stretch(frame.rectTransform, -5f, -5f, -5f, -5f);
-                    Image badge = UIFactory.Disc("Worn", icon.transform, 58f, UiColor.Flame, Color.clear, db.ui.check, 40f);
-                    UIFactory.Place(badge.rectTransform, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(-22f, -22f), new Vector2(58f, 58f));
-                }
-                Text name = UIFactory.Label("Name", bg.transform, item.displayName, 30, equipped ? UiColor.Ink : UiColor.Dim).Fit(20);
-                UIFactory.Top(name.rectTransform, 0f, 220f, 222f, 44f);
-
-                EquipmentData captured = item;
-                button.onClick.AddListener(() => ToggleEquip(captured));
-                inventoryTiles.Add(bg.gameObject);
+                if (db.equipment[i] == null) continue;
+                var kind = new ItemStack(db.equipment[i], Grade.Normal);
+                equipMerge |= Inventory.TryMergeable(kind.Id, out _);
+                if (!elements) AddTile(kind);
             }
+            for (int i = 0; i < ElementInfo.Playable.Length; i++)
+            {
+                var kind = new ItemStack(ElementInfo.Playable[i], Grade.Normal);
+                elementMerge |= Inventory.TryMergeable(kind.Id, out _);
+                if (elements) AddTile(kind);
+            }
+
+            bagDots[0].enabled = equipMerge;
+            bagDots[1].enabled = elementMerge;
+            for (int i = 0; i < bagWords.Length; i++) bagWords[i].color = i == bagTab ? UiColor.Ink : UiColor.Rgb(0x9aa99c);
+            UIFactory.Place(bagLine, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(98f + bagTab * 150f, -92f), new Vector2(108f, 14f));
+            equipCount.text = elements ? "같은 원소 스킬이 강해져요" : "장착 " + worn + " / " + slotIcons.Count;
+            elementNote.enabled = elements;
+            bool any = equipMerge || elementMerge;
+            mergeAll.gameObject.SetActive(any);
+            equipInfo.transform.parent.gameObject.SetActive(!any);
+            equipInfo.text = elements ? "같은 등급 " + db.config.growth.mergeCount + "개를 모으면 합성할 수 있어요" : "장비를 누르면 효과와 등급을 볼 수 있어요";
 
             EquipmentBonus bonus = EquipmentBonus.Compute(db);
             ShowStat(0, bonus.maxHp, "+");
@@ -602,11 +674,28 @@ namespace ElementMage
             ShowStat(4, bonus.area, "+");
         }
 
+        /// <summary>칸 전체가 눌리지만, 보이는 것은 아이콘과 이름뿐이다</summary>
+        void AddTile(ItemStack kind)
+        {
+            bool owned = Inventory.Owned(kind.Id);
+            kind.grade = Inventory.Best(kind.Id);
+            bool equipped = !kind.IsElement && Inventory.Equipped(db, kind.equipment.slot) == kind.equipment;
+            Button button = UIFactory.Button("Item", inventoryGrid, null, new Color(0f, 0f, 0f, 0f), out Image bg);
+            Image icon = ItemTile.Create(bg.transform, db, kind, 176f, owned);
+            UIFactory.Top(icon.rectTransform, 0f, 102f, 176f, 176f);
+            button.targetGraphic = icon;
+            if (Inventory.TryMergeable(kind.Id, out _)) ItemTile.Badge(icon, db.ui.chevron, UiColor.Leaf, 90f);
+            else if (equipped) ItemTile.Badge(icon, db.ui.check, UiColor.Flame);
+            Text name = UIFactory.Label("Name", bg.transform, kind.Name, 30, equipped || kind.IsElement ? UiColor.Ink : UiColor.Dim).Fit(20);
+            UIFactory.Top(name.rectTransform, 0f, 232f, 222f, 44f);
+            button.onClick.AddListener(() => gm.OpenItem(kind));
+            inventoryTiles.Add(bg.gameObject);
+        }
+
         void ShowStat(int index, float value, string sign)
         {
-            int percent = Mathf.RoundToInt(value * 100f);
-            statValues[index].text = (percent > 0 ? sign : "") + percent + "%";
-            statValues[index].color = percent > 0 ? UiColor.Gold : UiColor.Rgb(0x9aa99c);
+            statValues[index].text = (value > 0f ? sign : "") + EquipmentData.Percent(value);
+            statValues[index].color = value > 0f ? UiColor.Gold : UiColor.Rgb(0x9aa99c);
         }
 
         // ------------------------------------------------------------------ 도감 페이지

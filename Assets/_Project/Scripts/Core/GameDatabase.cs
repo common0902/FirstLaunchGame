@@ -87,6 +87,7 @@ namespace ElementMage
         public Sprite sound;
         public Sprite shake;
         public Sprite close;
+        [Tooltip("상점")] public Sprite shop;
 
         [Header("조이스틱")]
         public Sprite joyBase;
@@ -174,6 +175,13 @@ namespace ElementMage
         [Tooltip("화면 밖 바닥 오브 방향 화살표")] public Sprite pickupArrow;
         [Tooltip("정예가 떨어뜨리는 보물상자")] public Sprite chest;
         [Tooltip("열린 보물상자")] public Sprite chestOpen;
+        [Header("상점")]
+        [Tooltip("금화")] public Sprite coin;
+        [Tooltip("장비 상자")] public Sprite equipmentBox;
+        public Sprite equipmentBoxOpen;
+        [Tooltip("원소 상자")] public Sprite elementBox;
+        public Sprite elementBoxOpen;
+        [Header("전투 그림")]
         [Tooltip("정예와 보물상자 발밑의 금빛 고리")] public Sprite eliteRing;
         public Sprite groundTile;
         [Tooltip("흰색 원 (틴트용)")] public Sprite circle;
@@ -186,9 +194,14 @@ namespace ElementMage
         public Sprite fireEmblem;
         public Sprite waterEmblem;
         public Sprite grassEmblem;
+        [Tooltip("가방·상자에서 보이는 원소 그림 (원판 없이 투명하다)")] public Sprite fireItem;
+        public Sprite waterItem;
+        public Sprite grassItem;
         [Tooltip("속박된 적 발밑에 감기는 덩굴")] public Sprite rootBind;
         [Tooltip("씨앗이 터질 때 돋는 새싹")] public Sprite sprout;
         [Tooltip("개화 반응 꽃")] public Sprite bloom;
+        [Tooltip("보스가 쏘아 올리는 용암 덩이")] public Sprite lavaRock;
+        [Tooltip("용암 덩이가 떨어진 자리에 잠시 남는 웅덩이")] public Sprite lavaPool;
 
         [Header("색상")]
         public Color fireColor = new Color(0.94f, 0.48f, 0.2f);

@@ -21,6 +21,28 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 16d2e0aa423c62592bb788cfbf93272d, type: 3}
     - {fileID: 21300000, guid: 9eb19ea772234b78c417742b4e7dd167, type: 3}
   frameTime: 0.075
+  elementLooks:
+  - element: 2
+    looks:
+    - frames:
+      - {fileID: 21300000, guid: 1f6d27044623ab75639587dce327ccf1, type: 3}
+      - {fileID: 21300000, guid: 92cd750dde91cdc4ad051bb534cccc27, type: 3}
+      - {fileID: 21300000, guid: 83ed77c13ef258a9e34d1b722e76ba7f, type: 3}
+      - {fileID: 21300000, guid: 92cd750dde91cdc4ad051bb534cccc27, type: 3}
+  - element: 0
+    looks:
+    - frames:
+      - {fileID: 21300000, guid: 5c987161447ca29babb9f1ff6b665b9c, type: 3}
+      - {fileID: 21300000, guid: 81f0b5c0b480ae1d6d95f6e6be977286, type: 3}
+      - {fileID: 21300000, guid: 8876945736ac6aec8a9c50d5caa75f1b, type: 3}
+      - {fileID: 21300000, guid: 81f0b5c0b480ae1d6d95f6e6be977286, type: 3}
+  - element: 1
+    looks:
+    - frames:
+      - {fileID: 21300000, guid: 3ed6ce48a4527d20a3aca59c54b84ed1, type: 3}
+      - {fileID: 21300000, guid: 052978b725b0e61866a0fc42bf7e28d6, type: 3}
+      - {fileID: 21300000, guid: 80e1ce5fdcb7a22c60f9e63b39fb5e6f, type: 3}
+      - {fileID: 21300000, guid: 052978b725b0e61866a0fc42bf7e28d6, type: 3}
   animator: {fileID: 9100000, guid: 81c8c0b4a784ff64c9deeead657efec6, type: 2}
   tint: {r: 1, g: 1, b: 1, a: 1}
   maxHp: 300
