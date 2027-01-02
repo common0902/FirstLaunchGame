@@ -8,7 +8,8 @@ namespace ElementMage
     public enum Sfx
     {
         None, Tap, Start, LevelUp, Pick, Rare, Xp, XpBig, Magnet, Hit, Pop, Hurt, Heal,
-        Fire, Water, Grass, Ultimate, Reaction, Block, BossWarn, BossDie, Win, Lose
+        Fire, Water, Grass, Ultimate, Reaction, Block, BossWarn, BossDie, Win, Lose,
+        BossSlam, BossRoar
     }
 
     /// <summary>효과음 하나의 파일과 재생 설정 (GameDatabase의 '소리'에서 조정)</summary>

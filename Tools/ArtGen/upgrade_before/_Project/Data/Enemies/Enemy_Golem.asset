@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 999c00428e26da14ea1a4e4eab2ddf54, type: 3}
+  m_Name: Enemy_Golem
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.EnemyData
+  displayName: "\uACE8\uB818"
+  sprite: {fileID: 21300000, guid: dbd7101762868bb418b3b30839db4e83, type: 3}
+  looks:
+  - frames:
+    - {fileID: 21300000, guid: 7a74d8db93cda189b885d5779c0d0543, type: 3}
+    - {fileID: 21300000, guid: dbd7101762868bb418b3b30839db4e83, type: 3}
+    - {fileID: 21300000, guid: a56a388b1eb3b7daa52b28c9b866b11c, type: 3}
+    - {fileID: 21300000, guid: dbd7101762868bb418b3b30839db4e83, type: 3}
+  frameTime: 0.24
+  elementLooks:
+  - element: 2
+    looks:
+    - frames:
+      - {fileID: 21300000, guid: 6ae4c4cc3d97dab2550ed2d8f93d85a9, type: 3}
+      - {fileID: 21300000, guid: 2d86fd8428ded22198bd8eac94399db2, type: 3}
+      - {fileID: 21300000, guid: 591da6bd174cb9d26d5417d280114454, type: 3}
+      - {fileID: 21300000, guid: 2d86fd8428ded22198bd8eac94399db2, type: 3}
+  - element: 0
+    looks:
+    - frames:
+      - {fileID: 21300000, guid: dcbda49fffcc80607a4e2640d96e1d7f, type: 3}
+      - {fileID: 21300000, guid: 3055036d60f9b0737f2da9b0784b5a41, type: 3}
+      - {fileID: 21300000, guid: 99044c93b181cf463f40677ec28da81f, type: 3}
+      - {fileID: 21300000, guid: 3055036d60f9b0737f2da9b0784b5a41, type: 3}
+  - element: 1
+    looks:
+    - frames:
+      - {fileID: 21300000, guid: b869eefacb2f08e4cbd9f6ab4023e550, type: 3}
+      - {fileID: 21300000, guid: 5bdc5808f29344a22958081ee135f518, type: 3}
+      - {fileID: 21300000, guid: 135fc7e147df0a036799d1e2d622f5d1, type: 3}
+      - {fileID: 21300000, guid: 5bdc5808f29344a22958081ee135f518, type: 3}
+  animator: {fileID: 9100000, guid: 8be2fc4633858ca49b985474b5430816, type: 2}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  maxHp: 45
+  moveSpeed: 1.6
+  contactDamage: 8
+  radius: 0.55
+  visualWidth: 2
+  xp: 5
+  orbDropChance: 0.7
+  isBoss: 0
+  isElite: 0

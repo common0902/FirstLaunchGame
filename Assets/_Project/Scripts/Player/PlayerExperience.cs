@@ -13,6 +13,9 @@ namespace ElementMage
         /// <summary>테스트용 경험치 배율</summary>
         public static float DebugXpMultiplier = 1f;
 
+        /// <summary>얻는 경험치의 배율 (강화)</summary>
+        public float Multiplier = 1f;
+
         GameManager gm;
 
         public void Init(GameManager manager)
@@ -31,7 +34,7 @@ namespace ElementMage
 
         public void AddXp(float amount)
         {
-            Xp += amount * DebugXpMultiplier;
+            Xp += amount * Multiplier * DebugXpMultiplier;
             while (Xp >= XpToNext)
             {
                 Xp -= XpToNext;

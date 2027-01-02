@@ -6,15 +6,16 @@ using UnityEngine.UI;
 namespace ElementMage
 {
     /// <summary>
-    /// 레벨업 카드 화면. 후보 수(1~4장)에 맞춰 제목과 카드, 지금 가진 스킬 줄을 한 묶음으로 화면 가운데에 놓는다.
+    /// 레벨업 카드 화면. 후보 수(1~5장)에 맞춰 제목과 카드, 지금 가진 스킬 줄을 한 묶음으로 화면 가운데에 놓는다.
     /// 게임이 일시정지(timeScale 0)된 동안 동작하므로 모든 연출은 unscaled time을 쓴다.
     /// </summary>
     public class LevelUpUI : MonoBehaviour
     {
         const float OpenLockTime = 0.3f;     // 조이스틱을 누르던 손가락이 카드를 잘못 누르지 않게 하는 짧은 잠금
         const float HiddenDelay = 0.45f;     // 3장이 먼저 보인 뒤 히든 카드가 나오기까지의 시간
-        const float CardWidth = 980f, CardHeight = 286f, CardGap = 26f, HeaderHeight = 270f;
-        const float OwnedHeight = 136f, OwnedGap = 34f;      // 카드 아래의 보유 스킬 줄
+        const float CardWidth = 980f, CardHeight = 272f, CardGap = 24f, HeaderHeight = 262f;
+        const float OwnedHeight = 132f, OwnedGap = 30f;      // 카드 아래의 보유 스킬 줄
+        const float RerollHeight = 112f, RerollGap = 34f;    // 맨 아래의 다시 뽑기 버튼 (남은 횟수가 있을 때만)
 
         GameDatabase db;
         RectTransform root, content, rays, header;
@@ -38,6 +39,7 @@ namespace ElementMage
         {
             Image back = UIFactory.Image("LevelUpUI", canvas, null, UiColor.Alpha(UiColor.Scrim, 0.9f), false, true);
             UIFactory.Stretch(back.rectTransform);
+            Mist.Add(back, 1f);
             var ui = back.gameObject.AddComponent<LevelUpUI>();
             ui.db = database;
             ui.dim = back;
@@ -57,7 +59,8 @@ namespace ElementMage
             return ui;
         }
 
-        public void Show(string titleText, string subtitleText, List<LevelUpOption> list, Action<LevelUpOption> picked)
+        /// <param name="rerolls">남은 다시 뽑기 횟수. 0이면 버튼이 없다</param>
+        public void Show(string titleText, string subtitleText, List<LevelUpOption> list, Action<LevelUpOption> picked, int rerolls = 0, Action reroll = null)
         {
             options = list;
             onPicked = picked;
@@ -78,7 +81,12 @@ namespace ElementMage
             SkillManager skills = GameManager.I.Player.Skills;
             bool owned = skills.Actives.Count + skills.Passives.Count > 0;
             if (owned) block += OwnedGap + OwnedHeight;
+            float bottom = block;
+            if (rerolls > 0) block += RerollGap + RerollHeight;
             float top = block * 0.5f + 10f;
+            // 카드가 다섯 장이면 짧은 화면에서 넘치므로 묶음째 조금 줄인다
+            float fit = Mathf.Min(1f, (((RectTransform)root.parent).rect.height - 40f) / block);
+            content.localScale = new Vector3(fit, fit, 1f);
             UIFactory.Center(header, 0f, top - HeaderHeight * 0.5f + 10f, 1080f, HeaderHeight);
             UIFactory.Center(rays, 0f, top - HeaderHeight * 0.5f + 40f, 1240f, 1240f);
             PopIn.Play(title, 0f, 0.34f, 0.4f);
@@ -106,9 +114,18 @@ namespace ElementMage
             if (owned)
             {
                 RectTransform row = BuildOwned(skills);
-                UIFactory.Center(row, 0f, top - block + OwnedHeight * 0.5f, CardWidth, OwnedHeight);
+                UIFactory.Center(row, 0f, top - bottom + OwnedHeight * 0.5f, CardWidth, OwnedHeight);
                 cards.Add(row.gameObject);
                 PopIn.Play(row, 0.1f, 0.24f, 0.9f, -40f);
+            }
+
+            if (rerolls > 0)
+            {
+                Button again = UIFactory.BigButton("Reroll", content, "다시 뽑기  " + rerolls, 46, out _, out _, ButtonTone.Blue);
+                var rt = (RectTransform)again.transform;
+                UIFactory.Center(rt, 0f, top - block + RerollHeight * 0.5f, 400f, RerollHeight);
+                again.onClick.AddListener(() => { if (!InputLocked) reroll?.Invoke(); });
+                cards.Add(again.gameObject);
             }
 
             lockTimer = OpenLockTime;
@@ -235,7 +252,7 @@ namespace ElementMage
         {
             if (sprite == null)
             {
-                Image slot = UIFactory.Image("Slot", row, db.ui.disc, UiColor.Alpha(UiColor.Paper, 0.1f));
+                Image slot = UIFactory.Image("Slot", row, db.roundedRect, UiColor.Alpha(UiColor.Paper, 0.1f), true);
                 UIFactory.Center(slot.rectTransform, x * fit, 0f, size * 0.8f * fit, size * 0.8f * fit);
                 return;
             }
@@ -256,31 +273,34 @@ namespace ElementMage
             RectTransform body = UIFactory.Panel("Body", card, option.isHidden ? art.cardGold : art.card, 0.42f, true);
             UIFactory.Stretch(body);
 
-            // 아이콘과 레벨 점
+            // 스킬 그림: 전투에서 보이는 모습 그대로
             Image icon = UIFactory.Image("Icon", body, option.icon, Color.white);
             icon.preserveAspect = true;
+            UIFactory.Corner(icon.rectTransform, 134f, CardHeight * 0.5f - 6f, 228f, 228f);
+
+            // 글자
+            const float left = 270f;
+            Vector2 corner = new Vector2(0f, 1f), pivot = new Vector2(0f, 0.5f);
+            Text name = UIFactory.Label("Name", body, option.title, 56, UiColor.Ink, TextAnchor.MiddleLeft);
+            UIFactory.Place(name.rectTransform, corner, pivot, new Vector2(left, -56f), new Vector2(500f, 70f));
+            // 종류와 단계 점을 한 줄에
+            float x = left;
+            if (!string.IsNullOrEmpty(option.tag))
+            {
+                UIFactory.Pill("Tag", body, option.tag, 27, accent, UiColor.Paper, out Image tagBack);
+                UIFactory.Place(tagBack.rectTransform, corner, pivot, new Vector2(left, -110f), tagBack.rectTransform.sizeDelta);
+                x += tagBack.rectTransform.sizeDelta.x + 26f;
+            }
             int max = option.type == LevelUpOptionType.Skill ? option.skill.MaxLevel : option.type == LevelUpOptionType.Passive ? option.passive.maxLevel : 0;
-            UIFactory.Corner(icon.rectTransform, 126f, max > 0 ? 121f : 138f, 186f, 186f);
             for (int i = 0; i < max; i++)
             {
                 Image dot = UIFactory.Image("Dot", body, art.disc,
                     i < option.nextLevel - 1 ? accent : i == option.nextLevel - 1 ? UiColor.GoldDeep : UiColor.Rgb(0xd3d6bd));
-                UIFactory.Corner(dot.rectTransform, 126f + (i - (max - 1) * 0.5f) * 25f, 242f, 18f, 18f);
+                UIFactory.Corner(dot.rectTransform, x + 9f + i * 26f, 110f, 18f, 18f);
             }
-
-            // 글자
-            const float left = 246f;
-            Vector2 corner = new Vector2(0f, 1f), pivot = new Vector2(0f, 0.5f);
-            if (!string.IsNullOrEmpty(option.tag))
-            {
-                UIFactory.Pill("Tag", body, option.tag, 29, accent, UiColor.Paper, out Image tagBack);
-                UIFactory.Place(tagBack.rectTransform, corner, pivot, new Vector2(left, -56f), tagBack.rectTransform.sizeDelta);
-            }
-            Text name = UIFactory.Label("Name", body, option.title, 56, UiColor.Ink, TextAnchor.MiddleLeft);
-            UIFactory.Place(name.rectTransform, corner, pivot, new Vector2(left, -118f), new Vector2(690f, 70f));
-            Text desc = UIFactory.Label("Description", body, UIFactory.Clean(option.description), 32, UiColor.InkDim, TextAnchor.UpperLeft).Fit(24);
+            Text desc = UIFactory.Label("Description", body, UIFactory.Clean(option.description), 35, UiColor.InkDim, TextAnchor.UpperLeft).Fit(24);
             desc.lineSpacing = 1.05f;
-            UIFactory.Place(desc.rectTransform, corner, new Vector2(0f, 1f), new Vector2(left, -156f), new Vector2(694f, 112f));
+            UIFactory.Place(desc.rectTransform, corner, new Vector2(0f, 1f), new Vector2(left, -144f), new Vector2(676f, 108f));
 
             if (option.isNew || option.isHidden)
             {

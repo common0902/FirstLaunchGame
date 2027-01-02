@@ -43,6 +43,7 @@ namespace ElementMage
     {
         [Header("그림")]
         [Tooltip("게임 로고")] public Sprite logo;
+        [Tooltip("밤 풍경 위에 쓰는 밝은 로고")] public Sprite logoLight;
         [Tooltip("장비·도감 화면의 배경 그림")] public Sprite lobbyBack;
         [Tooltip("장비 화면에 크게 세우는 주인공 그림")] public Sprite hero;
         [Tooltip("주인공 뒤의 마법진 (틴트용)")] public Sprite rune;
@@ -88,6 +89,7 @@ namespace ElementMage
         public Sprite shake;
         public Sprite close;
         [Tooltip("상점")] public Sprite shop;
+        [Tooltip("광고 보기")] public Sprite ad;
 
         [Header("조이스틱")]
         public Sprite joyBase;
@@ -124,6 +126,11 @@ namespace ElementMage
         [Tooltip("반짝이는 별 (틴트용)")] public Sprite star;
         [Tooltip("흩날리는 잎 (틴트용)")] public Sprite leaf;
         [Tooltip("튀는 물방울 (틴트용)")] public Sprite drop;
+        [Tooltip("솟구치는 불기둥. 끝까지 넘기면 처음과 이어진다")] public Sprite[] column;
+        [Tooltip("푸른 불기둥")] public Sprite[] columnBlue;
+        [Tooltip("운석이 떨어진 자리의 달아오른 금")] public Sprite crater;
+        [Tooltip("푸른 금")] public Sprite craterBlue;
+        [Tooltip("튀는 돌조각")] public Sprite rock;
     }
 
     /// <summary>
@@ -143,6 +150,8 @@ namespace ElementMage
 
         [Header("로비 (스테이지·장비 — 내용과 수치는 임시 테스트 값)")]
         public List<StageData> stages = new List<StageData>();
+        /// <summary>"2-3 여명 폐허"처럼 챕터와 순서를 붙인 이름</summary>
+        public string StageTitle(int index) => (index / StageData.PerChapter + 1) + "-" + (index % StageData.PerChapter + 1) + "  " + stages[index].displayName;
         public List<EquipmentData> equipment = new List<EquipmentData>();
         public Sprite tabEquipIcon;
         public Sprite tabBattleIcon;
@@ -177,10 +186,33 @@ namespace ElementMage
         [Tooltip("열린 보물상자")] public Sprite chestOpen;
         [Header("상점")]
         [Tooltip("금화")] public Sprite coin;
+        [Tooltip("보석")] public Sprite gem;
+        [Tooltip("로비의 의뢰 버튼")] public Sprite questIcon;
+        [Tooltip("강화 탭의 그림 (UpgradeKind 순서)")] public Sprite[] upgradeIcons;
+        [Tooltip("한 판 안에서 얻는 유물의 그림 (RelicKind 순서)")] public Sprite[] relicIcons;
+        [Tooltip("초롱꽃 유물의 반딧불이 (날갯짓 두 장)")] public Sprite[] firefly;
         [Tooltip("장비 상자")] public Sprite equipmentBox;
         public Sprite equipmentBoxOpen;
         [Tooltip("원소 상자")] public Sprite elementBox;
         public Sprite elementBoxOpen;
+        [Tooltip("고급 장비 상자")] public Sprite equipmentBoxPremium;
+        public Sprite equipmentBoxPremiumOpen;
+        [Tooltip("고급 원소 상자")] public Sprite elementBoxPremium;
+        public Sprite elementBoxPremiumOpen;
+        [Tooltip("왕실 장비 상자")] public Sprite equipmentBoxRoyal;
+        public Sprite equipmentBoxRoyalOpen;
+        [Tooltip("왕실 원소 상자")] public Sprite elementBoxRoyal;
+        public Sprite elementBoxRoyalOpen;
+        [Tooltip("뚜껑이 살짝 들려 빛이 새는 상자 (일반·고급·왕실 순서로 장비, 원소)")] public Sprite[] boxAjar;
+        [Tooltip("보석 상품의 그림 (적은 것부터)")] public Sprite[] gemPacks;
+        [Tooltip("금화 상품의 그림 (적은 것부터)")] public Sprite[] goldPacks;
+        public Sprite BoxAjar(bool element, BoxTier tier) => boxAjar[(int)tier * 2 + (element ? 1 : 0)];
+        public Sprite Box(bool element, BoxTier tier, bool open)
+        {
+            if (tier == BoxTier.Royal) return element ? open ? elementBoxRoyalOpen : elementBoxRoyal : open ? equipmentBoxRoyalOpen : equipmentBoxRoyal;
+            if (tier == BoxTier.Premium) return element ? open ? elementBoxPremiumOpen : elementBoxPremium : open ? equipmentBoxPremiumOpen : equipmentBoxPremium;
+            return element ? open ? elementBoxOpen : elementBox : open ? equipmentBoxOpen : equipmentBox;
+        }
         [Header("전투 그림")]
         [Tooltip("정예와 보물상자 발밑의 금빛 고리")] public Sprite eliteRing;
         public Sprite groundTile;
@@ -202,6 +234,8 @@ namespace ElementMage
         [Tooltip("개화 반응 꽃")] public Sprite bloom;
         [Tooltip("보스가 쏘아 올리는 용암 덩이")] public Sprite lavaRock;
         [Tooltip("용암 덩이가 떨어진 자리에 잠시 남는 웅덩이")] public Sprite lavaPool;
+        [Tooltip("보스가 땅에서 솟게 하는 뿌리 (보스마다 정한 그림이 없을 때)")] public Sprite rootSpike;
+        public BossArt bossArt = new BossArt();
 
         [Header("색상")]
         public Color fireColor = new Color(0.94f, 0.48f, 0.2f);

@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20bb47e78b962e840a2efacb729b7e5b, type: 3}
+  m_Name: Stage_15
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.StageData
+  displayName: "\uC6D4\uAD11 \uD3D0\uD5C8"
+  description: "\uB2EC\uB450\uAEBC\uBE44\uAC00 \uB6F0\uB294 \uBC24.\n\uB2EC\uD574\uD30C\uB9AC\uAC00 \uBE5B\uBC29\uC6B8\uC744 \uC3DC\uB2E4"
+  region: "\uD3D0\uD5C8"
+  groundTint: {r: 1, g: 1, b: 1, a: 1}
+  grounds:
+  - {fileID: 21300000, guid: 58e045b0c1808270ce683e3b42f5ad3f, type: 3}
+  - {fileID: 21300000, guid: 3412ebfde883bd516793c61d862bd51f, type: 3}
+  - {fileID: 21300000, guid: 3d74443da971d25383507e175ab8ab7d, type: 3}
+  - {fileID: 21300000, guid: 55d89c8b14de99a1b543a99131f89f8f, type: 3}
+  gradeDark: {r: 0.12156863, g: 0.19215687, b: 0.34117648, a: 1}
+  gradeLight: {r: 0.8117647, g: 0.89411765, b: 0.972549, a: 1}
+  grade: 0.66
+  night: 1
+  preview: {fileID: 21300000, guid: 47d589565966eff76d2fac09788939e2, type: 3}
+  moteColor: {r: 0.86, g: 0.95, b: 1, a: 1}
+  moteSpeed: -1.6
+  props: []
+  path: {fileID: 21300000, guid: aff0ea63e0d0c7c6ea1655f5308a8ff3, type: 3}
+  pathProps: []
+  element: 0
+  extraSpawns:
+  - enemy: {fileID: 11400000, guid: 34cb616412bd173749f487bc2f1ecc83, type: 2}
+    startTime: 50
+    endTime: 0
+    weight: 0.35
+  - enemy: {fileID: 11400000, guid: fdf4f466218be103e1828516e15ff1d6, type: 2}
+    startTime: 220
+    endTime: 0
+    weight: 0.25
+  - enemy: {fileID: 11400000, guid: a22e32d1832fc3bb55ffb9c82f16fb44, type: 2}
+    startTime: 95
+    endTime: 0
+    weight: 0.25
+  - enemy: {fileID: 11400000, guid: 338a5a8f3edb6433dd9b7a9194f43003, type: 2}
+    startTime: 180
+    endTime: 0
+    weight: 0.25
+  - enemy: {fileID: 11400000, guid: 73478fbb60535bacb36f4fa95611b118, type: 2}
+    startTime: 290
+    endTime: 0
+    weight: 0.2
+  boss: {fileID: 11400000, guid: 0feed02fdbde09c02808f37b00793a2b, type: 2}
+  equipmentOdds:
+    normal: 0.18
+    rare: 0.34
+    hero: 0.34
+    legend: 0.14
+    unique: 0.0
+  enemyHpMultiplier: 1.8
+  enemyDamageMultiplier: 1.65
+  spawnRateMultiplier: 1.1

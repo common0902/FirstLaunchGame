@@ -11,6 +11,21 @@ namespace ElementMage
     public struct EquipmentBonus
     {
         public float maxHp, damage, cooldown, moveSpeed, area;
+        /// <summary>강화에서만 얻는 것: 받는 피해 감소, 경험치, 줍는 거리</summary>
+        public float guard, xp, pickup;
+
+        /// <summary>한 판에 실제로 적용하는 값: 장비 + 강화</summary>
+        public static EquipmentBonus ForRun(GameDatabase db)
+        {
+            EquipmentBonus bonus = Compute(db);
+            bonus.maxHp += Upgrades.Value(UpgradeKind.Health);
+            bonus.damage += Upgrades.Value(UpgradeKind.Power);
+            bonus.moveSpeed += Upgrades.Value(UpgradeKind.Speed);
+            bonus.guard = Upgrades.Value(UpgradeKind.Guard);
+            bonus.xp = Upgrades.Value(UpgradeKind.Learn);
+            bonus.pickup = Upgrades.Value(UpgradeKind.Reach);
+            return bonus;
+        }
 
         public static EquipmentBonus Compute(GameDatabase db)
         {

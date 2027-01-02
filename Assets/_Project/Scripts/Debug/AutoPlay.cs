@@ -156,13 +156,13 @@ namespace ElementMage
                     if (!startShot)
                     {
                         startShot = true;
-                        // 로비의 세 페이지를 차례로 찍는다
-                        for (int p = 0; p < 3; p++)
+                        // 로비의 페이지를 차례로 찍는다
+                        for (int p = 0; p < LobbyUI.PageCount; p++)
                         {
                             gm.Lobby.DebugShowPage(p);
                             Capture("00_lobby_page" + p);
                         }
-                        gm.Lobby.DebugShowPage(1);
+                        gm.Lobby.DebugShowPage(LobbyUI.PageHome);
                     }
                     // EM_AUTOPLAY = "fire+water", "grass+grass" 같은 형식
                     string[] parts = mode.Split('+');

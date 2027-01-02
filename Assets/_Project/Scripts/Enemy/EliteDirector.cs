@@ -11,17 +11,18 @@ namespace ElementMage
     {
         const float LateLimit = 5f;      // 이보다 늦은 등장은 건너뛴다 (테스트 키로 시간을 건너뛰었을 때 한꺼번에 나오지 않게)
 
-        static readonly Color EliteArrow = new Color(0.86f, 0.42f, 0.24f), ChestArrow = new Color(0.95f, 0.68f, 0.2f);
+        static readonly Color EliteArrow = new Color(0.86f, 0.42f, 0.24f), ChestArrow = new Color(0.95f, 0.68f, 0.2f), BossArrow = new Color(0.86f, 0.3f, 0.2f);
 
         GameManager gm;
         int next;
-        EdgeArrow eliteArrow, chestArrow;
+        EdgeArrow eliteArrow, chestArrow, bossArrow;
 
         public void Init(GameManager manager)
         {
             gm = manager;
             eliteArrow = new EdgeArrow(gm, transform, "EliteArrow");
             chestArrow = new EdgeArrow(gm, transform, "ChestArrow");
+            bossArrow = new EdgeArrow(gm, transform, "BossArrow");
         }
 
         void Update()
@@ -61,6 +62,10 @@ namespace ElementMage
             Vector2 target = Vector2.zero;
             eliteArrow.Point(playing && NearestElite(gm.Player.Position, out target), target, EliteArrow);
             chestArrow.Point(playing && TreasureChest.TryNearest(gm.Player.Position, out target), target, ChestArrow);
+            // 싸움터가 화면보다 넓어서 보스가 화면 밖에 있을 때가 있다
+            Enemy boss = gm.BossPhase ? gm.Spawner.Boss : null;
+            bool away = playing && boss != null && !boss.IsDead && !boss.Hidden;
+            bossArrow.Point(away, away ? boss.Position : target, BossArrow, 1.4f);
         }
 
         static bool NearestElite(Vector2 from, out Vector2 pos)
@@ -93,7 +98,8 @@ namespace ElementMage
         }
 
         /// <param name="hasTarget">false면 숨긴다. 목표가 화면 안에 있어도 숨는다</param>
-        public void Point(bool hasTarget, Vector2 target, Color color)
+        /// <param name="body">목표의 크기. 이만큼 화면 밖으로 나가야 보인다</param>
+        public void Point(bool hasTarget, Vector2 target, Color color, float body = -0.3f)
         {
             bool show = false;
             if (hasTarget)
@@ -101,7 +107,7 @@ namespace ElementMage
                 Vector2 cam = gm.Cam.transform.position;
                 Vector2 half = Gfx.ViewHalfExtents;
                 Vector2 rel = target - cam;
-                bool onScreen = Mathf.Abs(rel.x) < half.x - 0.3f && Mathf.Abs(rel.y) < half.y - 0.3f;
+                bool onScreen = Mathf.Abs(rel.x) < half.x + body && Mathf.Abs(rel.y) < half.y + body;
                 if (!onScreen && rel.sqrMagnitude > 0.01f)
                 {
                     show = true;

@@ -86,11 +86,11 @@ namespace ElementMage
             Gfx.SetDiameter(warningRing.transform, warningRing.sprite, radius * 2f);
             rock.sprite = final && skill.Data.subSprite != null ? skill.Data.subSprite : skill.Data.mainSprite;
             // 운석 크기는 폭발 범위를 따라가되, 화면을 가리지 않게 상한을 둔다
-            Gfx.SetDiameter(rock.transform, rock.sprite, Mathf.Min(radius * (final ? 0.95f : 0.85f), final ? 2.8f : 2.2f));
+            Gfx.SetDiameter(rock.transform, rock.sprite, Mathf.Min(radius * (final ? 1.2f : 1.1f), final ? 3.4f : 2.7f));
             // 운석 스프라이트는 머리가 아래를 향한다 → 낙하 방향에 맞춰 회전
             rock.transform.rotation = Quaternion.Euler(0f, 0f, Gfx.Angle(-FallOffset) + 90f);
-            Gfx.SetDiameter(rockGlow.transform, rockGlow.sprite, Mathf.Min(radius * 2f, 5f));
-            rockGlow.color = Gfx.WithAlpha(color, 0.5f);
+            Gfx.SetDiameter(rockGlow.transform, rockGlow.sprite, Mathf.Min(radius * 2.6f, 6.5f));
+            rockGlow.color = Gfx.WithAlpha(color, 0.6f);
             trailTimer = 0f;
             tailTimer = 0f;
             Apply(0f);
@@ -108,8 +108,8 @@ namespace ElementMage
                 tailTimer -= dt;
                 if (tailTimer <= 0f)
                 {
-                    tailTimer = 0.045f;
-                    Fx.Tail(rock.transform.position, -FallOffset.normalized, Mathf.Min(radius * 1.15f, 2.6f), final, 0.24f, Gfx.OrderFx + 1);
+                    tailTimer = 0.035f;
+                    Fx.Tail(rock.transform.position, -FallOffset.normalized, Mathf.Min(radius * 1.6f, 3.8f), final, 0.3f, Gfx.OrderFx + 1);
                 }
                 trailTimer -= dt;
                 if (trailTimer <= 0f)
@@ -129,23 +129,33 @@ namespace ElementMage
             }
 
             AreaDamage.Circle(target, radius, damage, Element.Fire);
-            Fx.Explosion(target, radius, color);
-            // 착탄: 큰 섬광 + 이중 충격파 + 사방으로 튀는 불똥 + 오래 남는 그을음
-            Fx.Glow(target, radius * 4f, Gfx.WithAlpha(color, 0.55f), 0.32f);
-            Vfx.Sparks(target, Color.Lerp(color, Color.white, 0.5f), 12, radius * 4f, radius * 9f);
-            Vfx.Burst(target, color, 10, radius * 2f, radius * 5f, 0.14f, 0.3f, 0.4f, 0.8f);
-            Vfx.SmokePuff(target, Gfx.SmokeColor(0.2f), 3, radius * 0.6f, radius * 1.1f, 1.1f);
-            Fx.Decal(target, radius * 0.95f, Gfx.WithAlpha(UiColor.Outline, 0.16f), 3.2f);
-            Fx.Shockwave(target, radius * 1.15f, Gfx.WithAlpha(Color.Lerp(color, Color.white, 0.4f), 0.8f), 0.38f);
-            Vfx.Stars(target, new Color(1f, 0.97f, 0.86f), 5, radius, 0.8f);
-            Juice.Shake(final ? 0.6f : 0.42f);
-            Juice.HitStop(final ? 0.07f : 0.05f);
-            if (final)
-            {
-                Fx.Shockwave(target, radius * 1.3f, color, 0.4f);
-                Fx.Glow(target, radius * 5.5f, Gfx.WithAlpha(color, 0.4f), 0.45f);
-            }
+            Impact();
             Release();
+        }
+
+        /// <summary>착탄: 땅이 갈라지고 불길이 솟으며 돌조각과 불똥이 사방으로 튄다. 피해 범위는 그대로이고 그림만 크다</summary>
+        void Impact()
+        {
+            Color hot = Color.Lerp(color, Color.white, 0.5f);
+            Fx.Explosion(target, radius * 1.12f, color);
+            Fx.Crater(target, radius * (final ? 1.15f : 1.4f), final, final ? 1.7f : 2.4f);      // 많이 떨어질수록 금방 식어서 바닥이 어지럽지 않다
+            Pool<FireGeyser>.Get().Launch(target, radius * 1.3f, 1.6f + radius * 1.7f, final, 0.5f);
+            // 번쩍: 한순간 하얗게 타오른다
+            GameDatabase db = GameManager.Db;
+            float k = Gfx.ScaleForWidth(db.softCircle, radius * 3.2f);
+            SpriteFx.Play(db.softCircle, target, 0f, Vector3.one * k, Vector3.one * k * 0.55f, Gfx.WithAlpha(Color.Lerp(color, Color.white, 0.75f), 0.95f), Gfx.WithAlpha(color, 0f), 0.16f, Gfx.OrderFx + 3, 0f, true);
+            Fx.Glow(target, radius * 5f, Gfx.WithAlpha(color, 0.75f), 0.45f);
+            Vfx.Rocks(target, final ? new Color(0.78f, 0.88f, 1f) : Color.white, final ? 12 : 8, 4f + radius * 2f, 8f + radius * 3.2f, 0.28f + radius * 0.1f);
+            Vfx.Sparks(target, hot, final ? 20 : 15, radius * 4.5f, radius * 10f);
+            Vfx.Burst(target, color, final ? 18 : 13, radius * 2f, radius * 6f, 0.16f, 0.36f, 0.45f, 0.9f);
+            Vfx.SmokePuff(target, Gfx.SmokeColor(0.24f), 4, radius * 0.8f, radius * 1.15f, 1.2f);
+            Vfx.Stars(target, new Color(1f, 0.97f, 0.86f), 6, radius * 1.1f, 0.9f);
+            Fx.Decal(target, radius * 1.1f, Gfx.WithAlpha(UiColor.Outline, 0.5f), 3.4f);
+            // 빠른 고리와 느린 고리가 겹쳐 퍼진다
+            Fx.Shockwave(target, radius * 1.25f, Gfx.WithAlpha(hot, 0.95f), 0.26f);
+            Fx.Shockwave(target, radius * (final ? 1.9f : 1.6f), Gfx.WithAlpha(color, 0.8f), 0.5f);
+            Juice.Shake(final ? 0.72f : 0.52f);
+            Juice.HitStop(final ? 0.085f : 0.06f);
         }
 
         void Apply(float t)
@@ -158,6 +168,80 @@ namespace ElementMage
             warning.color = Gfx.WithAlpha(color, 0.06f + 0.12f * t + 0.05f * blink);
             warningRing.color = Gfx.WithAlpha(color, 0.3f + 0.35f * t);
             Gfx.SetDiameter(warningRing.transform, warningRing.sprite, radius * 2f * Mathf.Lerp(1.35f, 1f, t));
+        }
+    }
+
+    /// <summary>땅에서 한 번 솟구쳤다 스러지는 불길</summary>
+    public class FireGeyser : Pooled
+    {
+        readonly FireColumn column = new FireColumn();
+        float time, duration, width, height;
+        Vector2 pos;
+
+        protected override void OnCreated() => column.Create(transform, Gfx.OrderEnemy + 2);      // 적 위, 주인공 아래
+
+        public void Launch(Vector2 at, float columnWidth, float columnHeight, bool blue, float seconds)
+        {
+            pos = at;
+            width = columnWidth;
+            height = columnHeight;
+            duration = seconds;
+            time = 0f;
+            transform.position = at;
+            column.Use(blue);
+            Draw();
+        }
+
+        void Update()
+        {
+            time += Time.deltaTime;
+            if (time >= duration) { Release(); return; }
+            column.Advance(Time.deltaTime * 20f);
+            Draw();
+        }
+
+        void Draw()
+        {
+            float t = time / duration, rise = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.3f), 3f), fall = Mathf.Clamp01((t - 0.4f) / 0.6f);
+            column.Place(pos + Vector2.down * width * 0.12f, width * (1f - 0.65f * fall * fall), height * rise * (1f + 0.12f * fall), 1f - fall * fall);
+        }
+    }
+
+    /// <summary>바닥에 밑동을 둔 불기둥 그림. 크기를 바꿔도 밑동은 제자리에 있다. (운석의 불길과 화염 기둥이 함께 쓴다)</summary>
+    public class FireColumn
+    {
+        const float Base = 0.14f;      // 그림 아래의 빈 자리
+        const float Tip = 832f / 704f; // 몸통 위로 갈라져 옅어지는 불길만큼 그림이 더 길다
+        SpriteRenderer sr;
+        Sprite[] frames;
+        float phase;
+
+        public void Create(Transform parent, int order) => sr = Gfx.NewSprite("Column", parent, null, order, Color.white);
+
+        public void Use(bool blue)
+        {
+            FxArt art = GameManager.Db.fx;
+            frames = blue ? art.columnBlue : art.column;
+            phase = Random.Range(0f, 8f);
+            Advance(0f);
+        }
+
+        public void Advance(float amount)
+        {
+            if (frames == null || frames.Length == 0) return;
+            phase = Mathf.Repeat(phase + amount, frames.Length);
+            sr.sprite = frames[Mathf.Min((int)phase, frames.Length - 1)];
+        }
+
+        /// <param name="foot">밑동의 자리</param>
+        public void Place(Vector2 foot, float width, float height, float alpha)
+        {
+            if (sr.sprite == null) return;
+            Vector2 size = sr.sprite.bounds.size;
+            float ky = Mathf.Max(0.01f, height * Tip / size.y);
+            sr.transform.localScale = new Vector3(Mathf.Max(0.01f, width / size.x), ky, 1f);
+            sr.transform.position = foot + Vector2.up * (size.y * 0.5f - Base) * ky;
+            sr.color = new Color(1f, 1f, 1f, alpha);
         }
     }
 }

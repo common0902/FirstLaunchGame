@@ -1,0 +1,431 @@
+fileFormatVersion: 2
+guid: 7c998d66f646e4d2f654fb788cdfcae4
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 640
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: WingL
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 162
+        width: 193
+        height: 434
+      alignment: 9
+      pivot: {x: 0.78736, y: 0.57114}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2fc4603eea678e2c1479ddbe5bba53d
+      internalID: -1643838474681832951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WingR
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 162
+        width: 193
+        height: 434
+      alignment: 9
+      pivot: {x: 0.21368, y: 0.56884}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff4f2b005693bd95af341a89c327a7ed
+      internalID: 7169570975107031845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FootL
+      rect:
+        serializedVersion: 2
+        x: 507
+        y: 42
+        width: 60
+        height: 116
+      alignment: 9
+      pivot: {x: 0.49408, y: 0.66358}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abc605e49cc295c704f8372a2dae1c22
+      internalID: 4553072980468150695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FootR
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 43
+        width: 61
+        height: 115
+      alignment: 9
+      pivot: {x: 0.5009, y: 0.66935}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7263cd18ff9c04ee681bf7d83643320d
+      internalID: 916569545982993955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Body
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 253
+        width: 259
+        height: 343
+      alignment: 9
+      pivot: {x: 0.50039, y: 0.03977}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1288386fcceb8398c97228e1de328d30
+      internalID: 2856384414595141597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EarL
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 4
+        width: 117
+        height: 154
+      alignment: 9
+      pivot: {x: 0.55427, y: 0.22768}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afb575c46f044dea8b2e538cef3f67a1
+      internalID: 1160878034532063969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EarR
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3
+        width: 116
+        height: 155
+      alignment: 9
+      pivot: {x: 0.45129, y: 0.22621}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc331a89e537bce5723fba8b4d16f257
+      internalID: -8401391534981565835
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Head
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 367
+        width: 289
+        height: 229
+      alignment: 9
+      pivot: {x: 0.50035, y: 0.1667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff3224120aa91ba8e6ca9b74011bea0d
+      internalID: 6568185232572686421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mouth
+      rect:
+        serializedVersion: 2
+        x: 687
+        y: 95
+        width: 52
+        height: 63
+      alignment: 9
+      pivot: {x: 0.51154, y: 0.8796}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77d65a4fffe402c6ab03b308e0c6cb28
+      internalID: -6702468025147701981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Beak
+      rect:
+        serializedVersion: 2
+        x: 636
+        y: 87
+        width: 47
+        height: 71
+      alignment: 9
+      pivot: {x: 0.50213, y: 0.86592}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e9855e698798ee84a79a49d4baec130
+      internalID: -6857176584077226495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Eyes
+      rect:
+        serializedVersion: 2
+        x: 241
+        y: 16
+        width: 262
+        height: 142
+      alignment: 9
+      pivot: {x: 0.49847, y: 0.50014}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0340e88625061c8f0c277902120a991a
+      internalID: 8124606301483644851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BrowL
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 108
+        width: 98
+        height: 50
+      alignment: 9
+      pivot: {x: 0.47046, y: 0.4725}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4aa9045b2cab16087551a725ad3e3fe0
+      internalID: -2994668669873231947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BrowR
+      rect:
+        serializedVersion: 2
+        x: 743
+        y: 108
+        width: 98
+        height: 50
+      alignment: 9
+      pivot: {x: 0.53158, y: 0.4725}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5e8d79d7027eac7e277683137d816f2
+      internalID: 6585297050187726461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      WingL: -1643838474681832951
+      WingR: 7169570975107031845
+      FootL: 4553072980468150695
+      FootR: 916569545982993955
+      Body: 2856384414595141597
+      EarL: 1160878034532063969
+      EarR: -8401391534981565835
+      Head: 6568185232572686421
+      Mouth: -6702468025147701981
+      Beak: -6857176584077226495
+      Eyes: 8124606301483644851
+      BrowL: -2994668669873231947
+      BrowR: 6585297050187726461
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

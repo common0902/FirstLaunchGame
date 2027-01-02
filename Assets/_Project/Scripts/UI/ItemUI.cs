@@ -178,19 +178,18 @@ namespace ElementMage
         }
     }
 
-    /// <summary>얻은 장비·원소를 보여 주는 화면. 상자를 주면 들썩이다 열리면서 나온다. 아무 곳이나 누르면 닫힌다.</summary>
+    /// <summary>합성해서 얻은 장비·원소를 보여 주는 화면. 아무 곳이나 누르면 닫힌다.</summary>
     public class RewardUI : MonoBehaviour
     {
-        const float OpenTime = 0.55f, TileDelay = 0.07f, Dim = 1f, BoxY = -230f, BoxHeight = 440f;
+        const float StartTime = 0.12f, TileDelay = 0.07f, Dim = 1f;
         const int Columns = 4;
 
         GameDatabase db;
         RectTransform root, content, rays, hint;
-        Image dim, box, flash;
+        Image dim, flash;
         Text title;
-        Sprite openSprite;
         readonly List<GameObject> made = new List<GameObject>();
-        float time, readyTime, startAt;
+        float time, readyTime;
         bool opened, bright;
 
         public bool IsOpen => root != null && root.gameObject.activeSelf;
@@ -199,6 +198,7 @@ namespace ElementMage
         {
             Image back = UIFactory.Image("RewardUI", canvas, null, UiColor.Alpha(UiColor.Night, Dim), false, true);
             UIFactory.Stretch(back.rectTransform);
+            Mist.Add(back, 0.3f);
             var ui = back.gameObject.AddComponent<RewardUI>();
             ui.db = database;
             ui.dim = back;
@@ -212,22 +212,16 @@ namespace ElementMage
             ui.flash = UIFactory.Image("Flash", ui.content, database.softCircle, Color.clear);
             ui.title = UIFactory.Label("Title", ui.content, "", 112, UiColor.MenuOn).Bold();
             UIFactory.Center(ui.title.rectTransform, 0f, 700f, 1040f, 150f);
-            ui.box = UIFactory.Image("Box", ui.content, null, Color.white);
-            ui.box.preserveAspect = true;
             ui.hint = UIFactory.Label("Hint", ui.content, "눌러서 계속하기", 50, UiColor.Paper).rectTransform;
             ui.root.gameObject.SetActive(false);
             return ui;
         }
 
-        public void Show(string titleText, List<ItemStack> items, Sprite closedBox, Sprite openBox)
+        public void Show(string titleText, List<ItemStack> items)
         {
             for (int i = 0; i < made.Count; i++) Destroy(made[i].transform.parent.gameObject);
             made.Clear();
             title.text = titleText;
-            openSprite = openBox;
-            box.enabled = closedBox != null;
-            box.sprite = closedBox;
-            startAt = closedBox != null ? OpenTime : 0.12f;
             opened = false;
             time = 0f;
 
@@ -243,11 +237,10 @@ namespace ElementMage
             else BuildGrid(items);
             UIFactory.Center(rays, 0f, items.Count == 1 ? center : 0f, 1500f, 1500f);
             UIFactory.Center(flash.rectTransform, 0f, items.Count == 1 ? center - 120f : 0f, 1000f, 1000f);
-            UIFactory.Center(box.rectTransform, 0f, BoxY, 480f, BoxHeight);
-            UIFactory.Center(hint, 0f, box.enabled ? -560f : items.Count == 1 ? -200f : -760f, 800f, 60f);
+            UIFactory.Center(hint, 0f, items.Count == 1 ? -200f : -760f, 800f, 60f);
             hint.gameObject.SetActive(false);
             for (int i = 0; i < made.Count; i++) made[i].SetActive(false);
-            readyTime = startAt + made.Count * TileDelay + 0.35f;
+            readyTime = StartTime + made.Count * TileDelay + 0.35f;
 
             root.gameObject.SetActive(true);
             root.SetAsLastSibling();
@@ -310,20 +303,14 @@ namespace ElementMage
         void Update()
         {
             time += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-            if (!opened && time >= startAt)
+            if (!opened && time >= StartTime)
             {
                 opened = true;
-                if (box.enabled && openSprite != null)
-                {
-                    box.sprite = openSprite;
-                    // 열린 그림은 뚜껑이 위로 솟는 만큼 몸통이 아래에 있다. 바닥이 제자리에 있게 올려 준다
-                    box.rectTransform.anchoredPosition = new Vector2(0f, BoxY + BoxHeight * ChestUI.OpenLift);
-                }
                 Sound.Play(bright ? Sfx.Rare : Sfx.Pick);
             }
             if (opened)
                 for (int i = 0; i < made.Count; i++)
-                    if (!made[i].activeSelf && time >= startAt + 0.05f + i * TileDelay)
+                    if (!made[i].activeSelf && time >= StartTime + 0.05f + i * TileDelay)
                     {
                         made[i].SetActive(true);
                         PopIn.Play((RectTransform)made[i].transform, 0f, 0.3f, 0.4f);
@@ -336,11 +323,7 @@ namespace ElementMage
         {
             dim.color = UiColor.Alpha(UiColor.Night, Dim * Mathf.Clamp01(time / 0.15f));
             rays.localRotation = Quaternion.Euler(0f, 0f, -Time.unscaledTime * 10f);
-            float after = Mathf.Clamp01((time - startAt) / 0.3f);
-            float shake = opened ? 0f : Mathf.Sin(time * 46f) * 7f * Mathf.Clamp01(time / startAt);
-            float scale = opened ? Mathf.Lerp(1.22f, 1f, 1f - (1f - after) * (1f - after)) : 1f + 0.05f * Mathf.Abs(Mathf.Sin(time * 23f));
-            box.rectTransform.localRotation = Quaternion.Euler(0f, 0f, shake);
-            box.rectTransform.localScale = new Vector3(scale, scale, 1f);
+            float after = Mathf.Clamp01((time - StartTime) / 0.3f);
             float ray = opened ? Mathf.Lerp(0.5f, 1f, after) : 0f;
             rays.localScale = new Vector3(ray, ray, 1f);
             flash.color = UiColor.Rgb(0xfff2c4, opened ? 0.8f * (1f - after) : 0f);

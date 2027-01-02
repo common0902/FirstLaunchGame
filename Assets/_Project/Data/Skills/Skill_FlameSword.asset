@@ -18,7 +18,7 @@ MonoBehaviour:
   kind: 0
   icon: {fileID: 21300000, guid: 09dba9cb5d84a8840906e0b51a39407d, type: 3}
   summary: "\uC774\uB3D9 \uBC29\uD5A5 \uC804\uBC29\uC744 \uD654\uC5FC\uAC80\uC73C\uB85C \uD06C\uAC8C \uBCA4\uB2E4."
-  fieldGuide: "damage \uCC38\uACA9 1\uD68C \uD53C\uD574 / cooldown / count \uC5F0\uC18D \uBCA0\uAE30 \uD69F\uC218 / area \uAC80 \uC0AC\uAC70\uB9AC(\uBC18\uC9C0\uB984)\nspeed \uAC80\uAE30 \uC18D\uB3C4 / range \uAC80\uAE30 \uC0AC\uAC70\uB9AC / special \uAC80\uAE30 \uD53C\uD574 \uBC30\uC728(0=\uAC80\uAE30 \uC5C6\uC74C) / special2 \uCC38\uACA9 \uAC01\uB3C4(360=\uAC80\uBB34)\nextras: comboInterval \uC5F0\uC18D \uBCA0\uAE30 \uAC04\uACA9"
+  fieldGuide: "damage \uCC38\uACA9 1\uD68C \uD53C\uD574 / cooldown / count \uC5F0\uC18D \uBCA0\uAE30 \uD69F\uC218 / area \uAC80 \uC0AC\uAC70\uB9AC(\uBC18\uC9C0\uB984)\nspeed \uAC80\uAE30 \uC18D\uB3C4 / range \uAC80\uAE30 \uC0AC\uAC70\uB9AC / special \uAC80\uAE30 \uD53C\uD574 \uBC30\uC728(0=\uAC80\uAE30 \uC5C6\uC74C) / special2 \uCC38\uACA9 \uAC01\uB3C4(360=\uAC80\uBB34)\nextras: comboInterval \uC5F0\uC18D \uBCA0\uAE30 \uAC04\uACA9, hitReach \uCE7C\uB05D \uB108\uBA38\uB85C \uB354 \uB2FF\uB294 \uAC70\uB9AC, hitAngle \uB354 \uB113\uAC8C \uB9DE\uB294 \uAC01\uB3C4, hitNear \uAC01\uB3C4\uC640 \uC0C1\uAD00\uC5C6\uC774 \uB9DE\uB294 \uAC70\uB9AC, hitTime \uB2A6\uAC8C \uB4E4\uC5B4\uC628 \uC801\uB3C4 \uB9DE\uB294 \uC2DC\uAC04"
   mainSprite: {fileID: 21300000, guid: 2a0d275d0d06d6e48ae20f44beb1bc08, type: 3}
   subSprite: {fileID: 0}
   effectSprite: {fileID: 21300000, guid: 940e3c964d4cdb44c81865fd46aab4ae, type: 3}
@@ -29,10 +29,10 @@ MonoBehaviour:
     damage: 18
     cooldown: 1.6
     count: 1
-    area: 2.2
+    area: 2.5
     speed: 12
     duration: 0
-    range: 7
+    range: 8.5
     tickInterval: 0
     special: 0
     special2: 180
@@ -40,10 +40,10 @@ MonoBehaviour:
     damage: 26
     cooldown: 1.6
     count: 1
-    area: 2.2
+    area: 2.5
     speed: 12
     duration: 0
-    range: 7
+    range: 8.5
     tickInterval: 0
     special: 0
     special2: 180
@@ -51,10 +51,10 @@ MonoBehaviour:
     damage: 26
     cooldown: 1.6
     count: 1
-    area: 2.2
+    area: 2.5
     speed: 12
     duration: 0
-    range: 7
+    range: 8.5
     tickInterval: 0
     special: 0.6
     special2: 180
@@ -62,10 +62,10 @@ MonoBehaviour:
     damage: 26
     cooldown: 1.6
     count: 1
-    area: 3
+    area: 3.4
     speed: 12
     duration: 0
-    range: 9
+    range: 11
     tickInterval: 0
     special: 0.6
     special2: 180
@@ -73,10 +73,10 @@ MonoBehaviour:
     damage: 18
     cooldown: 1.6
     count: 2
-    area: 3
+    area: 3.4
     speed: 12
     duration: 0
-    range: 9
+    range: 11
     tickInterval: 0
     special: 0.6
     special2: 180
@@ -84,10 +84,10 @@ MonoBehaviour:
     damage: 25
     cooldown: 1.6
     count: 2
-    area: 3
+    area: 3.4
     speed: 12
     duration: 0
-    range: 9
+    range: 11
     tickInterval: 0
     special: 0.6
     special2: 180
@@ -95,16 +95,24 @@ MonoBehaviour:
     damage: 30
     cooldown: 1.6
     count: 2
-    area: 3.2
+    area: 3.6
     speed: 12
     duration: 0
-    range: 9
+    range: 11
     tickInterval: 0
     special: 0.6
     special2: 360
   extras:
   - key: comboInterval
     value: 0.22
+  - key: hitReach
+    value: 0.7
+  - key: hitAngle
+    value: 50
+  - key: hitNear
+    value: 1.1
+  - key: hitTime
+    value: 0.16
   hasEvolution: 0
   evolutionName: 
   evolutionDescription: 

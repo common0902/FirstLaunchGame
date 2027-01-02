@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20bb47e78b962e840a2efacb729b7e5b, type: 3}
+  m_Name: Stage_7
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.StageData
+  displayName: "\uC5EC\uBA85 \uD3D0\uD5C8"
+  description: "\uC548\uAC1C\uAE43\uC774 \uB0B4\uB824\uC549\uC740 \uC0C8\uBCBD.\n\uBC24\uC1A1\uC774\uAC00 \uAD74\uB7EC\uC628\uB2E4"
+  region: "\uD3D0\uD5C8"
+  groundTint: {r: 1, g: 1, b: 1, a: 1}
+  grounds:
+  - {fileID: 21300000, guid: 58e045b0c1808270ce683e3b42f5ad3f, type: 3}
+  - {fileID: 21300000, guid: 3412ebfde883bd516793c61d862bd51f, type: 3}
+  - {fileID: 21300000, guid: 3d74443da971d25383507e175ab8ab7d, type: 3}
+  - {fileID: 21300000, guid: 55d89c8b14de99a1b543a99131f89f8f, type: 3}
+  gradeDark: {r: 0.2901961, g: 0.30980393, b: 0.47058824, a: 1}
+  gradeLight: {r: 1, g: 0.91764706, b: 0.8862745, a: 1}
+  grade: 0.5
+  night: 0
+  preview: {fileID: 21300000, guid: d795facff6954eda0074c2761ded132b, type: 3}
+  moteColor: {r: 1, g: 0.86, b: 0.8, a: 1}
+  moteSpeed: -1.6
+  props: []
+  path: {fileID: 21300000, guid: aff0ea63e0d0c7c6ea1655f5308a8ff3, type: 3}
+  pathProps: []
+  element: 0
+  extraSpawns:
+  - enemy: {fileID: 11400000, guid: d57d7fd6caefe2feead39d9a4db913cd, type: 2}
+    startTime: 50
+    endTime: 0
+    weight: 0.45
+  - enemy: {fileID: 11400000, guid: cf488587b4f5186da2f6c4f15e8922d4, type: 2}
+    startTime: 95
+    endTime: 0
+    weight: 0.08
+  - enemy: {fileID: 11400000, guid: a22e32d1832fc3bb55ffb9c82f16fb44, type: 2}
+    startTime: 195
+    endTime: 0
+    weight: 0.25
+  - enemy: {fileID: 11400000, guid: 338a5a8f3edb6433dd9b7a9194f43003, type: 2}
+    startTime: 270
+    endTime: 0
+    weight: 0.25
+  boss: {fileID: 11400000, guid: 39aac5e6fc8e5dfe469b178e95dabb32, type: 2}
+  equipmentOdds:
+    normal: 0.58
+    rare: 0.35
+    hero: 0.07
+    legend: 0.0
+    unique: 0.0
+  enemyHpMultiplier: 1.1
+  enemyDamageMultiplier: 1.1
+  spawnRateMultiplier: 1

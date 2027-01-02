@@ -1,270 +1,213 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ElementMage
 {
     /// <summary>
-    /// 보스 공격. 모든 보스: 돌진 예고 띠 표시 → 돌진.
-    /// EnemyData.erupts가 켜진 보스는 돌진과 번갈아 멈춰 서서 용암 덩이를 쏘아 올린다.
+    /// 보스의 머리: 쉬다가 공격 하나를 고르고, 끝나면 다시 쉰다.
+    /// 공격은 EnemyData.attacks에 적힌 것을 쓴다. 처음 한 바퀴는 적힌 순서대로, 그다음부터는 같은 공격이 잇달아 나오지 않게 섞는다.
+    /// 공격 하나하나의 내용(예고 → 실행 → 마무리)은 BossMoves.cs에 있고, 수치는 GameConfig의 '보스'에 있다.
     /// 이동 자체는 Enemy가 처리하고, 여기서는 MoveOverride만 바꾼다.
     /// </summary>
-    public class BossController : MonoBehaviour
+    public partial class BossController : MonoBehaviour
     {
-        enum Phase { Chase, Telegraph, Dash, Erupt }
-
         Enemy enemy;
         GameManager gm;
-        Phase phase;
-        float timer;
-        Vector2 dashDir;
-        DashWarning warning;
-        bool eruptNext;
-        readonly System.Collections.Generic.List<Vector2> targets = new System.Collections.Generic.List<Vector2>(8);
+        GameConfig cfg;
+        /// <summary>진행 중인 공격. 내주는 값은 다음 장면까지 기다릴 시간(초), 0이면 다음 프레임</summary>
+        IEnumerator<float> routine;
+        float wait, rest, chase;
+        readonly List<BossAttack> deck = new List<BossAttack>(4);
+        BossAttack last;
+        LaneWarning lanes;
+        BossTongue tongue;
+        readonly List<DangerMark> marks = new List<DangerMark>(4);      // 공격이 끊기면 함께 거둘 표시
+        readonly List<Vector2> targets = new List<Vector2>(16);
+
+        /// <summary>공격하는 중인지 (예고부터 마무리까지)</summary>
+        public bool Attacking => routine != null;
+        /// <summary>지금 하고 있거나 마지막으로 한 공격</summary>
+        public BossAttack Current => last;
+        /// <summary>지금까지 한 공격의 수</summary>
+        public int AttackCount { get; private set; }
 
         public void Init(Enemy owner, GameManager manager)
         {
             enemy = owner;
             gm = manager;
-            phase = Phase.Chase;
-            timer = gm.ConfigAsset.bossDashCooldown;
-            eruptNext = false;
-            if (warning == null) warning = DashWarning.Create(gm.Database);
-            warning.gameObject.SetActive(false);
+            cfg = gm.ConfigAsset;
+            routine = null;
+            rest = cfg.bossFirstWait;
+            AttackCount = 0;
+            deck.Clear();
+            BossAttack[] list = Attacks;
+            for (int i = list.Length - 1; i >= 0; i--) deck.Add(list[i]);     // 뒤에서부터 꺼낸다
+            CleanUp();
             enabled = true;
         }
+
+        /// <summary>등장 연출이 끝났다: 걷기 시작한다</summary>
+        public void Wake() => Release();
+
+        static readonly BossAttack[] DashOnly = { BossAttack.Dash };
+        BossAttack[] Attacks => enemy.Data.attacks != null && enemy.Data.attacks.Length > 0 ? enemy.Data.attacks : DashOnly;
 
         void Update()
         {
             if (enemy == null || enemy.IsDead || gm.State != GameState.Playing) return;
-            GameConfig cfg = gm.ConfigAsset;
-            timer -= Time.deltaTime;
-
-            switch (phase)
+            float dt = Time.deltaTime;
+            if (routine == null)
             {
-                case Phase.Chase:
-                    if (timer <= 0f && eruptNext)
-                    {
-                        eruptNext = false;
-                        phase = Phase.Erupt;
-                        timer = cfg.eruptionCastTime;
-                        enemy.MoveOverride = Vector2.zero;
-                        Erupt(cfg);
-                    }
-                    else if (timer <= 0f)
-                    {
-                        eruptNext = enemy.Data.erupts;
-                        Vector2 to = gm.Player.Position - enemy.Position;
-                        dashDir = to.sqrMagnitude > 0.01f ? to.normalized : Vector2.up;
-                        phase = Phase.Telegraph;
-                        timer = cfg.bossTelegraphTime;
-                        enemy.MoveOverride = Vector2.zero;
-                    }
-                    break;
-
-                case Phase.Telegraph:
-                {
-                    // 보스 위치에서 돌진이 끝나는 곳까지 띠를 깔고, 돌진하는 순간에 맞춰 가득 채운다
-                    float length = cfg.bossDashSpeed * cfg.bossDashDuration + enemy.Radius;
-                    warning.Show(enemy.Position, dashDir, length, enemy.Radius * 2f, 1f - timer / Mathf.Max(0.01f, cfg.bossTelegraphTime));
-                    if (timer <= 0f)
-                    {
-                        phase = Phase.Dash;
-                        timer = cfg.bossDashDuration;
-                        enemy.MoveOverride = dashDir * cfg.bossDashSpeed;
-                        enemy.ContactDamageMultiplier = cfg.bossDashDamageMultiplier;
-                        warning.gameObject.SetActive(false);
-                    }
-                    break;
-                }
-
-                case Phase.Erupt:
-                    if (timer <= 0f)
-                    {
-                        phase = Phase.Chase;
-                        timer = cfg.bossDashCooldown;
-                        enemy.MoveOverride = null;
-                    }
-                    break;
-
-                case Phase.Dash:
-                    if (timer <= 0f)
-                    {
-                        phase = Phase.Chase;
-                        timer = cfg.bossDashCooldown;
-                        enemy.MoveOverride = null;
-                        enemy.ContactDamageMultiplier = 1f;
-                    }
-                    break;
+                rest -= dt;
+                enemy.Hurry = (gm.Player.Position - enemy.Position).sqrMagnitude > FarAway * FarAway ? cfg.bossHurry : 1f;      // 멀어지면 걸음을 재촉한다
+                if (rest <= 0f) Begin(NextAttack());
+                return;
             }
+            wait -= dt;
+            if (wait > 0f) return;
+            if (routine.MoveNext()) wait = routine.Current > 0f ? routine.Current + Mathf.Min(0f, wait) : 0f;
+            else End();
         }
 
-        /// <summary>등에서 용암이 솟고, 첫 덩이는 플레이어 자리로, 나머지는 둘레로 차례차례 떨어진다</summary>
-        void Erupt(GameConfig cfg)
+        BossAttack NextAttack()
         {
-            Color fire = gm.Database.fireColor;
-            Vector2 crater = enemy.Position + Vector2.up * enemy.LookWidth * 0.34f;
-            Fx.Burst(crater, 1.5f, fire, Element.Fire);
-            Vfx.SparksCone(crater, Vector2.up, 46f, Color.Lerp(fire, Color.yellow, 0.4f), 18, 8f, 17f);
-            Vfx.SmokePuff(crater, Gfx.SmokeColor(0.4f), 5, 0.8f, 1.1f, 0.9f);
-            Juice.Shake(0.5f);
-            Sound.Play(Sfx.BossWarn);
-
-            targets.Clear();
-            float gap = cfg.eruptionRadius * 1.7f;
-            for (int i = 0; i < cfg.eruptionCount; i++)
+            if (deck.Count == 0)
             {
-                Vector2 at = gm.Player.Position;
-                // 덩이끼리 겹치지 않게 떨어뜨려서 사이에 피할 자리를 남긴다
-                for (int tries = 0; i > 0 && tries < 14; tries++)
-                {
-                    at = gm.Player.Position + Gfx.Dir(Random.Range(0f, 360f)) * Random.Range(gap, gap * 2.3f);
-                    if (BossArena.Active != null) at = BossArena.Active.Clamp(at, cfg.eruptionRadius * 0.6f);
-                    bool free = true;
-                    for (int k = 0; k < targets.Count && free; k++) free = (targets[k] - at).sqrMagnitude >= gap * gap;
-                    if (free) break;
-                }
-                targets.Add(at);
-                LavaBomb.Launch(at, 0.35f + i * cfg.eruptionInterval);
+                BossAttack[] list = Attacks;
+                for (int i = 0; i < list.Length; i++) deck.Insert(Random.Range(0, deck.Count + 1), list[i]);
+                if (deck.Count > 1 && deck[deck.Count - 1] == last) { deck.Insert(0, last); deck.RemoveAt(deck.Count - 1); }
             }
+            BossAttack next = deck[deck.Count - 1];
+            deck.RemoveAt(deck.Count - 1);
+            return next;
+        }
+
+        void Begin(BossAttack attack)
+        {
+            marks.Clear();      // 지난 공격의 표시는 이미 스스로 사라졌다
+            last = attack;
+            AttackCount++;
+            Stop();
+            enemy.LockFacing = true;
+            routine = Near(Make(attack), Reach(attack));
+            wait = chase = 0f;
+        }
+
+        void End()
+        {
+            routine = null;
+            rest = cfg.bossDashCooldown;
+            Release();
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>테스트용: 하던 일을 멈추고 이 공격을 바로 시작한다</summary>
+        public void DebugAttack(BossAttack attack)
+        {
+            CleanUp();
+            Release();
+            Begin(attack);
+        }
+#endif
+
+        // ------------------------------------------------------------------ 공격들이 함께 쓰는 것
+
+        const float FarAway = 5.5f, ChaseTime = 1.6f;
+
+        /// <summary>
+        /// 닿을 만한 곳까지 먼저 달려간 뒤 공격을 시작한다 (싸움터가 넓어 제자리에서 쓰면 헛손질이 되고, 화면 밖에서 날아오게 된다).
+        /// 너무 오래 쫓지는 않는다.
+        /// </summary>
+        IEnumerator<float> Near(IEnumerator<float> move, float reach)
+        {
+            while (reach > 0f && chase < ChaseTime && (gm.Player.Position - enemy.Position).sqrMagnitude > reach * reach)
+            {
+                chase += Time.deltaTime;
+                enemy.LockFacing = false;
+                enemy.MoveOverride = ToPlayer() * (enemy.Data.moveSpeed * cfg.bossHurry * 1.3f);
+                yield return 0f;
+            }
+            Stop();
+            enemy.LockFacing = true;
+            while (move.MoveNext()) yield return move.Current;
+        }
+
+        /// <summary>그 자리에 선다</summary>
+        void Stop() => enemy.MoveOverride = Vector2.zero;
+
+        /// <summary>다시 스스로 걷는다</summary>
+        void Release()
+        {
+            enemy.MoveOverride = null;
+            enemy.Hurry = 1f;
+            enemy.ContactDamageMultiplier = 1f;
+            enemy.LockFacing = false;
+            enemy.Hidden = false;
+            enemy.Lift(0f);
+            enemy.Walk();
+        }
+
+        Vector2 ToPlayer()
+        {
+            Vector2 to = gm.Player.Position - enemy.Position;
+            return to.sqrMagnitude > 0.01f ? to.normalized : Vector2.down;
+        }
+
+        /// <summary>플레이어 쪽으로 몸을 돌리고 그 방향을 돌려준다</summary>
+        Vector2 Aim()
+        {
+            Vector2 dir = ToPlayer();
+            enemy.Face(dir.x < 0f);
+            return dir;
+        }
+
+        DangerMark Keep(DangerMark mark)
+        {
+            marks.Add(mark);
+            return mark;
+        }
+
+        /// <summary>남은 예고 표시를 모두 거둔다</summary>
+        void CleanUp()
+        {
+            for (int i = 0; i < marks.Count; i++) if (marks[i] != null && DangerMark.Active.Contains(marks[i])) marks[i].Release();
+            marks.Clear();
+            if (lanes != null) lanes.Hide();
+            if (tongue != null) tongue.Hide();
+        }
+
+        /// <summary>보스가 쓰러지면 날아다니던 것과 바닥의 표시를 모두 치운다</summary>
+        public static void ClearHazards()
+        {
+            for (int i = DangerMark.Active.Count - 1; i >= 0; i--) DangerMark.Active[i].Release();
+            for (int i = EnemyShot.Active.Count - 1; i >= 0; i--) EnemyShot.Active[i].Release();
+            for (int i = RootSpike.Active.Count - 1; i >= 0; i--) RootSpike.Active[i].Release();
+            for (int i = LavaBomb.Active.Count - 1; i >= 0; i--) LavaBomb.Active[i].Release();
+            for (int i = Whirl.Active.Count - 1; i >= 0; i--) Whirl.Active[i].Release();
+        }
+
+        /// <summary>땅을 세게 밟았을 때의 파동·흙먼지·흔들림</summary>
+        public static void Stomp(Vector2 at, float radius, float shake)
+        {
+            var dust = new Color(0.95f, 0.9f, 0.78f);
+            Fx.Shockwave(at, radius, Gfx.WithAlpha(dust, 0.9f), 0.45f);
+            for (int i = 0; i < 12; i++)
+                Vfx.SmokePuff(at + Gfx.Dir(i * 30f) * radius * 0.82f, Gfx.SmokeColor(0.4f), 1, 0.3f, 0.9f, 0.6f);
+            Vfx.Burst(at, new Color(0.33f, 0.36f, 0.36f), 16, 4f, 9f, 0.1f, 0.2f, 0.3f, 0.6f);
+            Juice.Shake(shake);
+            Sound.Play(Sfx.BossSlam);
         }
 
         void OnDisable()
         {
-            if (warning != null) warning.gameObject.SetActive(false);
+            routine = null;
+            CleanUp();
         }
 
         void OnDestroy()
         {
-            if (warning != null) Destroy(warning.gameObject);
-        }
-    }
-
-    /// <summary>
-    /// 돌진 예고 띠. 옅은 띠가 돌진 범위를 보여 주고, 진한 띠가 돌진 방향으로 차오르며 남은 시간을 알린다.
-    /// </summary>
-    public class DashWarning : MonoBehaviour
-    {
-        const int ArrowCount = 5;
-        const float ArrowSize = 1.1f;
-
-        SpriteRenderer area, fill, edge;
-        readonly SpriteRenderer[] arrows = new SpriteRenderer[ArrowCount];
-
-        public static DashWarning Create(GameDatabase db)
-        {
-            var warning = new GameObject("DashWarning").AddComponent<DashWarning>();
-            warning.area = warning.Strip("Area", db.roundedRect, 4, new Color(0.9f, 0.25f, 0.14f, 0.24f));
-            warning.fill = warning.Strip("Fill", db.roundedRect, 5, new Color(0.9f, 0.25f, 0.14f, 0.38f));
-            warning.edge = warning.Strip("Edge", db.roundedOutline, 6, new Color(0.79f, 0.3f, 0.2f, 0.95f));
-            for (int i = 0; i < ArrowCount; i++)
-            {
-                SpriteRenderer arrow = Gfx.NewSprite("Arrow", warning.transform, db.ui.chevron, Gfx.OrderZone + 7, Color.clear);
-                arrow.transform.localScale = Vector3.one * Gfx.ScaleForWidth(arrow.sprite, ArrowSize);
-                warning.arrows[i] = arrow;
-            }
-            return warning;
-        }
-
-        SpriteRenderer Strip(string layer, Sprite sprite, int order, Color color)
-        {
-            SpriteRenderer sr = Gfx.NewSprite(layer, transform, sprite, Gfx.OrderZone + order, color);
-            sr.drawMode = SpriteDrawMode.Sliced; // 길이가 달라져도 모서리 둥글기는 그대로
-            return sr;
-        }
-
-        /// <param name="progress">0 = 예고 시작, 1 = 돌진하는 순간</param>
-        public void Show(Vector2 origin, Vector2 direction, float length, float width, float progress)
-        {
-            gameObject.SetActive(true);
-            transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, 0f, Gfx.Angle(direction)));
-            Resize(area, length, width);
-            Resize(edge, length, width);
-            Resize(fill, Mathf.Lerp(Mathf.Min(1f, length), length, Mathf.Clamp01(progress)), width);
-            for (int i = 0; i < ArrowCount; i++)
-            {
-                // 화살표가 돌진 방향으로 흐르고, 양 끝에서는 흐려진다
-                float t = Mathf.Repeat(i / (float)ArrowCount + Time.time * 0.5f, 1f);
-                arrows[i].transform.localPosition = new Vector3(Mathf.Lerp(0.5f, length - 0.5f, t), 0f, 0f);
-                arrows[i].color = new Color(1f, 0.97f, 0.88f, Mathf.Clamp01(Mathf.Sin(t * Mathf.PI) * 1.4f) * 0.8f);
-            }
-        }
-
-        static void Resize(SpriteRenderer sr, float length, float width)
-        {
-            sr.size = new Vector2(length, width);
-            sr.transform.localPosition = new Vector3(length * 0.5f, 0f, 0f);
-        }
-    }
-
-    /// <summary>
-    /// 보스전 원형 아레나. 플레이어와 적 모두 경계 밖으로 나갈 수 없다.
-    /// </summary>
-    public class BossArena : MonoBehaviour
-    {
-        public static BossArena Active { get; private set; }
-
-        public Vector2 Center { get; private set; }
-        public float Radius { get; private set; }
-
-        LineRenderer ring;
-        SpriteRenderer glow;
-
-        public static void ResetStatics() => Active = null;
-
-        public static BossArena Create(Vector2 center, float radius, GameDatabase db)
-        {
-            var go = new GameObject("BossArena");
-            var arena = go.AddComponent<BossArena>();
-            arena.Center = center;
-            arena.Radius = radius;
-            go.transform.position = center;
-
-            // 테두리 원
-            arena.ring = go.AddComponent<LineRenderer>();
-            const int Segments = 96;
-            arena.ring.useWorldSpace = false;
-            arena.ring.loop = true;
-            arena.ring.positionCount = Segments;
-            for (int i = 0; i < Segments; i++)
-                arena.ring.SetPosition(i, Gfx.Dir(i * 360f / Segments) * radius);
-            arena.ring.widthMultiplier = 0.09f;
-            if (db.spriteMaterial != null) arena.ring.sharedMaterial = db.spriteMaterial;
-            arena.ring.sortingOrder = Gfx.OrderZone + 6;
-            arena.ring.startColor = arena.ring.endColor = new Color(0.79f, 0.32f, 0.22f, 0.95f);
-
-            // 바닥을 살짝 물들여 영역을 더 분명하게 한다
-            arena.glow = Gfx.NewSprite("ArenaFloor", go.transform, db.circle, Gfx.OrderGround + 2, new Color(1f, 0.72f, 0.45f, 0.2f));
-            Gfx.SetDiameter(arena.glow.transform, db.circle, radius * 2f);
-            // 붓으로 그린 고리와 안쪽 빛 번짐 (고리 그림의 선은 반지름의 0.92 지점에 있다)
-            SpriteRenderer brush = Gfx.NewSprite("ArenaRing", go.transform, db.ring, Gfx.OrderZone + 5, new Color(0.83f, 0.36f, 0.25f, 0.9f));
-            Gfx.SetDiameter(brush.transform, db.ring, radius * 2f / 0.92f);
-
-            Active = arena;
-            return arena;
-        }
-
-        void Update()
-        {
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 4f);
-            ring.startColor = ring.endColor = new Color(0.79f, 0.32f, 0.22f, pulse);
-        }
-
-        /// <summary>반지름 bodyRadius인 물체가 아레나 안에 머물도록 위치를 보정한다</summary>
-        public Vector2 Clamp(Vector2 pos, float bodyRadius)
-        {
-            float limit = Mathf.Max(0.1f, Radius - bodyRadius);
-            Vector2 rel = pos - Center;
-            if (rel.sqrMagnitude <= limit * limit) return pos;
-            return Center + rel.normalized * limit;
-        }
-
-        public Vector2 RandomEdgePoint(float bodyRadius)
-        {
-            return Center + Gfx.Dir(Random.Range(0f, 360f)) * Mathf.Max(0.1f, Radius - bodyRadius - 0.1f);
-        }
-
-        void OnDestroy()
-        {
-            if (Active == this) Active = null;
+            if (lanes != null) Destroy(lanes.gameObject);
+            if (tongue != null) Destroy(tongue.gameObject);
         }
     }
 }

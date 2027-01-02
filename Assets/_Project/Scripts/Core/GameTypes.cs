@@ -17,7 +17,7 @@ namespace ElementMage
 
     public enum PassiveType { Area, Damage, Cooldown, MoveSpeed }
 
-    public enum GameState { ElementSelect, Playing, LevelUp, Victory, Defeat, Paused, Chest }
+    public enum GameState { ElementSelect, Playing, LevelUp, Victory, Defeat, Paused, Chest, BossIntro, Resuming }
 
     /// <summary>원소별 이름·색·문장·궁극기·반응 이름을 한곳에서 꺼내 쓴다</summary>
     public static class ElementInfo

@@ -28,7 +28,7 @@ namespace ElementMage
         SpriteRig rig;
         float nextCastAnim;
         HeroLook look;
-        SpriteRenderer lamp;
+        SpriteRenderer lamp, halo;
 
         public void Init(GameManager manager)
         {
@@ -42,7 +42,10 @@ namespace ElementMage
             // 머리의 불빛이 발밑 땅을 은은하게 비춘다
             lamp = Gfx.NewSprite("Lamp", tr, db.softCircle, Gfx.OrderLight, Color.clear);
             lamp.transform.localPosition = new Vector3(0f, -0.35f, 0f);
-            Gfx.SetDiameter(lamp.transform, db.softCircle, 6.4f);
+            Gfx.SetDiameter(lamp.transform, db.softCircle, 7.4f);
+            // 머리 둘레에 번지는 빛
+            halo = Gfx.NewGlow("Halo", tr, db.softCircle, Gfx.OrderPlayer - 1, Color.clear);
+            halo.transform.localPosition = new Vector3(0f, 0.42f, 0f);
             SetLook(gm.SlotA);
 
             Health = gameObject.AddComponent<PlayerHealth>();
@@ -61,7 +64,17 @@ namespace ElementMage
             look = gm.Database.LookOf(element);
             if (look == null) return;
             rig.SetFrames(look.idle, IdleFrame);
-            lamp.color = Gfx.WithAlpha(look.light, 0.42f);
+            lamp.color = Gfx.WithAlpha(look.light, 0.5f);
+            Flicker();
+        }
+
+        /// <summary>등불처럼 머리의 빛이 천천히 일렁인다</summary>
+        void Flicker()
+        {
+            if (look == null) return;
+            float k = 1f + 0.05f * Mathf.Sin(Time.time * 3.1f) + 0.03f * Mathf.Sin(Time.time * 7.7f);
+            Gfx.SetDiameter(halo.transform, gm.Database.softCircle, 2.7f * k);
+            halo.color = Gfx.WithAlpha(look.light, 0.5f * k);
         }
 
         const float IdleFrame = 0.34f, WalkFrame = 0.15f;
@@ -83,8 +96,9 @@ namespace ElementMage
             MoveDir = input.sqrMagnitude > 0.0004f ? input.normalized : Vector2.zero;
             if (MoveDir != Vector2.zero) Facing = MoveDir;
 
-            float speed = gm.ConfigAsset.playerMoveSpeed * Skills.MoveSpeedMul * speedBoost;
+            float speed = gm.ConfigAsset.playerMoveSpeed * Skills.MoveSpeedMul * speedBoost * gm.Relics.SpeedMul;
             speedBoost = 1f;
+            Flicker();
 
             Vector2 pos = Position + input * (speed * Time.deltaTime);
             if (BossArena.Active != null) pos = BossArena.Active.Clamp(pos, gm.ConfigAsset.playerRadius);

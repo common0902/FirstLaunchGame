@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20bb47e78b962e840a2efacb729b7e5b, type: 3}
+  m_Name: Stage_17
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.StageData
+  displayName: "\uADF8\uBBD0 \uC232"
+  description: "\uB2EC\uC774 \uC774\uC9C0\uB7EC\uC9C4 \uBC24, \uADF8\uBBD0\uB098\uBB34\uAC00 \uAC77\uB294\uB2E4.\n\uB291\uB300\uAC00 \uB5BC\uB85C \uB2EC\uB824\uB4E0\uB2E4"
+  region: "\uC232"
+  groundTint: {r: 1, g: 1, b: 1, a: 1}
+  grounds:
+  - {fileID: 21300000, guid: 569eebdfe1236c3bbc6e62b2ad648bb3, type: 3}
+  - {fileID: 21300000, guid: ca3f20bc226114d6d5d992e57374af1e, type: 3}
+  - {fileID: 21300000, guid: 2aba1c805f74a9f44f4606aa174c54b5, type: 3}
+  - {fileID: 21300000, guid: dba4a33c28223db48b13d11ab3c52d5a, type: 3}
+  gradeDark: {r: 0.17254902, g: 0.14117648, b: 0.3137255, a: 1}
+  gradeLight: {r: 0.8862745, g: 0.8156863, b: 0.9490196, a: 1}
+  grade: 0.68
+  night: 1
+  preview: {fileID: 21300000, guid: 204e2b6b5a9c2bc023653dfcf7fc9bd1, type: 3}
+  moteColor: {r: 1, g: 0.9, b: 0.7, a: 1}
+  moteSpeed: 0.9
+  props: []
+  path: {fileID: 21300000, guid: 3e0258d89b2423f55ab59e2b39385645, type: 3}
+  pathProps: []
+  element: 3
+  extraSpawns:
+  - enemy: {fileID: 11400000, guid: 863f5803bdd2c9d28f072b60602c8981, type: 2}
+    startTime: 45
+    endTime: 0
+    weight: 0.45
+  - enemy: {fileID: 11400000, guid: 34cb616412bd173749f487bc2f1ecc83, type: 2}
+    startTime: 150
+    endTime: 0
+    weight: 0.2
+  - enemy: {fileID: 11400000, guid: d57d7fd6caefe2feead39d9a4db913cd, type: 2}
+    startTime: 260
+    endTime: 0
+    weight: 0.2
+  boss: {fileID: 11400000, guid: db39a402441490a068f51a3f7c32418b, type: 2}
+  equipmentOdds:
+    normal: 0.11
+    rare: 0.28
+    hero: 0.38
+    legend: 0.21
+    unique: 0.02
+  enemyHpMultiplier: 2.05
+  enemyDamageMultiplier: 2.0
+  spawnRateMultiplier: 1.13

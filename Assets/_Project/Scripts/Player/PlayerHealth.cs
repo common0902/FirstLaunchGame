@@ -27,12 +27,29 @@ namespace ElementMage
             Hp = MaxHp;
         }
 
-        /// <summary>장비의 최대 체력 보너스를 적용하고 체력을 가득 채운다 (판 시작 시)</summary>
-        public void ApplyMaxHpBonus(float bonus)
+        /// <summary>남은 부활 횟수 (강화와 나무 인형)</summary>
+        public int Revives { get; private set; }
+
+        float damageTaken = 1f;     // 받는 피해의 배율
+
+        /// <summary>장비와 강화의 효과를 적용하고 체력을 가득 채운다 (판 시작 시)</summary>
+        public void ApplyBonus(EquipmentBonus bonus, int revives)
         {
-            MaxHp = gm.ConfigAsset.playerMaxHp * (1f + bonus);
+            MaxHp = gm.ConfigAsset.playerMaxHp * (1f + bonus.maxHp);
+            damageTaken = Mathf.Max(0.1f, 1f - bonus.guard);
+            Revives = revives;
             Hp = MaxHp;
             HealedTotal = 0f;
+        }
+
+        /// <summary>나무 인형: 이번 판에 한 번 더 일어날 수 있다</summary>
+        public void AddRevive() => Revives++;
+
+        /// <summary>유리 심장: 최대 체력이 줄어든다. 지금 체력은 줄어든 최대치까지만 남는다</summary>
+        public void CutMaxHp(float ratio)
+        {
+            MaxHp *= 1f - Mathf.Clamp(ratio, 0f, 0.9f);
+            Hp = Mathf.Min(Hp, MaxHp);
         }
 
         /// <summary>이번 판에 회복한 총량 (테스트 보고용)</summary>
@@ -77,7 +94,8 @@ namespace ElementMage
             Sound.Play(Sfx.Hurt);
             if (DebugInvincible) return;
 
-            Hp = Mathf.Max(0f, Hp - amount);
+            Hp = Mathf.Max(0f, Hp - amount * damageTaken * gm.Relics.GuardMul);
+            gm.Relics.OnHurt();
             gm.Hud.OnPlayerHit();
             // 피격 연출: 붉은 파편 + 화면 흔들림 + 짧은 히트스톱
             Vector2 pos = transform.position;
@@ -85,6 +103,7 @@ namespace ElementMage
             Fx.Shockwave(pos, 1.3f, new Color(1f, 0.3f, 0.3f, 0.7f), 0.3f);
             Juice.Shake(0.5f);
             Juice.HitStop(0.07f);
+            if (Hp <= 0f && Revives > 0) { Revive(); return; }
             if (Hp <= 0f)
             {
                 IsDead = true;
@@ -94,6 +113,30 @@ namespace ElementMage
                 gm.Player.PlayDie();
                 gm.OnPlayerDead();
             }
+        }
+
+        /// <summary>강화나 나무 인형으로 얻은 부활: 그 자리에서 일어나며 둘레의 적을 밀어낸다</summary>
+        void Revive()
+        {
+            const float PushRange = 5.5f;
+            GrowthSettings s = gm.ConfigAsset.growth;
+            Revives--;
+            Hp = MaxHp * s.reviveHealth;
+            invincibleTimer = s.reviveSafeTime;
+            Vector2 pos = transform.position;
+            for (int i = 0; i < Enemy.Active.Count; i++)
+            {
+                Enemy e = Enemy.Active[i];
+                Vector2 away = e.Position - pos;
+                if (!e.IsBoss && away.sqrMagnitude < PushRange * PushRange) e.ApplyImpulse(away.normalized * 13f, 0.35f);
+            }
+            gm.Hud.ShowBanner("다시 일어났다!", 1.6f);
+            Sound.Play(Sfx.Ultimate);
+            Color warm = new Color(1f, 0.72f, 0.36f);
+            Fx.Glow(pos, 7f, Gfx.WithAlpha(warm, 0.7f), 0.5f);
+            Fx.Shockwave(pos, PushRange, Gfx.WithAlpha(warm, 0.85f), 0.5f);
+            Vfx.Sparks(pos, warm, 18, 5f, 11f);
+            Juice.Shake(0.6f);
         }
 
         void Update()

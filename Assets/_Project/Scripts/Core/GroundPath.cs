@@ -21,7 +21,7 @@ namespace ElementMage
         GameManager gm;
         Mesh mesh;
         MeshRenderer view;
-        Material material;
+        Material material, graded;
         Vector3[] verts;
         Vector2[] uvs;
         int rows, baseRow = int.MinValue, basePath = int.MinValue;
@@ -46,6 +46,11 @@ namespace ElementMage
             if (material == null) material = Vfx.MeshMaterial(stage.path.texture);
             else material.mainTexture = stage.path.texture;
             view.sharedMaterial = material;
+            if (stage.grade <= 0f) return;
+            Vfx.GradeGround(ref graded, stage, false);
+            if (graded == null) return;
+            graded.mainTexture = stage.path.texture;
+            view.sharedMaterial = graded;
         }
 
         /// <summary>index번째 길의 높이 y에서의 가운데 x</summary>
@@ -127,6 +132,7 @@ namespace ElementMage
         {
             if (mesh != null) Destroy(mesh);
             if (material != null) Destroy(material);
+            if (graded != null) Destroy(graded);
         }
     }
 }

@@ -32,14 +32,14 @@ namespace ElementMage
 
     /// <summary>
     /// 레벨업 후보 선정 규칙 (2-1, 2-2).
-    /// - 후보 최대 3개. 보유 액티브 강화 카드가 있으면 최소 1장 보장, 나머지는 가중치 무작위.
+    /// - 후보 최대 3개 (네잎클로버가 있으면 4개). 보유 액티브 강화 카드가 있으면 최소 1장 보장, 나머지는 가중치 무작위.
     /// - 슬롯이 가득 차면 새 스킬 제외, 만렙 스킬 제외, 후보가 모자라면 있는 만큼만.
     /// - 궁극기는 같은 원소 2개일 때만, 플레이어 레벨이 기준 이상일 때부터 등장.
     /// - 히든 카드: 진화 가능한 궁극기의 최종 레벨 카드가 후보에 나왔고 조건 패시브가 만렙이면 4번째 카드로 추가.
     /// </summary>
     public class LevelUpManager
     {
-        const int MaxOptions = 3;
+        int MaxOptions => 3 + gm.Relics.ExtraCards;      // 네잎클로버가 한 장을 더한다
 
         readonly GameManager gm;
         readonly List<LevelUpOption> pool = new List<LevelUpOption>(24);
@@ -106,10 +106,10 @@ namespace ElementMage
             return result;
         }
 
-        /// <summary>pool에서 가중치 무작위로 최대 3장을 뽑는다</summary>
+        /// <summary>pool에서 가중치 무작위로 최대 MaxOptions장을 뽑는다</summary>
         List<LevelUpOption> Draw(bool guaranteeOwnedUpgrade)
         {
-            var result = new List<LevelUpOption>(4);
+            var result = new List<LevelUpOption>(5);
             if (guaranteeOwnedUpgrade)
             {
                 LevelUpOption guaranteed = PickWeighted(true);

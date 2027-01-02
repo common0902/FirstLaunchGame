@@ -1,0 +1,141 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90ba8bd938ea8e3e12f0c6f8d5080474, type: 3}
+  m_Name: Rig_Toad
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.BossRigData
+  controller: {fileID: 9100000, guid: 0995a3adaee85080249af9f0e3be0483, type: 2}
+  parts:
+  - name: LegBL
+    parent: 
+    at: {x: -0.28868, y: 0.0281}
+    order: 0
+    closed: 0
+  - name: LegBR
+    parent: 
+    at: {x: 0.28868, y: 0.0281}
+    order: 0
+    closed: 0
+  - name: Body
+    parent: 
+    at: {x: 0, y: 0.01533}
+    order: 1
+    closed: 0
+  - name: Throat
+    parent: Body
+    at: {x: 0, y: 0.33466}
+    order: 2
+    closed: 0
+  - name: ArmL
+    parent: Body
+    at: {x: -0.21204, y: 0.19416}
+    order: 3
+    closed: 0
+  - name: ArmR
+    parent: Body
+    at: {x: 0.21204, y: 0.19416}
+    order: 3
+    closed: 0
+  - name: Mouth
+    parent: Head
+    at: {x: 0, y: 0.33977}
+    order: 4
+    closed: 1
+  - name: Head
+    parent: Body
+    at: {x: 0, y: 0.34744}
+    order: 5
+    closed: 0
+  - name: Moon
+    parent: Head
+    at: {x: 0, y: 0.60291}
+    order: 6
+    closed: 0
+  - name: Eyes
+    parent: Head
+    at: {x: 0, y: 0.56714}
+    order: 7
+    closed: 0
+  - name: BrowL
+    parent: Head
+    at: {x: -0.16605, y: 0.60802}
+    order: 8
+    closed: 0
+  - name: BrowR
+    parent: Head
+    at: {x: 0.16605, y: 0.60802}
+    order: 8
+    closed: 0
+  looks:
+  - element: 3
+    parts:
+    - {fileID: -915393744259779305, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: -6844537839553160319, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: 7515298208524087497, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: 7417785690571520627, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: -6442373037771507991, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: 6134730377778065217, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: -8211386817072822671, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: -559873428556015561, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: -7992363046708248367, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: 4114314262134153369, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: 8145066871626419907, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    - {fileID: -1094182194593103041, guid: c497ae87f3be45d93cc4e30f728da5b5, type: 3}
+    spike: {fileID: 21300000, guid: 068e6ae4c667a154ec97fbbf9ef4a9b4, type: 3}
+  - element: 2
+    parts:
+    - {fileID: 8199921860104789407, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: -1864211398526816907, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: 1304218981420704001, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: 1002112828270640565, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: 4123902729866242937, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: -5861659547283788879, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: 5390149050369446683, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: -8662942721266172125, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: 3601322060988558177, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: -1760736540500493213, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: -3681996917304241527, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    - {fileID: 2428796220170859817, guid: 47ddd80d9919df274655c84c07fbae1e, type: 3}
+    spike: {fileID: 21300000, guid: ac2caeb9c9c237980623596146d81e62, type: 3}
+  - element: 0
+    parts:
+    - {fileID: -4087050003460951697, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: -7468438324792334905, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: -5351387587393826081, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: -7187752002383257665, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: 3892089093013625605, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: -3760716201287966303, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: 1560680347737442919, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: -3120341665242291359, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: 8641595851280888601, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: 4266099326978137523, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: 1732561968212540775, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    - {fileID: 9080703681808875875, guid: a647fa21f6e89e86a9a2c33182c0b44b, type: 3}
+    spike: {fileID: 21300000, guid: a6c3d4444b1ec491b90787f899cd03ea, type: 3}
+  - element: 1
+    parts:
+    - {fileID: -8078909681236916135, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: -1613573732593840797, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: -9220279362699540627, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: 9052457064183288773, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: -5492199560367190145, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: -5163349977500206125, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: -6883368731632481683, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: 7651911277753064595, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: 3879128250398236037, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: -4647159311234107829, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: 6387041757850982209, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    - {fileID: 3153792410350782197, guid: ce5da3da93b8f97e1c05f44a19cf539d, type: 3}
+    spike: {fileID: 21300000, guid: 9bd73cd12182e4e35600069ace8707c5, type: 3}
+  title: "\uB2EC\uC744 \uC0BC\uD0A8 \uB2AA\uC758 \uC655"
+  entrance: 0
+  fallState: LeapAct
+  landState: LeapEnd

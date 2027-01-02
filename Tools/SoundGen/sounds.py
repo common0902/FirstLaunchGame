@@ -240,7 +240,15 @@ def sfx():
     save("sfx_win", mix(hit("C4 E4 G4", .3, 0), hit("C4 E4 G4", .16, .3), hit("D4 G4 B4", .3, .46), hit("E4 G4 C5", 1.3, .78), at(chime("C6 E6 G6 C7", .08, bell, .9)*.6, .82, SR)), SR, .8)
     save("sfx_lose", low(mix(*[at(tri(hz(m(q)), d, SR, .01, .2)+.5*strings(hz(m(q)), d, SR, .05), st, SR) for q, d, st in (("E4", .45, 0), ("D4", .45, .4), ("C4", .45, .8), ("A3", 1.2, 1.2), ("E3", 1.2, 1.2))]), SR, 3000), SR, .7)
 
+def bossfx():                                  # 보스: 땅을 찍는 소리와 포효
+    t = T(.62, SR); dust = low(noise(len(t)), SR, 900)*env(t, .003, .09)+.35*band(noise(len(t)), SR, 300, 2600)*env(t, .02, .16)
+    save("sfx_boss_slam", fade(np.tanh(2.2*(sweep(t, 330, 64, .05)*env(t, .002, .15)+1.1*dust)), SR, .12), SR, .85)
+    d = 1.35; t = T(d, SR); f0 = np.interp(t, [0, .18, .55, d], [82, 138, 112, 58])*(1+.035*np.sin(2*np.pi*27*t)+.02*low(noise(len(t)), SR, 18)/.02)
+    ph = 2*np.pi*np.cumsum(f0)/SR; growl = sum(np.sin(k*ph+.6*np.sin(ph*.5))/k**.75 for k in range(1, 15))*(.72+.28*np.sin(ph*.5))
+    body = sum(band(growl, SR, a, b)*g for a, b, g in ((60, 260, 1), (420, 820, .9), (1000, 1600, .45)))+.9*band(noise(len(t)), SR, 500, 2600)*(.5+.5*np.sin(ph*.5))
+    save("sfx_boss_roar", fade(np.tanh(1.3*body/np.sqrt(np.mean(body**2)))*np.interp(t, [0, .07, .5, .95, d], [0, 1, .95, .55, 0]), SR, .2), SR, .85)
+
 if __name__ == "__main__":
     what = sys.argv[2] if len(sys.argv) > 2 else "all"
-    for n, f in (("lobby", lobby), ("battle", battle), ("boss", boss), ("sfx", sfx)):
+    for n, f in (("lobby", lobby), ("battle", battle), ("boss", boss), ("sfx", sfx), ("bossfx", bossfx)):
         if what in ("all", n): f()

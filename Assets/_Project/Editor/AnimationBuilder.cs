@@ -31,7 +31,7 @@ namespace ElementMage.EditorTools
             if (!EditorUtility.DisplayDialog("애니메이션 초기화",
                     "플레이어와 적의 애니메이션 클립을 기본 동작으로 되돌립니다. Animation 창에서 고친 내용이 사라집니다.", "초기화", "취소")) return;
             overwriteClips = true;
-            try { Player(); Slime(); Bat(); Golem(); Boss(); }
+            try { Player(); Slime(); Bat(); Golem(); Boss(); Coal(); Jelly(); Wolf(); BossBuilder.ResetClips(); }
             finally { overwriteClips = false; }
             AssetDatabase.SaveAssets();
         }
@@ -106,9 +106,40 @@ namespace ElementMage.EditorTools
             new[] { new K(0f, 0f, 1.04f, 0.96f, 0f), new K(0.14f, 0.06f, 0.98f, 1.03f, 7f), new K(0.28f, 0f, 1.04f, 0.96f, 0f), new K(0.42f, 0.06f, 0.98f, 1.03f, -7f), new K(0.56f, 0f, 1.04f, 0.96f, 0f) },
             new[] { new K(0f, 0f, 1f, 1f, 0f), new K(0.1f, 0.06f, 1.1f, 1f, 14f), new K(0.3f, 0f, 1.25f, 0.5f, 40f), new K(0.42f, 0f, 1.3f, 0f, 60f) });
 
+        /// <summary>갓을 오므렸다 펴며 떠오르는 헤엄 (달해파리)</summary>
+        public static RuntimeAnimatorController Jelly() => Enemy("Jelly",
+            new[] { new K(0f, 0.1f, 1.08f, 0.93f, 0f), new K(0.3f, 0.22f, 0.88f, 1.12f, 3f), new K(0.62f, 0.16f, 1.02f, 0.98f, 0f), new K(0.92f, 0.12f, 1.06f, 0.95f, -3f), new K(1.2f, 0.1f, 1.08f, 0.93f, 0f) },
+            new[] { new K(0f, 0.1f, 1f, 1f, 0f), new K(0.1f, 0.2f, 1.25f, 0.72f, 0f), new K(0.3f, 0.32f, 0.4f, 1.3f, 0f), new K(0.42f, 0.42f, 0f, 0f, 0f) });
+
+        /// <summary>앞뒤로 넘실거리며 달리는 네 발 걸음 (그믐늑대)</summary>
+        public static RuntimeAnimatorController Wolf() => Enemy("Wolf",
+            new[] { new K(0f, 0f, 1.05f, 0.95f, 5f), new K(0.1f, 0.09f, 0.98f, 1.04f, 0f), new K(0.2f, 0.06f, 1.07f, 0.95f, -6f), new K(0.3f, 0f, 0.97f, 1.03f, -1f), new K(0.4f, 0f, 1.05f, 0.95f, 5f) },
+            new[] { new K(0f, 0f, 1f, 1f, 0f), new K(0.1f, 0.1f, 1.05f, 0.95f, 20f), new K(0.28f, 0f, 1.15f, 0.5f, 34f), new K(0.4f, 0f, 1.25f, 0f, 40f) });
+
         public static RuntimeAnimatorController Boss() => Enemy("Boss",
             new[] { new K(0f, 0f, 1.025f, 0.98f, 0f), new K(0.45f, 0.035f, 0.985f, 1.03f, 2.5f), new K(0.9f, 0f, 1.025f, 0.98f, 0f), new K(1.35f, 0.035f, 0.985f, 1.03f, -2.5f), new K(1.8f, 0f, 1.025f, 0.98f, 0f) },
             new[] { new K(0f, 0f, 1f, 1f, 0f), new K(0.15f, 0f, 1.12f, 0.9f, 6f), new K(0.3f, 0f, 0.95f, 1.08f, -6f), new K(0.45f, 0f, 1.12f, 0.9f, 6f), new K(0.65f, 0.05f, 0.9f, 1.15f, 0f), new K(1.1f, 0f, 1.4f, 0f, 0f) });
+
+        /// <summary>맞는 순간 살짝 눌렸다가 돌아오는 동작 (보스). 부위의 동작 위에 겹쳐 쓴다</summary>
+        internal static void HitClips(string n, out AnimationClip hit, out AnimationClip none)
+        {
+            hit = Clip(n, "Hit", false, ReactPath, new K(0f, 0f, 1.03f, 0.975f), new K(0.12f, 0f, 1f, 1f));
+            none = Clip(n, "None", false, ReactPath, new K(0f, 0f, 1f, 1f), new K(0.1f, 0f, 1f, 1f));
+        }
+
+        internal static void AddHitLayer(AnimatorController c, AnimationClip hit, AnimationClip none)
+        {
+            c.AddLayer("React");
+            AnimatorControllerLayer[] layers = c.layers;
+            layers[1].defaultWeight = 1f;
+            c.layers = layers;
+            AnimatorStateMachine react = c.layers[1].stateMachine;
+            AnimatorState sNone = State(react, "None", none, 0, 0);
+            AnimatorState sHit = State(react, "Hit", hit, 1, 0);
+            react.defaultState = sNone;
+            Any(react, sHit, "Hit", true);
+            Back(sHit, sNone);
+        }
 
         static RuntimeAnimatorController Enemy(string n, K[] moveKeys, K[] dieKeys)
         {

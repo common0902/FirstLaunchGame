@@ -22,6 +22,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 4e59603ffeabc27ec86501e0796cf362, type: 3}
   frameTime: 0.24
   animator: {fileID: 9100000, guid: 0ec5ba77fc56a4e489b2397995cdff16, type: 2}
+  rig: {fileID: 11400000, guid: 06412983669fc1442a60ca8ac8b85c9e, type: 2}
   tint: {r: 1, g: 1, b: 1, a: 1}
   maxHp: 26000
   moveSpeed: 1.6
@@ -30,6 +31,8 @@ MonoBehaviour:
   visualWidth: 4.4
   xp: 0
   orbDropChance: 0.35
+  orbTier: 0
   isBoss: 1
   isElite: 0
-  erupts: 1
+  attacks: 000000000100000008000000i
+  shot: {fileID: 21300000, guid: e7d2702ba5b8ef35ba1cff57a0b5b49b, type: 3}

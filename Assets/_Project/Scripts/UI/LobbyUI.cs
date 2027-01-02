@@ -7,18 +7,20 @@ using UnityEngine.UI;
 namespace ElementMage
 {
     /// <summary>
-    /// 로비 화면. 장비 / 숲 / 도감 세 페이지를 좌우로 밀어 넘기고, 아래 낱말로도 이동한다.
-    /// 가운데 페이지는 고른 스테이지의 그림이 화면을 채우고, 아래 짙은 땅에 장비 · 떠난다 · 도감 세 낱말만 둔다.
-    /// '떠난다'를 누르면 전투가 시작된다. 원소는 장비 페이지에서 고르고, 고른 원소는 주인공의 머리로 알 수 있다.
+    /// 로비 화면. 상점 / 장비 / 홈 / 강화 / 빈 탭 다섯 페이지를 좌우로 밀어 넘기고, 아래 낱말로도 이동한다.
+    /// 홈은 고른 스테이지의 그림이 화면을 채우고, 주인공 발밑의 '떠난다' 버튼이 전투를 시작한다. 아래 낱말은 언제나 이동만 한다.
+    /// 원소는 장비 페이지에서 고르고, 고른 원소는 주인공의 머리로 알 수 있다.
     /// 게임이 멈춘 상태(timeScale 0)에서 동작하므로 연출은 unscaled time을 쓴다.
     /// </summary>
     public class LobbyUI : MonoBehaviour
     {
-        const int PageEquip = 0, PageBattle = 1, PageCodex = 2, PageCount = 3;
+        public const int PageShop = 0, PageEquip = 1, PageHome = 2, PageUpgrade = 3, PageSoon = 4, PageCount = 5;
+        /// <summary>금화와 보석이 놓이는 위쪽 줄의 높이 (페이지의 내용은 그 아래에서 시작한다)</summary>
+        public const float WalletHeight = 112f;
+        Text walletGold, walletGems;
         const float TabHeight = 230f;
-        static readonly string[] TabNames = { "장비", "떠난다", "도감" };
-        static readonly Color PanelColor = UiColor.Rgb(0x2c3b41);
-        static readonly Color TextDim = UiColor.Rgb(0xdfe6d2);
+        const float SceneLift = 128f;        // 풍경을 이만큼 들어 올려 주인공 발밑에 시작 버튼 자리를 낸다
+        static readonly string[] TabNames = { "상점", "장비", "홈", "강화", "준비 중" };
 
         GameManager gm;
         GameDatabase db;
@@ -28,7 +30,7 @@ namespace ElementMage
 
         // 배경
         Image sceneBack, sceneFront;          // 앞 그림을 서서히 드러내 스테이지를 바꾼다
-        CanvasGroup battleLayer, roomLayer;   // 전투 페이지의 풍경 / 장비·도감 페이지의 방
+        CanvasGroup battleLayer, roomLayer;   // 전투 페이지의 풍경 / 나머지 페이지의 방
         Motes motes;
 
         // 탭
@@ -37,16 +39,22 @@ namespace ElementMage
 
         // 전투 페이지
         const float HeroFootY = 0.185f, HeroSize = 0.43f;   // 풍경 그림 안에서 발 높이와 폭
-        Image sceneHero, sceneGlow, heroImage;
+        Image sceneHero, sceneGlow, heroImage, topFade;
         int stageIndex;
         Element slotA, slotB;
         Text stageName;
-        RectTransform elementMark;
+        Image logo;
+        readonly List<Graphic> inked = new List<Graphic>();   // 풍경 위에 바로 놓이는 글자와 기호. 밤에는 밝은 색이 된다
+        RectTransform elementMark, firstWinMark;
+        Text firstWinText;
+        Image firstWinIcon;
         Image elementIcon;
         Text elementText;
         GameObject stageLock;
         Button prevButton, nextButton;
         ButtonPress startPress;
+        Image startFace;
+        Text startLabel;
         readonly List<Image> dots = new List<Image>();
         readonly ElementRow equipElements = new ElementRow();
 
@@ -60,14 +68,19 @@ namespace ElementMage
         RectTransform inventoryGrid, stand, rune, hero, heroGlow, heroShade;
         readonly List<RectTransform> standSlots = new List<RectTransform>();   // 왼쪽·오른쪽 번갈아, 위에서 아래로
         float standHeight = -1f;
-        Text equipInfo, equipCount, elementNote;
+        Text equipInfo, equipCount, bagNote;
         RectTransform bagLine, mergeAll;
         readonly Text[] bagWords = new Text[2];
         readonly Image[] bagDots = new Image[2];     // 합성할 것이 있다는 표시
         int bagTab;                                 // 0 = 장비, 1 = 원소
+        const int BagColumns = 4;
 
-        // 도감 페이지
-        Text codexInfo;
+        ShopUI shop;
+        UpgradeUI upgrade;
+        Image upgradeDot;      // 지금 금화로 올릴 강화가 있다는 표시
+        RectTransform questIcon;
+        Image questDot;        // 의뢰 보상이나 출석 선물을 받을 수 있다는 표시
+        float nextDayCheck;
 
         public static LobbyUI Create(Transform canvas, GameManager manager, Action<Element, Element, int> startRun)
         {
@@ -89,12 +102,12 @@ namespace ElementMage
         /// <summary>테스트용: 스테이지가 새로 열렸을 때 자물쇠를 바로 치운다</summary>
         public void DebugRefreshStage() => RefreshBattle(true);
 
-        /// <summary>뒤로 가기: 다른 탭에 있으면 전투 탭으로 돌아간다</summary>
+        /// <summary>뒤로 가기: 다른 탭에 있으면 홈으로 돌아간다</summary>
         /// <returns>할 일이 있었으면 true</returns>
         public bool Back()
         {
-            if (pager.Current == PageBattle) return false;
-            pager.GoTo(PageBattle, false);
+            if (pager.Current == PageHome) return false;
+            pager.GoTo(PageHome, false);
             return true;
         }
 
@@ -131,14 +144,15 @@ namespace ElementMage
             scroll.scrollSensitivity = 0f;
 
             pager = view.gameObject.AddComponent<LobbyPager>();
-            pager.Init(scroll, PageCount, PageBattle);
+            pager.Init(scroll, PageCount, PageHome);
 
+            shop = ShopUI.Create(MakePage(content, PageShop), gm);
             BuildEquipPage(MakePage(content, PageEquip));
-            BuildBattlePage(MakePage(content, PageBattle));
-            RectTransform codex = UIFactory.Rect("Codex", MakePage(content, PageCodex));
-            UIFactory.Stretch(codex, 0f, 60f, 0f, 30f);
-            BuildCodexPage(codex);
+            BuildBattlePage(MakePage(content, PageHome));
+            upgrade = UpgradeUI.Create(MakePage(content, PageUpgrade), gm);
+            BuildSoonPage(MakePage(content, PageSoon));
             BuildTabs(safe);
+            BuildWallet(safe);
 
             stageIndex = Mathf.Clamp(SaveData.SelectedStage, 0, Mathf.Max(0, db.stages.Count - 1));
             slotA = ElementInfo.IsPlayable(SaveData.SlotA) ? SaveData.SlotA : Element.Fire;
@@ -146,24 +160,28 @@ namespace ElementMage
             sceneFront.canvasRenderer.SetAlpha(1f);
             RefreshBattle(true);
             RefreshEquipment();
+            upgradeDot.enabled = Upgrades.AnyReady();
+            RefreshDaily();
         }
 
-        /// <summary>가운데 페이지에는 스테이지 풍경, 나머지 페이지에는 안개 낀 숲 그림을 깐다</summary>
+        /// <summary>홈에는 스테이지 풍경, 나머지 페이지에는 안개 낀 숲 그림을 깐다</summary>
         void BuildBackdrop()
         {
             UiArt ui = db.ui;
             battleLayer = MakeLayer("Scene");
-            sceneBack = MakeCover("Back", battleLayer.transform, null);
-            sceneFront = MakeCover("Front", battleLayer.transform, null);
+            RectTransform lifted = UIFactory.Rect("Lifted", battleLayer.transform);
+            UIFactory.Stretch(lifted, 0f, -SceneLift, 0f, SceneLift);
+            sceneBack = MakeCover("Back", lifted, null);
+            sceneFront = MakeCover("Front", lifted, null);
             // 풍경은 아래쪽을 맞춘다. 화면이 짧으면 하늘만 잘리고 주인공이 선 땅은 항상 보인다
             sceneBack.rectTransform.pivot = sceneFront.rectTransform.pivot = new Vector2(0.5f, 0f);
             BuildSceneHero();
             motes = battleLayer.gameObject.AddComponent<Motes>();
             motes.Init((RectTransform)battleLayer.transform, db.softCircle);
             // 제목이 놓이는 위쪽만 안개로 조금 더 밝힌다
-            Image top = UIFactory.Image("TopFade", battleLayer.transform, ui.fade, UiColor.Alpha(UiColor.Fog, 0.45f));
-            UIFactory.Top(top.rectTransform, 0f, 330f, 4000f, 660f);
-            top.rectTransform.localScale = new Vector3(1f, -1f, 1f);
+            topFade = UIFactory.Image("TopFade", battleLayer.transform, ui.fade, UiColor.Alpha(UiColor.Fog, 0.45f));
+            UIFactory.Top(topFade.rectTransform, 0f, 330f, 4000f, 660f);
+            topFade.rectTransform.localScale = new Vector3(1f, -1f, 1f);
 
             roomLayer = MakeLayer("Room");
             MakeCover("Picture", roomLayer.transform, ui.lobbyBack);
@@ -227,6 +245,46 @@ namespace ElementMage
             return page;
         }
 
+        /// <summary>가진 금화와 보석. 어느 탭에서나 같은 자리에 보이고, 누르면 상점에서 그것을 사는 곳으로 간다</summary>
+        void BuildWallet(RectTransform parent)
+        {
+            walletGold = AddWallet(parent, "WalletGold", db.coin, -366f, false);
+            walletGems = AddWallet(parent, "WalletGems", db.gem, -84f, true);
+            RefreshWallet();
+        }
+
+        Text AddWallet(RectTransform parent, string name, Sprite icon, float x, bool gems)
+        {
+            RectTransform panel = UIFactory.Panel(name, parent, db.ui.panel, 0.35f, true);
+            UIFactory.Top(panel, x, 58f, 268f, 84f);
+            Image picture = UIFactory.Image("Icon", panel, icon, Color.white);
+            picture.preserveAspect = true;
+            UIFactory.Center(picture.rectTransform, -86f, 0f, 62f, 62f);
+            Text amount = UIFactory.Label("Amount", panel, "0", 44, UiColor.Ink).Fit(26);
+            UIFactory.Center(amount.rectTransform, 32f, 0f, 168f, 60f);
+            UIFactory.MakeButton(panel.gameObject, panel.Find("Face").GetComponent<Image>()).onClick.AddListener(() =>
+            {
+                pager.GoTo(PageShop, false);
+                shop.ShowSection(gems);
+            });
+            return amount;
+        }
+
+        void RefreshWallet()
+        {
+            SetWallet(walletGold, Inventory.Gold);
+            SetWallet(walletGems, Inventory.Gems);
+        }
+
+        /// <summary>바뀐 숫자는 살짝 튀어 오르게 해서 늘고 준 것이 눈에 띄게 한다</summary>
+        static void SetWallet(Text amount, int value)
+        {
+            string text = value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            if (amount.text == text) return;
+            amount.text = text;
+            PopIn.Play(amount, 0f, 0.3f, 0.7f);
+        }
+
         void BuildTabs(RectTransform parent)
         {
             Image bar = UIFactory.Image("TabBar", parent, null, new Color(0f, 0f, 0f, 0f), false, true);
@@ -245,7 +303,7 @@ namespace ElementMage
 
             for (int i = 0; i < PageCount; i++)
             {
-                Image area = UIFactory.Image(i == PageBattle ? "Start" : "Tab" + i, bar.transform, null, new Color(0f, 0f, 0f, 0f), false, true);
+                Image area = UIFactory.Image("Tab" + i, bar.transform, null, new Color(0f, 0f, 0f, 0f), false, true);
                 RectTransform rt = area.rectTransform;
                 rt.anchorMin = new Vector2(i / (float)PageCount, 0f);
                 rt.anchorMax = new Vector2((i + 1) / (float)PageCount, 1f);
@@ -256,39 +314,29 @@ namespace ElementMage
                 UIFactory.Bottom(tabLabels[i].rectTransform, 0f, 142f, 350f, 120f);
 
                 int page = i;
-                Button button = UIFactory.MakeButton(area.gameObject, area);
-                if (page == PageBattle)
+                UIFactory.MakeButton(area.gameObject, area).onClick.AddListener(() => pager.GoTo(page, false));
+                if (i == PageUpgrade)
                 {
-                    startPress = button.GetComponent<ButtonPress>();
-                    button.onClick.AddListener(OnCenterWord);
+                    upgradeDot = UIFactory.Image("Dot", rt, db.ui.disc, UiColor.Flame);
+                    UIFactory.Bottom(upgradeDot.rectTransform, 66f, 176f, 22f, 22f);
                 }
-                else button.onClick.AddListener(() => pager.GoTo(page, false));
             }
-        }
-
-        /// <summary>가운데 낱말: 숲에 있을 때는 전투를 시작하고, 다른 페이지에서는 숲으로 돌아온다</summary>
-        void OnCenterWord()
-        {
-            if (pager.Current == PageBattle) StartRun();
-            else pager.GoTo(PageBattle, false);
         }
 
         void Update()
         {
             float pos = pager.Position;
-            UIFactory.Place(tabOn, new Vector2((pos + 0.5f) / PageCount, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 72f), new Vector2(Mathf.Lerp(270f, 200f, Mathf.Abs(pos - PageBattle)), 20f));
-            bool home = pager.Current == PageBattle, ready = home && StageUnlocked;
-            tabLabels[PageBattle].text = ready ? TabNames[PageBattle] : home ? "잠겨 있음" : "돌아가기";
+            UIFactory.Place(tabOn, new Vector2((pos + 0.5f) / PageCount, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 72f), new Vector2(160f, 20f));
             for (int i = 0; i < PageCount; i++)
             {
-                float w = Mathf.Clamp01(1f - Mathf.Abs(pos - i)), size = Mathf.Lerp(0.6f, i == PageBattle ? 1f : 0.86f, w);
-                if (i == PageBattle && home && !ready) size *= 0.8f;
+                float w = Mathf.Clamp01(1f - Mathf.Abs(pos - i)), size = i == PageSoon ? Mathf.Lerp(0.4f, 0.5f, w) : Mathf.Lerp(0.6f, 0.82f, w);
                 tabLabels[i].rectTransform.localScale = new Vector3(size, size, 1f);
-                tabLabels[i].color = Color.Lerp(UiColor.MenuOff, UiColor.MenuOn, i == PageBattle && !ready ? 0f : w);
+                tabLabels[i].color = Color.Lerp(i == PageSoon ? UiColor.Alpha(UiColor.MenuOff, 0.55f) : UiColor.MenuOff, UiColor.MenuOn, w);
             }
+            upgradeDot.color = UiColor.Alpha(UiColor.Flame, Mathf.Clamp01(Mathf.Abs(pos - PageUpgrade)));
 
-            // 전투 페이지에서 멀어질수록 풍경이 방 그림으로 바뀐다
-            float away = Mathf.Clamp01(Mathf.Abs(pos - PageBattle) * 1.4f);
+            // 홈에서 멀어질수록 풍경이 방 그림으로 바뀐다
+            float away = Mathf.Clamp01(Mathf.Abs(pos - PageHome) * 1.4f);
             roomLayer.alpha = away;
             battleLayer.alpha = away >= 1f ? 0f : 1f;
 
@@ -297,9 +345,14 @@ namespace ElementMage
             rune.Rotate(0f, 0f, -5f * Time.unscaledDeltaTime);
             hero.localScale = new Vector3(1f - 0.012f * Mathf.Sin(t * 2.6f), 1f + 0.02f * Mathf.Sin(t * 2.6f), 1f);
             sceneHero.rectTransform.localScale = hero.localScale;
-            // 떠날 수 있을 때만 가운데 낱말이 천천히 숨 쉬듯 움직인다
-            startPress.Rest = ready ? 1f + 0.02f * Mathf.Sin(t * 3f) : 1f;
-            startPress.ClickSound = ready ? Sfx.Start : Sfx.Tap;
+            // 떠날 수 있을 때만 시작 버튼이 천천히 숨 쉬듯 움직인다
+            startPress.Rest = StageUnlocked ? 1f + 0.015f * Mathf.Sin(t * 3f) : 1f;
+            // 받을 것이 있으면 두루마리가 이따금 살짝 흔들린다
+            float shake = Mathf.Clamp01(1f - t % 3f / 0.7f);
+            questIcon.localRotation = Quaternion.Euler(0f, 0f, questDot.enabled ? 9f * shake * Mathf.Sin(t * 26f) : 0f);
+            if (t < nextDayCheck) return;
+            nextDayCheck = t + 1f;
+            if (Inventory.CheckDay()) gm.RefreshItems();      // 로비를 켜 둔 채 자정을 넘겼다
         }
 
         // ------------------------------------------------------------------ 전투 페이지
@@ -308,7 +361,7 @@ namespace ElementMage
         {
             UiArt ui = db.ui;
 
-            Image logo = UIFactory.Image("Logo", page, ui.logo, Color.white);
+            logo = UIFactory.Image("Logo", page, ui.logo, Color.white);
             logo.preserveAspect = true;
             UIFactory.Top(logo.rectTransform, 0f, 190f, 880f, 368f);
 
@@ -319,15 +372,6 @@ namespace ElementMage
             UIFactory.Center(gear.rectTransform, 0f, 0f, 70f, 70f);
             UIFactory.MakeButton(gearHit.gameObject, gear).onClick.AddListener(() => gm.OpenSettings());
 
-            // 왼쪽 위의 상점
-            Image shopHit = UIFactory.Image("Shop", page, null, new Color(0f, 0f, 0f, 0f), false, true);
-            UIFactory.Place(shopHit.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(82f, -80f), new Vector2(150f, 150f));
-            Image stall = UIFactory.Image("Glyph", shopHit.transform, ui.shop, UiColor.Ink);
-            UIFactory.Center(stall.rectTransform, 0f, 14f, 78f, 78f);
-            Text shopName = UIFactory.Label("Name", shopHit.transform, "상점", 34, UiColor.Ink);
-            UIFactory.Center(shopName.rectTransform, 0f, -44f, 150f, 44f);
-            UIFactory.MakeButton(shopHit.gameObject, stall).onClick.AddListener(() => gm.OpenShop());
-
             stageName = UIFactory.Label("Name", page, "", 54, UiColor.Ink);
             UIFactory.Top(stageName.rectTransform, 0f, 380f, 420f, 70f);
 
@@ -337,9 +381,15 @@ namespace ElementMage
             elementIcon = UIFactory.Image("Icon", elementMark, null, Color.white);
             elementText = UIFactory.Label("Text", elementMark, "", 34, UiColor.Soft, TextAnchor.MiddleLeft).Outlined(3f, UiColor.Alpha(UiColor.Paper, 0.75f));
 
+            // 아직 이기지 않은 스테이지에는 첫 승리 보석이 걸려 있다. 받고 나면 사라진다
+            firstWinMark = UIFactory.Rect("FirstWin", page);
+            firstWinIcon = UIFactory.Image("Icon", firstWinMark, db.gem, Color.white);
+            firstWinIcon.preserveAspect = true;
+            firstWinText = UIFactory.Label("Text", firstWinMark, "", 34, UiColor.Soft, TextAnchor.MiddleLeft).Outlined(3f, UiColor.Alpha(UiColor.Paper, 0.75f));
+
             // 잠금 표시
             RectTransform lockRoot = UIFactory.Rect("Lock", page);
-            UIFactory.Bottom(lockRoot, 0f, 330f, 900f, 420f);
+            UIFactory.Bottom(lockRoot, 0f, 420f, 900f, 420f);
             stageLock = lockRoot.gameObject;
             Image halo = UIFactory.Image("Halo", lockRoot, db.softCircle, UiColor.Alpha(UiColor.Fog, 0.8f));
             UIFactory.Center(halo.rectTransform, 0f, 50f, 640f, 440f);
@@ -348,14 +398,35 @@ namespace ElementMage
             Text lockText = UIFactory.Label("Text", lockRoot, "이전 스테이지를 클리어하면 열려요", 42, UiColor.Ink).Outlined(4f, UiColor.Paper);
             UIFactory.Center(lockText.rectTransform, 0f, -88f, 900f, 60f);
 
+            inked.AddRange(new Graphic[] { gear, stageName });
+
+            // 시작 버튼: 이동하는 낱말과 헷갈리지 않게 주인공 발밑에 따로 둔다
+            Button start = UIFactory.BigButton("Start", page, "떠난다", 78, out startFace, out startLabel);
+            UIFactory.Bottom((RectTransform)start.transform, 0f, 84f, 560f, 150f);
+            startPress = start.GetComponent<ButtonPress>();
+            start.onClick.AddListener(StartRun);
+
+            // 의뢰 버튼: 시작 버튼 옆의 작은 두루마리 하나. 출석 선물도 같은 창에 있다
+            Image quest = UIFactory.Image("Daily", page, null, new Color(0f, 0f, 0f, 0f), false, true);
+            UIFactory.Bottom(quest.rectTransform, 410f, 96f, 190f, 190f);
+            Image scroll = UIFactory.Image("Icon", quest.transform, db.questIcon, Color.white);
+            scroll.preserveAspect = true;
+            questIcon = scroll.rectTransform;
+            UIFactory.Center(questIcon, 0f, 22f, 136f, 136f);
+            Text questName = UIFactory.Label("Label", quest.transform, "의뢰", 40, UiColor.Paper);
+            UIFactory.Center(questName.rectTransform, 0f, -66f, 180f, 50f);
+            questDot = UIFactory.Image("Dot", quest.transform, ui.disc, UiColor.Flame);
+            UIFactory.Center(questDot.rectTransform, 58f, 76f, 34f, 34f);
+            UIFactory.MakeButton(quest.gameObject, scroll).onClick.AddListener(() => gm.OpenDaily());
+
             // 좌우 화살표
             prevButton = MakeArrow(page, true, () => ChangeStage(-1));
             nextButton = MakeArrow(page, false, () => ChangeStage(1));
-            // 몇 번째 스테이지인지 보여 주는 점
-            for (int i = 0; i < db.stages.Count; i++)
+            // 챕터 안에서 몇 번째 스테이지인지 보여 주는 점
+            for (int i = 0; i < StageData.PerChapter; i++)
             {
                 Image dot = UIFactory.Image("Dot", page, ui.disc, Color.white);
-                UIFactory.Top(dot.rectTransform, (i - (db.stages.Count - 1) * 0.5f) * 32f, 434f, 16f, 16f);
+                UIFactory.Top(dot.rectTransform, (i - (StageData.PerChapter - 1) * 0.5f) * 32f, 434f, 16f, 16f);
                 dots.Add(dot);
             }
 
@@ -367,6 +438,7 @@ namespace ElementMage
             UIFactory.Top(hit.rectTransform, left ? -250f : 250f, 380f, 150f, 130f);
             Image glyph = UIFactory.Image("Glyph", hit.transform, db.ui.chevron, UiColor.Ink);
             UIFactory.Center(glyph.rectTransform, 0f, 0f, 58f, 58f);
+            inked.Add(glyph);
             if (left) glyph.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
             Button button = UIFactory.MakeButton(hit.gameObject, glyph);
             button.onClick.AddListener(() => onClick());
@@ -397,24 +469,36 @@ namespace ElementMage
 
         void RefreshBattle(bool instant)
         {
+            bool night = db.stages.Count > 0 && db.stages[stageIndex].night;
+            Color ink = night ? UiColor.Paper : UiColor.Ink;
             if (db.stages.Count > 0)
             {
                 StageData stage = db.stages[stageIndex];
-                stageName.text = stage.displayName;
+                stageName.text = db.StageTitle(stageIndex);
                 ShowScene(stage, instant);
                 gm.PreviewStage(stage);
             }
             stageLock.SetActive(!StageUnlocked);
+            startFace.sprite = StageUnlocked ? db.ui.button : db.ui.buttonOff;
+            startLabel.text = StageUnlocked ? "떠난다" : "잠겨 있음";
+            startLabel.Outlined(0f, StageUnlocked ? UiColor.Rgb(0xb04a1c) : UiColor.Rgb(0x73857d), 5f);
+            startPress.ClickSound = StageUnlocked ? Sfx.Start : Sfx.Tap;
             prevButton.gameObject.SetActive(stageIndex > 0);
             nextButton.gameObject.SetActive(stageIndex < db.stages.Count - 1);
+            for (int i = 0; i < inked.Count; i++) inked[i].color = ink;
+            logo.sprite = night && db.ui.logoLight != null ? db.ui.logoLight : db.ui.logo;
+            topFade.color = UiColor.Alpha(db.stages.Count > 0 ? Color.Lerp(UiColor.Fog, db.stages[stageIndex].gradeLight, db.stages[stageIndex].grade) : UiColor.Fog, night ? 0f : 0.45f);
+            int chapter = stageIndex / StageData.PerChapter * StageData.PerChapter;
             for (int i = 0; i < dots.Count; i++)
             {
-                bool on = i == stageIndex;
-                dots[i].color = UiColor.Alpha(UiColor.Ink, on ? 1f : 0.3f);
+                bool on = chapter + i == stageIndex;
+                dots[i].enabled = chapter + i < db.stages.Count;
+                dots[i].color = UiColor.Alpha(ink, on ? 1f : night ? 0.45f : 0.3f);
                 dots[i].rectTransform.sizeDelta = Vector2.one * (on ? 18f : 13f);
             }
             equipElements.Show(db, slotA, slotB);
             RefreshElementMark();
+            RefreshFirstWin();
 
             // 주인공의 머리와 불빛은 첫 번째 원소를 따른다
             HeroLook look = db.LookOf(slotA);
@@ -434,11 +518,26 @@ namespace ElementMage
             elementIcon.sprite = ElementInfo.Emblem(db, e);
             elementText.text = weak ? name + " 속성 맵, 내 " + name + " 공격 -" + Mathf.RoundToInt((1f - db.config.sameElementDamage) * 100f) + "%" : name + " 속성 맵";
             elementText.color = weak ? UiColor.Combo : UiColor.Soft;
-            // 그림과 글자를 한 덩어리로 가운데에 둔다
+            CenterMark(elementIcon, elementText);
+        }
+
+        void RefreshFirstWin()
+        {
+            int gems = StageUnlocked && db.stages.Count > 0 ? Inventory.FirstWinGems(db.stages[stageIndex]) : 0;
+            firstWinMark.gameObject.SetActive(gems > 0);
+            if (gems <= 0) return;
+            UIFactory.Top(firstWinMark, 0f, elementMark.gameObject.activeSelf ? 548f : 486f, 760f, 56f);
+            firstWinText.text = "첫 승리 보석 " + gems;
+            CenterMark(firstWinIcon, firstWinText);
+        }
+
+        /// <summary>그림과 글자를 한 덩어리로 가운데에 둔다</summary>
+        static void CenterMark(Image icon, Text text)
+        {
             const float Icon = 50f, Gap = 10f;
-            float width = elementText.preferredWidth, left = -(Icon + Gap + width) * 0.5f;
-            UIFactory.Center(elementIcon.rectTransform, left + Icon * 0.5f, 0f, Icon, Icon);
-            UIFactory.Center(elementText.rectTransform, left + Icon + Gap + width * 0.5f, 0f, width + 4f, 50f);
+            float width = text.preferredWidth, left = -(Icon + Gap + width) * 0.5f;
+            UIFactory.Center(icon.rectTransform, left + Icon * 0.5f, 0f, Icon, Icon);
+            UIFactory.Center(text.rectTransform, left + Icon + Gap + width * 0.5f, 0f, width + 4f, 50f);
         }
 
         /// <summary>새 풍경이 이전 풍경 위로 서서히 드러난다</summary>
@@ -475,7 +574,7 @@ namespace ElementMage
 
             // 위쪽: 주인공과 장착 칸 6개. 긴 화면에서는 이 영역만 늘어난다.
             stand = UIFactory.Rect("Stand", page);
-            UIFactory.Stretch(stand, 0f, 20f, 0f, 1084f);
+            UIFactory.Stretch(stand, 0f, WalletHeight - 2f, 0f, 1084f);
             heroGlow = UIFactory.Image("Glow", stand, db.softCircle, Color.clear).rectTransform;
             rune = UIFactory.Image("Rune", stand, ui.rune, UiColor.Rgb(0x6f968a, 0.75f)).rectTransform;
             heroShade = UIFactory.Image("Ground", stand, db.softCircle, UiColor.Alpha(UiColor.Ink, 0.35f)).rectTransform;
@@ -529,8 +628,8 @@ namespace ElementMage
             grid.cellSize = new Vector2(226f, 252f);
             grid.spacing = new Vector2(8f, 12f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 4;
-            grid.childAlignment = TextAnchor.UpperCenter;
+            grid.constraintCount = BagColumns;
+            grid.childAlignment = TextAnchor.UpperLeft;
 
             Image info = UIFactory.Image("Info", bag, ui.inset, Color.white, true);
             UIFactory.Bottom(info.rectTransform, 0f, 66f, 940f, 84f);
@@ -541,10 +640,10 @@ namespace ElementMage
             UIFactory.Bottom(mergeAll, 0f, 70f, 620f, 116f);
             merge.onClick.AddListener(MergeAll);
 
-            // 어느 맵에서 어떤 원소가 잘 나오는지
-            elementNote = UIFactory.Label("ElementNote", bag, ElementSources(), 36, UiColor.Soft);
-            elementNote.lineSpacing = 1.25f;
-            UIFactory.Top(elementNote.rectTransform, 0f, 494f, 900f, 260f);
+            // 빈 자리의 안내: 원소는 어느 맵에서 잘 나오는지, 장비는 아직 몇 개 없을 때 어디서 얻는지
+            bagNote = UIFactory.Label("BagNote", bag, "", 36, UiColor.Soft);
+            bagNote.lineSpacing = 1.25f;
+            UIFactory.Top(bagNote.rectTransform, 0f, 494f, 900f, 260f);
         }
 
         Text MakeBagWord(Transform bag, int index, string word, float x)
@@ -566,8 +665,8 @@ namespace ElementMage
         string ElementSources()
         {
             string text = "스테이지에서 이기면 원소를 얻어요";
-            for (int i = 0; i < db.stages.Count; i++)
-                text += "\n" + db.stages[i].displayName + ":  " + (ElementInfo.IsPlayable(db.stages[i].element) ? ElementInfo.Name(db.stages[i].element) + " 원소가 잘 나와요" : "세 원소가 고르게 나와요");
+            for (int i = 0; i < Mathf.Min(StageData.PerChapter, db.stages.Count); i++)   // 챕터가 달라도 맵의 속성은 같다
+                text += "\n" + db.stages[i].region + ":  " + (ElementInfo.IsPlayable(db.stages[i].element) ? ElementInfo.Name(db.stages[i].element) + " 원소가 잘 나와요" : "세 원소가 고르게 나와요");
             return text;
         }
 
@@ -613,8 +712,22 @@ namespace ElementMage
             });
         }
 
-        /// <summary>합성·구매·장착으로 가진 것이 바뀌었을 때</summary>
-        public void RefreshItems() => RefreshEquipment();
+        /// <summary>합성·구매·장착으로 가진 것이나 금화·보석이 바뀌었을 때</summary>
+        public void RefreshItems()
+        {
+            RefreshWallet();
+            RefreshEquipment();
+            shop.Refresh();
+            upgrade.Refresh();
+            upgradeDot.enabled = Upgrades.AnyReady();
+            RefreshDaily();
+        }
+
+        void RefreshDaily()
+        {
+            Inventory.CheckDay();
+            questDot.enabled = Inventory.DailyReady;
+        }
 
         void MergeAll()
         {
@@ -643,7 +756,7 @@ namespace ElementMage
             bool elements = bagTab == 1, equipMerge = false, elementMerge = false;
             for (int i = 0; i < db.equipment.Count; i++)
             {
-                if (db.equipment[i] == null) continue;
+                if (db.equipment[i] == null || !Inventory.Owned(db.equipment[i].Id)) continue;   // 가진 장비만 보여 준다
                 var kind = new ItemStack(db.equipment[i], Grade.Normal);
                 equipMerge |= Inventory.TryMergeable(kind.Id, out _);
                 if (!elements) AddTile(kind);
@@ -660,7 +773,8 @@ namespace ElementMage
             for (int i = 0; i < bagWords.Length; i++) bagWords[i].color = i == bagTab ? UiColor.Ink : UiColor.Rgb(0x9aa99c);
             UIFactory.Place(bagLine, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(98f + bagTab * 150f, -92f), new Vector2(108f, 14f));
             equipCount.text = elements ? "같은 원소 스킬이 강해져요" : "장착 " + worn + " / " + slotIcons.Count;
-            elementNote.enabled = elements;
+            bagNote.enabled = elements || inventoryTiles.Count <= BagColumns;
+            bagNote.text = elements ? ElementSources() : "스테이지에서 이기거나\n상점에서 상자를 열면 장비를 얻어요";
             bool any = equipMerge || elementMerge;
             mergeAll.gameObject.SetActive(any);
             equipInfo.transform.parent.gameObject.SetActive(!any);
@@ -677,11 +791,10 @@ namespace ElementMage
         /// <summary>칸 전체가 눌리지만, 보이는 것은 아이콘과 이름뿐이다</summary>
         void AddTile(ItemStack kind)
         {
-            bool owned = Inventory.Owned(kind.Id);
             kind.grade = Inventory.Best(kind.Id);
             bool equipped = !kind.IsElement && Inventory.Equipped(db, kind.equipment.slot) == kind.equipment;
             Button button = UIFactory.Button("Item", inventoryGrid, null, new Color(0f, 0f, 0f, 0f), out Image bg);
-            Image icon = ItemTile.Create(bg.transform, db, kind, 176f, owned);
+            Image icon = ItemTile.Create(bg.transform, db, kind, 176f);
             UIFactory.Top(icon.rectTransform, 0f, 102f, 176f, 176f);
             button.targetGraphic = icon;
             if (Inventory.TryMergeable(kind.Id, out _)) ItemTile.Badge(icon, db.ui.chevron, UiColor.Leaf, 90f);
@@ -698,66 +811,20 @@ namespace ElementMage
             statValues[index].color = value > 0f ? UiColor.Gold : UiColor.Rgb(0x9aa99c);
         }
 
-        // ------------------------------------------------------------------ 도감 페이지
+        // ------------------------------------------------------------------ 빈 탭
 
-        void BuildCodexPage(RectTransform page)
+        /// <summary>아직 무엇을 넣을지 정하지 않은 자리</summary>
+        void BuildSoonPage(RectTransform page)
         {
-            Text title = UIFactory.Label("Title", page, "스킬 도감", 48, UiColor.Ink, TextAnchor.MiddleCenter);
-            UIFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(900f, 70f));
-
-            RectTransform gridRoot = UIFactory.Rect("Grid", page);
-            UIFactory.Place(gridRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -95f), new Vector2(980f, 1010f));
-            var grid = gridRoot.gameObject.AddComponent<GridLayoutGroup>();
-            // 항목이 늘어나면(원소 추가) 칸 높이를 줄여 한 화면에 모두 들어가게 한다
-            int entries = 0;
-            foreach (SkillData skill in db.skills) if (skill != null) entries++;
-            foreach (PassiveData passive in db.passives) if (passive != null) entries++;
-            int rows = Mathf.Max(1, (entries + 1) / 2);
-            const float spacingY = 12f;
-            codexCellHeight = Mathf.Min(130f, (1010f - (rows - 1) * spacingY) / rows);
-            grid.cellSize = new Vector2(482f, codexCellHeight);
-            grid.spacing = new Vector2(16f, spacingY);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 2;
-            grid.childAlignment = TextAnchor.UpperCenter;
-
-            foreach (SkillData skill in db.skills)
-            {
-                if (skill == null) continue;
-                Color accent = ElementInfo.ColorOf(db, skill.element);
-                string tag = ElementInfo.Name(skill.element) + (skill.kind == SkillKind.Ultimate ? ", 궁극기" : ", 일반기");
-                string info = skill.displayName + " (" + tag + ")\n" + skill.summary;
-                AddCodexCell(gridRoot, skill.icon, skill.displayName, tag, accent, info);
-            }
-            foreach (PassiveData passive in db.passives)
-            {
-                if (passive == null) continue;
-                string info = passive.displayName + " (패시브, 최대 Lv." + passive.maxLevel + ")\n" + passive.DescribeLevel(passive.maxLevel) + " (최대 레벨 기준)";
-                AddCodexCell(gridRoot, passive.icon, passive.displayName, "패시브", new Color(0.75f, 0.8f, 0.9f), info);
-            }
-
-            Image infoPanel = UIFactory.Image("Info", page, db.roundedRect, PanelColor, true);
-            UIFactory.Place(infoPanel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(980f, 200f));
-            codexInfo = UIFactory.Label("Text", infoPanel.transform, "스킬을 누르면 설명이 표시됩니다", 32, TextDim);
-            codexInfo.lineSpacing = 1.15f;
-            UIFactory.Stretch(codexInfo.rectTransform, 24f, 10f, 24f, 10f);
-        }
-
-        float codexCellHeight = 130f;
-
-        void AddCodexCell(Transform parent, Sprite icon, string name, string tag, Color accent, string info)
-        {
-            float k = codexCellHeight / 130f;
-            Button button = UIFactory.Button("Cell", parent, db.roundedRect, PanelColor, out Image bg);
-            Image img = UIFactory.Image("Icon", bg.transform, icon, Color.white);
-            img.preserveAspect = true;
-            UIFactory.Place(img.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(100f * k, 100f * k));
-            float left = 34f + 100f * k;
-            Text title = UIFactory.Label("Name", bg.transform, name, Mathf.RoundToInt(36 * Mathf.Max(0.8f, k)), Color.white, TextAnchor.UpperLeft);
-            UIFactory.Stretch(title.rectTransform, left, 22f * k, 10f, 50f * k);
-            Text sub = UIFactory.Label("Tag", bg.transform, tag, Mathf.RoundToInt(26 * Mathf.Max(0.85f, k)), Color.Lerp(accent, Color.white, 0.2f), TextAnchor.LowerLeft);
-            UIFactory.Stretch(sub.rectTransform, left, 60f * k, 10f, 22f * k);
-            button.onClick.AddListener(() => codexInfo.text = info);
+            RectTransform panel = UIFactory.Panel("Soon", page, db.ui.panel, 0.35f);
+            UIFactory.Center(panel, 0f, 60f, 760f, 470f);
+            Image icon = UIFactory.Image("Icon", panel, db.lockIcon, Color.white);
+            icon.preserveAspect = true;
+            UIFactory.Center(icon.rectTransform, 0f, 96f, 170f, 170f);
+            Text title = UIFactory.Label("Title", panel, "준비 중", 60, UiColor.Ink).Bold();
+            UIFactory.Center(title.rectTransform, 0f, -50f, 700f, 80f);
+            Text text = UIFactory.Label("Text", panel, "새로운 기능이 들어올 자리예요", 38, UiColor.Soft);
+            UIFactory.Center(text.rectTransform, 0f, -128f, 700f, 60f);
         }
     }
 

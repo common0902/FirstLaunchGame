@@ -128,6 +128,9 @@ namespace ElementMage
             bannerRoot.gameObject.SetActive(false);
         }
 
+        /// <summary>화면 위쪽의 옅은 안개를 스테이지의 시간대에 맞춘다</summary>
+        public void SetFog(StageData stage) => topFade.color = UiColor.Alpha(Color.Lerp(UiColor.Fog, stage.gradeLight, stage.grade), 0.72f);
+
         public void SetVisible(bool visible)
         {
             root.gameObject.SetActive(visible);

@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90ba8bd938ea8e3e12f0c6f8d5080474, type: 3}
+  m_Name: Rig_Stag
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.BossRigData
+  controller: {fileID: 9100000, guid: c5df72d30e2d0e8681c836fbfd440871, type: 2}
+  parts:
+  - name: LegBL
+    parent: 
+    at: {x: -0.18394, y: 0.23248}
+    order: 1
+    closed: 0
+  - name: LegBR
+    parent: 
+    at: {x: 0.18394, y: 0.23248}
+    order: 1
+    closed: 0
+  - name: LegFL
+    parent: 
+    at: {x: -0.26569, y: 0.23248}
+    order: 2
+    closed: 0
+  - name: LegFR
+    parent: 
+    at: {x: 0.26569, y: 0.23248}
+    order: 2
+    closed: 0
+  - name: Body
+    parent: 
+    at: {x: 0, y: 0.06642}
+    order: 3
+    closed: 0
+  - name: AntlerL
+    parent: Head
+    at: {x: -0.03577, y: 0.58247}
+    order: 4
+    closed: 0
+  - name: AntlerR
+    parent: Head
+    at: {x: 0.03577, y: 0.58247}
+    order: 4
+    closed: 0
+  - name: EarL
+    parent: Head
+    at: {x: -0.1073, y: 0.56459}
+    order: 5
+    closed: 0
+  - name: EarR
+    parent: Head
+    at: {x: 0.1073, y: 0.56459}
+    order: 5
+    closed: 0
+  - name: Mouth
+    parent: Head
+    at: {x: 0, y: 0.36021}
+    order: 6
+    closed: 1
+  - name: Head
+    parent: Body
+    at: {x: 0, y: 0.4624}
+    order: 7
+    closed: 0
+  - name: Eyes
+    parent: Head
+    at: {x: 0, y: 0.50072}
+    order: 9
+    closed: 0
+  looks:
+  - element: 3
+    parts:
+    - {fileID: 8968000678414164669, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: 3322189725103415191, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: 2799702604811718367, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: -6760367475081146407, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: 4888445833614054517, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: -3328605845133394885, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: 5355131740210341001, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: -8737220719723955235, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: -2425712398442693865, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: 2087177386745231899, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: 7716194439589120781, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    - {fileID: 8969245274134104027, guid: effad54c9d29ad5cc791ba66f549a435, type: 3}
+    spike: {fileID: 21300000, guid: 068e6ae4c667a154ec97fbbf9ef4a9b4, type: 3}
+  - element: 2
+    parts:
+    - {fileID: 8927846753209714175, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: 435898812441735321, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: -4382454583476560209, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: 2904829892978910121, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: -1934509309078110053, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: 6095865261872006777, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: 9139686199736443299, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: -8175971172193926347, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: 7441769021801905583, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: 3699093256320191735, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: -1387953179024434919, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    - {fileID: -115465860020774239, guid: cd333d3b249f8ba6a3ed96ba95eae660, type: 3}
+    spike: {fileID: 21300000, guid: ac2caeb9c9c237980623596146d81e62, type: 3}
+  - element: 0
+    parts:
+    - {fileID: 8098680101711907149, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: -8808937108154560263, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: 3608450149563269681, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: 6376137572371601219, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: 1446284407694170223, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: 2170473846951108133, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: 5635969272750794105, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: 5691952975878852123, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: 4603908975585928051, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: -3551838883295638085, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: 6364240597357636115, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    - {fileID: -5454391819050144891, guid: e81c5f3487ea12a7e48423a865d817cb, type: 3}
+    spike: {fileID: 21300000, guid: a6c3d4444b1ec491b90787f899cd03ea, type: 3}
+  title: "\uC232\uC744 \uAE68\uC6B0\uB294 \uBFD4"
+  entrance: 0
+  fallState: RearReady
+  landState: RearAct

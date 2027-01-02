@@ -20,6 +20,7 @@ namespace ElementMage
         public static readonly Color Dim = Rgb(0x5f7672);          // 보조 글자
         public static readonly Color Soft = Rgb(0x43585a);         // 안내 글자
         public static readonly Color Gold = Rgb(0xc4571f);         // 강조 숫자
+        public static readonly Color Gem = Rgb(0xb8405c);           // 보석 숫자
         public static readonly Color GoldDeep = Rgb(0xf0b04a);     // 금색 이름표·배지
         public static readonly Color Combo = Rgb(0xb5552a);        // 조합 설명
         public static readonly Color OnGold = Rgb(0x3a2410);       // 금색 위에 쓰는 글자

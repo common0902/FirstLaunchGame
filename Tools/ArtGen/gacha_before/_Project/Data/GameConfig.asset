@@ -1,0 +1,299 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccfb3e691324b544b83d36a78746b334, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.GameConfig
+  runDuration: 480
+  maxActiveSlots: 5
+  maxPassiveSlots: 5
+  ultimateUnlockLevel: 5
+  playerMaxHp: 100
+  playerMoveSpeed: 4.2
+  playerRadius: 0.35
+  playerHitInvincibleTime: 0.6
+  pickupRadius: 1.8
+  orbMagnetSpeed: 12
+  xpBase: 10
+  xpGrowthPerLevel: 6
+  maxXpOrbs: 250
+  killXpRatio: 0.2
+  orbMidTime: 120
+  orbLargeTime: 300
+  orbMidChance: 0.6
+  orbLargeChance: 0.15
+  eliteOrbCount: 6
+  orbTierValues: 020000000600000019000000i
+  orbTierSizes:
+  - 0.38
+  - 0.52
+  - 0.72
+  fieldOrbCount: 14
+  fieldOrbInterval: 1.6
+  fieldOrbLateInterval: 3.5
+  magnetFirstTime: 120
+  magnetInterval: 150
+  floorOrbMargin: 1.2
+  cameraOrthoSize: 10.5
+  spawnPerSecond:
+  - 1.4
+  - 1.9
+  - 2.6
+  - 2.6
+  - 3.6
+  - 4.8
+  - 4.4
+  - 6.2
+  - 7.6
+  - 6.6
+  - 9
+  - 10.5
+  - 9
+  - 12.5
+  - 14.5
+  - 12.5
+  - 16
+  maxEnemies: 220
+  spawnMargin: 1.5
+  enemyHpGrowthPerMinute: 0.1
+  enemyHpGrowthCurve: 0.18
+  despawnDistance: 20
+  eliteForceFactor: 0.35
+  eliteRootFactor: 0.5
+  chestCountChances:
+  - 0.6
+  - 0.3
+  - 0.1
+  maxContinuousForce: 6
+  maxEnemySpeed: 9
+  impulseDuration: 0.25
+  bossForceFactor: 0.3
+  growth:
+    equipmentPower:
+    - 0.6
+    - 1
+    - 1.4
+    - 1.8
+    - 2.4
+    elementDamage:
+    - 0
+    - 0.1
+    - 0.2
+    - 0.35
+    - 0.5
+    mergeCount: 3
+    startEquipment: Equip_Staff
+    goldInterval: 10
+    goldPerInterval: 3
+    goldPerElite: 20
+    goldForBoss: 100
+    winEquipment: 3
+    winElements: 1
+    stageElementChance: 0.8
+    elementOdds:
+      normal: 0.9
+      rare: 0.1
+      hero: 0
+      legend: 0
+      unique: 0
+    equipmentBoxPrice: 300
+    elementBoxPrice: 300
+    boxOdds:
+      normal: 0.85
+      rare: 0.14
+      hero: 0.01
+      legend: 0
+      unique: 0
+    premiumBoxPrice: 900
+    premiumBoxOdds:
+      normal: 0
+      rare: 0.56
+      hero: 0.32
+      legend: 0.1
+      unique: 0.02
+    royalBoxPrice: 200
+    royalBoxOdds:
+      normal: 0
+      rare: 0
+      hero: 0.6
+      legend: 0.32
+      unique: 0.08
+    goldPacks:
+    - gold: 1000
+      gems: 100
+    - gold: 5500
+      gems: 500
+    - gold: 12000
+      gems: 1000
+    starterPack:
+      gems: 500
+      gold: 3000
+      royalBoxes: 1
+      won: 5900
+    gemPacks:
+    - gems: 100
+      won: 1500
+    - gems: 330
+      won: 4400
+    - gems: 900
+      won: 11000
+    - gems: 1900
+      won: 22000
+    - gems: 5000
+      won: 55000
+    - gems: 11000
+      won: 119000
+    upgrades:
+    - kind: 0
+      name: "\uCCB4\uB825"
+      text: "\uCD5C\uB300 \uCCB4\uB825"
+      perLevel: 0.03
+      maxLevel: 10
+      cost: 150
+      costStep: 100
+    - kind: 1
+      name: "\uACF5\uACA9"
+      text: "\uBAA8\uB4E0 \uC2A4\uD0AC \uD53C\uD574"
+      perLevel: 0.02
+      maxLevel: 10
+      cost: 200
+      costStep: 150
+    - kind: 2
+      name: "\uBC29\uC5B4"
+      text: "\uBC1B\uB294 \uD53C\uD574 \uAC10\uC18C"
+      perLevel: 0.015
+      maxLevel: 10
+      cost: 150
+      costStep: 100
+    - kind: 3
+      name: "\uC774\uB3D9"
+      text: "\uC774\uB3D9 \uC18D\uB3C4"
+      perLevel: 0.02
+      maxLevel: 5
+      cost: 200
+      costStep: 200
+    - kind: 4
+      name: "\uBD80\uD65C"
+      text: "\uC4F0\uB7EC\uC838\uB3C4 \uB2E4\uC2DC \uC77C\uC5B4\uB098\uAE30"
+      perLevel: 1
+      maxLevel: 1
+      cost: 3000
+      costStep: 0
+    - kind: 5
+      name: "\uBC30\uC6C0"
+      text: "\uC5BB\uB294 \uACBD\uD5D8\uCE58"
+      perLevel: 0.03
+      maxLevel: 5
+      cost: 250
+      costStep: 250
+    - kind: 6
+      name: "\uC190\uAE38"
+      text: "\uACBD\uD5D8\uCE58\uB97C \uC90D\uB294 \uAC70\uB9AC"
+      perLevel: 0.1
+      maxLevel: 5
+      cost: 100
+      costStep: 100
+    - kind: 7
+      name: "\uB2E4\uC2DC \uBF51\uAE30"
+      text: "\uD55C \uD310\uC5D0 \uCE74\uB4DC\uB97C \uC0C8\uB85C \uBF51\uAE30"
+      perLevel: 1
+      maxLevel: 3
+      cost: 500
+      costStep: 1000
+    - kind: 8
+      name: "\uAE08\uD654"
+      text: "\uD310\uB9C8\uB2E4 \uBC84\uB294 \uAE08\uD654"
+      perLevel: 0.04
+      maxLevel: 5
+      cost: 200
+      costStep: 200
+    - kind: 9
+      name: "\uD589\uC6B4"
+      text: "\uC774\uACBC\uC744 \uB54C \uC7A5\uBE44 \uD558\uB098 \uB354"
+      perLevel: 0.06
+      maxLevel: 5
+      cost: 300
+      costStep: 300
+    reviveHealth: 0.5
+    reviveSafeTime: 2.5
+  burnDuration: 3
+  burnDps: 4
+  burnTickInterval: 0.5
+  wetDuration: 3
+  wetSlow: 0.1
+  bossWetSlowFactor: 0.5
+  sameElementDamage: 0.75
+  innateRecharge: 5
+  seedDuration: 4
+  seedSproutDamage: 6
+  seedSproutRadius: 1.1
+  seedSproutDelay: 0.15
+  bossRootSlow: 0.4
+  reactionDamage: 18
+  reactionRadius: 1.5
+  reactionCooldown: 1
+  wildfireDamage: 25
+  wildfireSpreadRadius: 3
+  wildfireSpreadCount: 5
+  wildfireSpreadDamage: 12
+  wildfireChainDelay: 0.25
+  bloomDamage: 15
+  bloomRadius: 1.7
+  bloomRootDuration: 0.4
+  bloomHeal: 1
+  bloomHealInterval: 6
+  ownedUpgradeWeight: 2
+  newSkillWeight: 1
+  newSkillWeightWhenFew: 3
+  fewActivesThreshold: 2
+  passiveWeight: 1
+  ultimateWeight: 1.5
+  fallbackHealRatio: 0.3
+  hiddenCardRevealTime: 0.5
+  bossArenaRadius: 4.6
+  bossSpawnRateMultiplier: 0
+  bossTelegraphTime: 1
+  bossDashSpeed: 14
+  bossDashDuration: 0.55
+  bossDashCooldown: 3.5
+  bossDashDamageMultiplier: 1.5
+  eruptionCount: 5
+  eruptionRadius: 1.1
+  eruptionDelay: 1.25
+  eruptionInterval: 0.22
+  eruptionCastTime: 0.9
+  eruptionDamage: 14
+  lavaDuration: 2.5
+  lavaDamage: 5
+  volleyWindup: 0.9
+  volleyCount: 3
+  volleyInterval: 0.6
+  volleyShots: 5
+  volleySpread: 76
+  volleySpeed: 7
+  volleyDamage: 11
+  quakeRadius: 2.7
+  quakeDelay: 1.1
+  quakeDamage: 15
+  leapCount: 3
+  leapDelay: 1
+  leapRadius: 1.75
+  leapHeight: 3.2
+  leapPause: 0.35
+  leapDamage: 15
+  rootCount: 7
+  rootInterval: 0.4
+  rootDelay: 0.95
+  rootRadius: 0.8
+  rootDuration: 1.5
+  rootDamage: 11
+  showDamageNumbers: 1
+  maxDamagePopups: 40

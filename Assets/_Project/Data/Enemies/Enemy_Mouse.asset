@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 999c00428e26da14ea1a4e4eab2ddf54, type: 3}
+  m_Name: Enemy_Mouse
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.EnemyData
+  displayName: "\uC232\uC950"
+  sprite: {fileID: 21300000, guid: ab203e024ffe61b90af5ac7225d49de8, type: 3}
+  looks:
+  - frames:
+    - {fileID: 21300000, guid: 3c3d3bbf049a9eb1a7bb739cdd33b2b3, type: 3}
+    - {fileID: 21300000, guid: ab203e024ffe61b90af5ac7225d49de8, type: 3}
+    - {fileID: 21300000, guid: b3a53e012ce2ec04f8ed2e3b563c95af, type: 3}
+    - {fileID: 21300000, guid: ab203e024ffe61b90af5ac7225d49de8, type: 3}
+  frameTime: 0.09
+  elementLooks:
+  - element: 2
+    looks:
+    - frames:
+      - {fileID: 21300000, guid: 96995aecfc56cb9630a60eff1808d14b, type: 3}
+      - {fileID: 21300000, guid: 778fa818a190ae3a0e587b3d6185fad7, type: 3}
+      - {fileID: 21300000, guid: 1a8439f3c8958364dda5abf212ac1bbf, type: 3}
+      - {fileID: 21300000, guid: 778fa818a190ae3a0e587b3d6185fad7, type: 3}
+    act: {fileID: 0}
+  - element: 0
+    looks:
+    - frames:
+      - {fileID: 21300000, guid: 6105902478e4cbe41b57c9998c25a07c, type: 3}
+      - {fileID: 21300000, guid: dbfe89502085df6393ceb5819beabbe5, type: 3}
+      - {fileID: 21300000, guid: 91216e7f7a491c5678bdeb00c2bfe3f6, type: 3}
+      - {fileID: 21300000, guid: dbfe89502085df6393ceb5819beabbe5, type: 3}
+    act: {fileID: 0}
+  - element: 1
+    looks:
+    - frames:
+      - {fileID: 21300000, guid: eeddfb5ef9a16cb7f03ec8a5ecd50aa6, type: 3}
+      - {fileID: 21300000, guid: 80d2a156fb1ba3a036b3e788329db305, type: 3}
+      - {fileID: 21300000, guid: 9a83e7536993b04e2d15e7a7f3b25f28, type: 3}
+      - {fileID: 21300000, guid: 80d2a156fb1ba3a036b3e788329db305, type: 3}
+    act: {fileID: 0}
+  animator: {fileID: 9100000, guid: 09f9d7c8362fd774c938033e065c7ead, type: 2}
+  rig: {fileID: 0}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  maxHp: 5
+  moveSpeed: 2.7
+  contactDamage: 2
+  radius: 0.26
+  visualWidth: 1.25
+  xp: 1
+  orbDropChance: 0.45
+  orbTier: 0
+  isBoss: 0
+  isElite: 0
+  attacks: 
+  shot: {fileID: 0}
+  trait: 0
+  act: {fileID: 0}
+  traitRange: 5
+  traitWindup: 0.5
+  traitSpeed: 6
+  traitDuration: 0.8
+  traitCooldown: 3.5
+  traitDamage: 6
+  traitArea: 1.7
+  splitInto: {fileID: 0}
+  splitCount: 2
+  packSize: 4

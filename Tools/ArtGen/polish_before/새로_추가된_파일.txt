@@ -1,0 +1,12 @@
+이 백업으로 되돌릴 때 지울 파일
+Resources/Air.meta
+Resources/Air/air.png
+Resources/Air/air.png.meta
+Resources/Air/mist.png
+Resources/Air/mist.png.meta
+Resources/Shaders/EMAir.shader
+Resources/Shaders/EMAir.shader.meta
+Scripts/Core/GroundAir.cs
+Scripts/Core/GroundAir.cs.meta
+Scripts/UI/Mist.cs
+Scripts/UI/Mist.cs.meta

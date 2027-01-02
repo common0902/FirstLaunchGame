@@ -4,8 +4,8 @@ using UnityEngine;
 namespace ElementMage
 {
     /// <summary>
-    /// 화염 맵 보스가 쏘아 올린 용암 덩이 하나: 바닥에 붉은 표시 → 덩이가 떨어져 폭발 → 잠시 남는 용암 웅덩이.
-    /// 플레이어만 다친다. 수치는 GameConfig의 '용암 분출'.
+    /// 하늘에서 떨어지는 덩이 하나: 바닥에 붉은 표시 → 덩이가 떨어져 터진다.
+    /// 용암(화산뿔)은 그 자리에 잠시 웅덩이를 남기고, 바위(바위등)는 부서져 흩어진다. 플레이어만 다친다.
     /// </summary>
     public class LavaBomb : Pooled
     {
@@ -26,7 +26,10 @@ namespace ElementMage
         SpriteRenderer area, fill, edge, rock, pool;
         GameManager gm;
         float timer, wait, delay, radius, tailTimer, spin;
-        bool landed;
+        bool landed, stone;
+
+        /// <summary>맞는 범위의 반지름</summary>
+        public float Radius => radius;
 
         protected override void OnCreated()
         {
@@ -41,7 +44,8 @@ namespace ElementMage
         }
 
         /// <param name="wait">표시가 뜨기 전에 기다리는 시간 (여러 덩이가 차례로 떨어지게)</param>
-        public static void Launch(Vector2 target, float wait)
+        /// <param name="stone">참이면 용암 대신 바위</param>
+        public static void Launch(Vector2 target, float wait, bool stone = false)
         {
             LavaBomb bomb = Pool<LavaBomb>.Get();
             GameConfig cfg = GameManager.Config;
@@ -49,8 +53,10 @@ namespace ElementMage
             bomb.Position = target;
             bomb.tr.position = target;
             bomb.wait = wait;
-            bomb.delay = Mathf.Max(FallTime, cfg.eruptionDelay);
-            bomb.radius = cfg.eruptionRadius;
+            bomb.stone = stone;
+            bomb.delay = Mathf.Max(FallTime, stone ? cfg.rockDelay : cfg.eruptionDelay);
+            bomb.radius = stone ? cfg.rockRadius : cfg.eruptionRadius;
+            bomb.rock.sprite = stone ? GameManager.Db.bossArt.rock : GameManager.Db.lavaRock;
             bomb.timer = 0f;
             bomb.tailTimer = 0f;
             bomb.landed = false;
@@ -89,10 +95,15 @@ namespace ElementMage
                 var at = new Vector3(k * 1.6f, k * FallHeight, 0f);
                 rock.enabled = true;
                 rock.transform.localPosition = at;
-                rock.transform.localScale = Vector3.one * Gfx.ScaleForWidth(rock.sprite, RockWidth);
-                rock.transform.localRotation = Quaternion.Euler(0f, 0f, spin + t * 420f);
+                rock.transform.localScale = Vector3.one * Gfx.ScaleForWidth(rock.sprite, stone ? RockWidth * 1.45f : RockWidth);
+                rock.transform.localRotation = Quaternion.Euler(0f, 0f, spin + t * (stone ? 200f : 420f));
                 tailTimer -= dt;
-                if (tailTimer <= 0f)
+                if (tailTimer <= 0f && stone)
+                {
+                    tailTimer = 0.05f;
+                    Vfx.SmokePuff((Vector2)(tr.position + at), Gfx.SmokeColor(0.3f), 1, 0.2f, 0.6f, 0.35f);
+                }
+                else if (tailTimer <= 0f)
                 {
                     tailTimer = 0.035f;
                     Fx.Tail((Vector2)(tr.position + at), new Vector2(-0.16f, -1f).normalized, 1.5f, false, 0.22f, Gfx.OrderFx + 1);
@@ -107,11 +118,24 @@ namespace ElementMage
             landed = true;
             ShowWarning(false);
             rock.enabled = false;
+            if (stone) { Shatter(); return; }
             pool.enabled = true;
             Fx.Explosion(Position, radius, GameManager.Db.fireColor);
             Juice.Shake(0.22f);
             Sound.Play(Sfx.Fire);
             HurtIfInside(radius, GameManager.Config.eruptionDamage);
+        }
+
+        /// <summary>바위가 부서지며 조각과 흙먼지를 날린다</summary>
+        void Shatter()
+        {
+            Fx.Shockwave(Position, radius, new Color(0.95f, 0.9f, 0.78f, 0.9f), 0.35f);
+            Vfx.Rocks(Position, new Color(0.4f, 0.42f, 0.4f), 7, 3f, 7f, 0.26f);
+            Vfx.SmokePuff(Position, Gfx.SmokeColor(0.45f), 6, radius * 0.7f, 1f, 0.6f);
+            Juice.Shake(0.2f);
+            Sound.Play(Sfx.BossSlam, 1.4f);
+            HurtIfInside(radius, GameManager.Config.rockDamage);
+            Release();
         }
 
         void Pooling(float age, float dt)

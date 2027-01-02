@@ -11,10 +11,17 @@ namespace ElementMage
     public class EnemySpawner : MonoBehaviour
     {
         readonly List<Enemy> pendingRelease = new List<Enemy>(32);
+        struct Split { public EnemyData data; public Vector2 pos; public float hpMul; public int count; }
+        struct Burst { public Element element; public Vector2 pos; public float at, damage, radius; }
+        readonly List<Split> splits = new List<Split>(16);
+        readonly List<Burst> bursts = new List<Burst>(16);
         float spawnDebt;      // 쌓인 만큼 내보낼 적 수
         GameManager gm;
 
         public Enemy Boss { get; private set; }
+
+        const int MaxBursts = 16;
+        readonly List<Enemy> blasted = new List<Enemy>(32);
 
         public void Init(GameManager manager)
         {
@@ -24,6 +31,40 @@ namespace ElementMage
 
         /// <summary>죽은 적은 같은 프레임에 재사용되지 않도록 다음 프레임에 풀로 돌려보낸다</summary>
         public void QueueRelease(Enemy e) => pendingRelease.Add(e);
+
+        /// <summary>갈라지는 적이 죽었다: 같은 프레임의 피해에 휩쓸리지 않도록 다음 프레임에 새끼를 내보낸다</summary>
+        public void QueueSplit(Enemy parent)
+        {
+            EnemyData d = parent.Data;
+            splits.Add(new Split { data = d.splitInto, pos = parent.Position, hpMul = parent.MaxHp / Mathf.Max(1f, d.maxHp), count = d.splitCount });
+        }
+
+        /// <summary>터지는 적이 죽었다: 곁의 몬스터가 휩쓸린다. 여럿이 모여 있으면 잇달아 터진다</summary>
+        public void QueueBurst(Enemy pod)
+        {
+            if (bursts.Count >= MaxBursts) return;
+            bursts.Add(new Burst { element = pod.Innate, pos = pod.Position, at = Time.time + 0.09f, damage = pod.MaxHp * gm.ConfigAsset.podBlast, radius = pod.Data.traitArea });
+        }
+
+        void RunBursts()
+        {
+            for (int i = bursts.Count - 1; i >= 0; i--)
+            {
+                if (Time.time < bursts[i].at) continue;
+                Burst b = bursts[i];
+                bursts.RemoveAt(i);
+                GameDatabase db = gm.Database;
+                Color color = b.element == Element.Fire ? db.fireColor : b.element == Element.Water ? db.waterColor : b.element == Element.Grass ? db.grassColor : new Color(0.84f, 0.94f, 1f);
+                Fx.Burst(b.pos, b.radius, color, b.element == Element.None ? Element.Water : b.element);
+                Fx.Shockwave(b.pos, b.radius * 1.15f, Gfx.WithAlpha(color, 0.85f), 0.32f);
+                Fx.Glow(b.pos, b.radius * 2.6f, Gfx.WithAlpha(color, 0.6f), 0.28f);
+                Vfx.Stars(b.pos, Color.Lerp(color, Color.white, 0.6f), 4, b.radius * 0.7f, 0.5f);
+                Juice.Shake(0.12f);
+                Sound.Play(Sfx.Pop);
+                EnemyQuery.Circle(b.pos, b.radius, blasted);
+                for (int k = 0; k < blasted.Count; k++) DamageSystem.Deal(blasted[k], b.damage, Element.None, false);
+            }
+        }
 
         void Update()
         {
@@ -36,6 +77,18 @@ namespace ElementMage
             PlayerController player = gm.Player;
 
             UpdateSpawning(dt, cfg, player);
+            for (int i = 0; i < splits.Count; i++)
+            {
+                Split s = splits[i];
+                float turn = Random.Range(0f, 360f);
+                for (int k = 0; k < s.count; k++)
+                {
+                    Vector2 dir = Gfx.Dir(turn + k * 360f / s.count);
+                    Enemy.Spawn(s.data, s.pos + dir * 0.3f, s.hpMul).ApplyImpulse(dir * 4.5f, 0.22f);
+                }
+            }
+            splits.Clear();
+            RunBursts();
 
             List<Enemy> list = Enemy.Active;
             float despawnSqr = cfg.despawnDistance * cfg.despawnDistance;
@@ -88,6 +141,12 @@ namespace ElementMage
                     ? BossArena.Active.RandomEdgePoint(data.radius)
                     : RandomSpawnPoint(player.Position, cfg);
                 Enemy.Spawn(data, pos, hpMul);
+                // 떼로 다니는 적: 곁에 함께 내보내고, 그만큼 다음 차례를 늦춰 총수는 그대로 둔다
+                for (int k = 1; k < data.packSize && Enemy.Active.Count < cfg.maxEnemies; k++)
+                {
+                    spawnDebt -= 1f;
+                    Enemy.Spawn(data, pos + Gfx.Dir(Random.Range(0f, 360f)) * data.radius * 2.6f, hpMul);
+                }
             }
         }
 
@@ -150,17 +209,20 @@ namespace ElementMage
             return Boss;
         }
 
-        /// <summary>아레나 밖의 일반 적을 보상 없이 제거한다</summary>
-        public void RemoveEnemiesOutside(Vector2 center, float radius)
+        /// <summary>보스가 나오기 직전: 남은 적을 보상 없이 모두 흩어 없앤다</summary>
+        public void ClearEnemies()
         {
             List<Enemy> list = Enemy.Active;
-            float sqr = radius * radius;
+            Vector2 half = Gfx.ViewHalfExtents + Vector2.one, cam = gm.Cam.transform.position;
             for (int i = list.Count - 1; i >= 0; i--)
             {
                 Enemy e = list[i];
                 if (e.IsBoss) continue;
-                if ((e.Position - center).sqrMagnitude > sqr) e.Kill(false);
+                Vector2 rel = e.Position - cam;
+                if (Mathf.Abs(rel.x) < half.x && Mathf.Abs(rel.y) < half.y) Vfx.SmokePuff(e.Position, Gfx.SmokeColor(0.5f), 2, e.Radius * 0.6f, e.LookWidth * 0.6f, 0.5f);
+                e.Kill(false);
             }
+            splits.Clear();
         }
     }
 }

@@ -29,7 +29,7 @@ MonoBehaviour:
     damage: 10
     cooldown: 0
     count: 1
-    area: 0.9
+    area: 1.25
     speed: 5
     duration: 0
     range: 0
@@ -40,7 +40,7 @@ MonoBehaviour:
     damage: 14
     cooldown: 0
     count: 1
-    area: 0.9
+    area: 1.25
     speed: 5
     duration: 0
     range: 0
@@ -51,7 +51,7 @@ MonoBehaviour:
     damage: 14
     cooldown: 0
     count: 1
-    area: 1.2
+    area: 1.6
     speed: 6.5
     duration: 0
     range: 0
@@ -62,7 +62,7 @@ MonoBehaviour:
     damage: 14
     cooldown: 0
     count: 2
-    area: 1.2
+    area: 1.6
     speed: 6.5
     duration: 0
     range: 0
@@ -73,7 +73,7 @@ MonoBehaviour:
     damage: 19
     cooldown: 0
     count: 2
-    area: 1.2
+    area: 1.6
     speed: 6.5
     duration: 0
     range: 0
@@ -84,7 +84,7 @@ MonoBehaviour:
     damage: 19
     cooldown: 0
     count: 2
-    area: 1.2
+    area: 1.6
     speed: 6.5
     duration: 0
     range: 0
@@ -95,7 +95,7 @@ MonoBehaviour:
     damage: 20
     cooldown: 0
     count: 2
-    area: 1.2
+    area: 1.6
     speed: 6.5
     duration: 4
     range: 0

@@ -14,12 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ElementMage.StageData
   displayName: "\uC11C\uB9AC \uD3D0\uD5C8"
   description: "\uC5BC\uC5B4\uBD99\uC740 \uC61B \uC655\uAD6D\uC758 \uD3D0\uD5C8.\n\uC801\uC774 \uD6E8\uC52C \uAC15\uD558\uACE0 \uB9CE\uB2E4"
+  region: "\uD3D0\uD5C8"
   groundTint: {r: 1, g: 1, b: 1, a: 1}
   grounds:
   - {fileID: 21300000, guid: 58e045b0c1808270ce683e3b42f5ad3f, type: 3}
   - {fileID: 21300000, guid: 3412ebfde883bd516793c61d862bd51f, type: 3}
   - {fileID: 21300000, guid: 3d74443da971d25383507e175ab8ab7d, type: 3}
   - {fileID: 21300000, guid: 55d89c8b14de99a1b543a99131f89f8f, type: 3}
+  gradeDark: {r: 0, g: 0, b: 0, a: 1}
+  gradeLight: {r: 1, g: 1, b: 1, a: 1}
+  grade: 0
+  night: 0
   preview: {fileID: 21300000, guid: 243cdd24b48b7ec0cd4bdac7173c6417, type: 3}
   moteColor: {r: 0.95, g: 0.98, b: 1, a: 1}
   moteSpeed: -1.6
@@ -27,12 +32,25 @@ MonoBehaviour:
   path: {fileID: 21300000, guid: aff0ea63e0d0c7c6ea1655f5308a8ff3, type: 3}
   pathProps: []
   element: 0
+  extraSpawns:
+  - enemy: {fileID: 11400000, guid: cf488587b4f5186da2f6c4f15e8922d4, type: 2}
+    startTime: 80
+    endTime: 0
+    weight: 0.08
+  - enemy: {fileID: 11400000, guid: a22e32d1832fc3bb55ffb9c82f16fb44, type: 2}
+    startTime: 215
+    endTime: 0
+    weight: 0.25
+  - enemy: {fileID: 11400000, guid: 73478fbb60535bacb36f4fa95611b118, type: 2}
+    startTime: 300
+    endTime: 0
+    weight: 0.2
   equipmentOdds:
-    normal: 0.55
-    rare: 0.33
-    hero: 0.1
-    legend: 0.02
-    unique: 0
+    normal: 0.8
+    rare: 0.2
+    hero: 0.0
+    legend: 0.0
+    unique: 0.0
   enemyHpMultiplier: 1.0
   enemyDamageMultiplier: 1.05
   spawnRateMultiplier: 1.0

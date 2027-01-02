@@ -42,6 +42,8 @@ namespace ElementMage
         public HudUI Hud { get; private set; }
         public LevelUpUI LevelUpScreen { get; private set; }
         public ChestUI ChestScreen { get; private set; }
+        /// <summary>이번 판에 모은 유물</summary>
+        public RunRelics Relics { get; private set; }
         public Canvas MainCanvas { get; private set; }
 
         LevelUpManager levelUps;
@@ -50,6 +52,7 @@ namespace ElementMage
         GroundScroller ground;
         GroundPath path;
         GroundProps props;
+        GroundAir air;
 
         // 스테이지 (로비에서 선택). 배율은 스테이지가 없으면 1
         public StageData Stage { get; private set; }
@@ -66,9 +69,15 @@ namespace ElementMage
         PauseUI pause;
         SettingsUI settings;
         ConfirmUI confirm;
-        ShopUI shop;
         ItemUI itemInfo;
         RewardUI rewardScreen;
+        BoxOpenUI boxScreen;
+        AdUI adScreen;
+        DailyUI daily;
+        BossIntroUI introScreen;
+        CountdownUI countdown;
+        CameraFollow view;
+        BossIntro intro;        // 보스가 나오는 동안만 있다
         bool rewardGiven;       // 한 판의 보상은 한 번만 준다
         static bool runAgain;   // 결과 화면에서 다시 도전을 누르면 로비를 건너뛰고 바로 시작한다
 
@@ -91,6 +100,10 @@ namespace ElementMage
             TreasureChest.ResetStatics();
             BossArena.ResetStatics();
             LavaBomb.ResetStatics();
+            DangerMark.ResetStatics();
+            EnemyShot.ResetStatics();
+            RootSpike.ResetStatics();
+            Whirl.ResetStatics();
             DamageSystem.ResetStatics();
             DamagePopup.ResetStatics();
             Juice.Reset();
@@ -104,17 +117,22 @@ namespace ElementMage
             path.Init(this);
             props = new GameObject("GroundProps").AddComponent<GroundProps>();
             props.Init(this);
+            air = new GameObject("GroundAir").AddComponent<GroundAir>();
+            air.Init(this);
 
             var playerGo = new GameObject("Player");
             Player = playerGo.AddComponent<PlayerController>();
             Player.Init(this);
-            Cam.gameObject.AddComponent<CameraFollow>().Init(Player.transform);
+            view = Cam.gameObject.AddComponent<CameraFollow>();
+            view.Init(Player.transform);
 
             Spawner = new GameObject("EnemySpawner").AddComponent<EnemySpawner>();
             Spawner.Init(this);
             new GameObject("FloorOrbSpawner").AddComponent<FloorOrbSpawner>().Init(this);
             elites = new GameObject("EliteDirector").AddComponent<EliteDirector>();
             elites.Init(this);
+            Relics = new GameObject("Relics").AddComponent<RunRelics>();
+            Relics.Init(this);
 
             levelUps = new LevelUpManager(this);
             BuildUI();
@@ -145,15 +163,20 @@ namespace ElementMage
             Transform canvas = MainCanvas.transform;
             Joystick = VirtualJoystick.Create(canvas, database);
             Hud = HudUI.Create(canvas, this);
+            countdown = CountdownUI.Create(canvas, database);
+            introScreen = BossIntroUI.Create(canvas, database);
+            introScreen.Tapped = SkipIntro;
             LevelUpScreen = LevelUpUI.Create(canvas, database);
             ChestScreen = ChestUI.Create(canvas, database);
             result = ResultUI.Create(canvas, database, () => ScreenFade.Run(Restart), () => ScreenFade.Run(RunAgain));
             lobby = LobbyUI.Create(canvas, this, StartRun);
             pause = PauseUI.Create(canvas, this);
             settings = SettingsUI.Create(canvas, database);
-            shop = ShopUI.Create(canvas, this);
             itemInfo = ItemUI.Create(canvas, this);
+            daily = DailyUI.Create(canvas, this);
             rewardScreen = RewardUI.Create(canvas, database);
+            boxScreen = BoxOpenUI.Create(canvas, database);
+            adScreen = AdUI.Create(canvas);
             confirm = ConfirmUI.Create(canvas, database);
             Hud.SetVisible(false);
         }
@@ -183,6 +206,8 @@ namespace ElementMage
             if (ground != null) ground.SetStage(stage, database.groundTile);
             if (path != null) path.SetStage(stage);
             if (props != null) props.SetStage(stage);
+            if (air != null) air.SetStage(stage);
+            if (Hud != null) Hud.SetFog(stage);
         }
 
         /// <summary>저장된 스테이지와 원소로 바로 시작 (다시 도전·테스트용)</summary>
@@ -194,6 +219,7 @@ namespace ElementMage
         public void StartRun(Element a, Element b, int stageIndex)
         {
             if (State != GameState.ElementSelect) return;
+            Inventory.CheckDay();       // 이 판에서 한 일은 지금 걸린 의뢰에 쌓인다
             SlotA = a;
             SlotB = b;
             Player.SetLook(a);
@@ -204,10 +230,12 @@ namespace ElementMage
                 PreviewStage(Stage);
             }
 
-            // 장착 장비 효과 적용
-            EquipmentBonus bonus = EquipmentBonus.Compute(database);
+            // 장착 장비와 강화 효과 적용
+            EquipmentBonus bonus = EquipmentBonus.ForRun(database);
             Player.Skills.SetEquipmentBonus(bonus);
-            Player.Health.ApplyMaxHpBonus(bonus.maxHp);
+            Player.Health.ApplyBonus(bonus, Upgrades.Count(UpgradeKind.Revive));
+            Player.Experience.Multiplier = 1f + bonus.xp;
+            RerollsLeft = Upgrades.Count(UpgradeKind.Reroll);
 
             lobby.Hide();
             Hud.SetVisible(true);
@@ -219,7 +247,25 @@ namespace ElementMage
             if (options.Count == 0) { Resume(); return; }
             State = GameState.LevelUp;
             Time.timeScale = 0f;
-            LevelUpScreen.Show("시작 스킬 선택", "처음 사용할 스킬을 고르세요", options, OnOptionPicked);
+            choosingStart = true;
+            ShowCards(options);
+        }
+
+        /// <summary>이번 판에 남은 카드 다시 뽑기 횟수 (강화)</summary>
+        public int RerollsLeft { get; private set; }
+        bool choosingStart;
+
+        void ShowCards(List<LevelUpOption> options) => LevelUpScreen.Show(choosingStart ? "시작 스킬" : "레벨 업!",
+            choosingStart ? "처음 사용할 스킬을 고르세요" : "Lv." + Player.Experience.Level, options, OnOptionPicked, RerollsLeft, RerollCards);
+
+        /// <summary>후보를 새로 뽑는다. 체력 회복 카드밖에 없을 때는 쓰지 않는다</summary>
+        void RerollCards()
+        {
+            if (RerollsLeft <= 0 || State != GameState.LevelUp) return;
+            List<LevelUpOption> options = choosingStart ? levelUps.BuildStartOptions() : levelUps.BuildOptions();
+            if (options.Count == 0) return;
+            RerollsLeft--;
+            ShowCards(options);
         }
 
         // ---------- 레벨업 ----------
@@ -233,7 +279,8 @@ namespace ElementMage
             State = GameState.LevelUp;
             Time.timeScale = 0f;
             Joystick.ResetInput();
-            LevelUpScreen.Show("레벨 업!", "Lv." + Player.Experience.Level, options, OnOptionPicked);
+            choosingStart = false;
+            ShowCards(options);
             return true;
         }
 
@@ -248,15 +295,22 @@ namespace ElementMage
 
         // ---------- 보물상자 ----------
 
-        /// <summary>상자를 연다: 가진 스킬을 바로 강화하고 무엇이 강해졌는지 보여 준다</summary>
+        /// <summary>상자를 연다: 유물 몇 개 중 하나를 고른다. 유물을 다 모았으면 가진 스킬이 바로 강해진다</summary>
         public void OpenChest()
         {
             if (State != GameState.Playing) return;
-            List<LevelUpOption> rewards = levelUps.OpenChest();
             State = GameState.Chest;
             Time.timeScale = 0f;
             Joystick.ResetInput();
-            ChestScreen.Show(rewards, Resume);
+            List<RelicKind> relics = ConfigAsset.relics.fromChest ? Relics.Draw() : null;
+            if (relics != null && relics.Count > 0) ChestScreen.ShowRelics(relics, OnRelicPicked);
+            else ChestScreen.Show(levelUps.OpenChest(), Resume);
+        }
+
+        void OnRelicPicked(RelicKind relic)
+        {
+            Relics.Gain(relic);
+            Resume();
         }
 
         void Resume()
@@ -269,7 +323,8 @@ namespace ElementMage
 
         public void PauseRun()
         {
-            if (State != GameState.Playing || ScreenFade.Busy) return;
+            if ((State != GameState.Playing && State != GameState.Resuming) || ScreenFade.Busy) return;
+            countdown.Cancel();
             State = GameState.Paused;
             Time.timeScale = 0f;
             Joystick.ResetInput();
@@ -282,7 +337,10 @@ namespace ElementMage
             if (State != GameState.Paused) return;
             pause.Close();
             Sound.Duck(false);
-            Resume();
+            if (ConfigAsset.resumeCountdown <= 0f) { Resume(); return; }
+            // 바로 움직이면 눈앞의 공격을 피할 틈이 없으므로 3초를 세고 시작한다
+            State = GameState.Resuming;
+            countdown.Begin(ConfigAsset.resumeCountdown, Resume);
         }
 
         public void OpenSettings() => settings.Show();
@@ -305,22 +363,36 @@ namespace ElementMage
         {
             if (rewardGiven) return null;
             rewardGiven = true;
-            return Rewards.Give(database, Stage, Elapsed, RunDuration, EliteKills, victory);
+            RunReward reward = Rewards.Give(database, Stage, Elapsed, RunDuration, EliteKills, victory);
+            reward.quests = Inventory.CountRun(new RunTally
+            {
+                kills = Kills, elites = EliteKills, reactions = DamageSystem.ReactionCount, relics = Relics.Owned.Count,
+                level = Player.Experience.Level, seconds = Elapsed, victory = victory, a = SlotA, b = SlotB
+            });
+            return reward;
         }
 
-        public void OpenShop() => shop.Show();
         public void OpenItem(ItemStack kind) => itemInfo.Show(kind);
 
-        /// <summary>얻은 물건을 크게 보여 준다. 상자를 주면 상자가 열리며 나온다.</summary>
-        public void ShowItems(string title, List<ItemStack> items, Sprite box = null, Sprite boxOpen = null) =>
-            rewardScreen.Show(title, items, box, boxOpen);
+        /// <summary>오늘의 의뢰와 출석 선물 창</summary>
+        public void OpenDaily() => daily.Show();
+
+        /// <summary>얻은 물건을 크게 보여 준다</summary>
+        public void ShowItems(string title, List<ItemStack> items) => rewardScreen.Show(title, items);
+
+        /// <summary>산 상자를 띄운다. 플레이어가 눌러서 연다 (물건은 이미 저장되어 있다)</summary>
+        public void OpenBox(bool element, BoxTier tier, ItemStack item) =>
+            boxScreen.Show((tier == BoxTier.Normal ? "" : tier == BoxTier.Premium ? "고급 " : "왕실 ") + (element ? "원소 상자" : "장비 상자"), item, element, tier, ConfigAsset.growth.BoxOdds(tier).Lowest);
+
+        /// <summary>광고를 보여 주고 끝까지 보면 알려 준다</summary>
+        public void WatchAd(System.Action watched) => adScreen.Show(watched);
 
         /// <summary>금화나 가진 물건이 바뀐 뒤 열려 있는 화면을 맞춘다</summary>
         public void RefreshItems()
         {
             lobby.RefreshItems();
-            if (shop.IsOpen) shop.RefreshItems();
             if (itemInfo.IsOpen) itemInfo.RefreshItems();
+            daily.RefreshItems();
         }
 
         /// <summary>휴대폰의 뒤로 가기 버튼 (PC에서는 Esc). 맨 위에 떠 있는 창부터 닫는다.</summary>
@@ -329,13 +401,17 @@ namespace ElementMage
             if (ScreenFade.Busy) return;
             if (confirm.IsOpen) { confirm.Back(); return; }
             if (settings.IsOpen) { settings.Back(); return; }
+            if (adScreen.IsOpen) return;
+            if (boxScreen.IsOpen) { boxScreen.Tap(); return; }
             if (rewardScreen.IsOpen) { rewardScreen.TryClose(); return; }
             if (itemInfo.IsOpen) { itemInfo.Back(); return; }
-            if (shop.IsOpen) { shop.Back(); return; }
+            if (daily.IsOpen) { daily.Back(); return; }
             switch (State)
             {
                 case GameState.Playing: PauseRun(); break;
+                case GameState.Resuming: PauseRun(); break;
                 case GameState.Paused: pause.Back(); break;
+                case GameState.BossIntro: SkipIntro(); break;
                 case GameState.Chest: ChestScreen.TryClose(); break;
                 case GameState.ElementSelect:
                     if (!lobby.Back())
@@ -360,6 +436,8 @@ namespace ElementMage
         {
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) OnBack();
+            // 보스가 나오는 동안에도 흩어진 구슬은 마저 모인다
+            if (State == GameState.BossIntro) XpOrb.TickAll(Time.deltaTime, Player, ConfigAsset);
             if (State != GameState.Playing) return;
             float dt = Time.deltaTime;
             Elapsed += dt;
@@ -388,19 +466,33 @@ namespace ElementMage
             BossPhase = true;
             GameConfig cfg = ConfigAsset;
             Vector2 center = Player.Position;
-            BossArena.Create(center, cfg.bossArenaRadius, database);
-            // 등장 시점에 아레나 밖에 있는 일반 적은 제거
-            Spawner.RemoveEnemiesOutside(center, cfg.bossArenaRadius);
-
-            EnemyData boss = BossData;
-            Vector2 spawn = center + Vector2.up * Mathf.Max(0.5f, cfg.bossArenaRadius - boss.radius - 0.3f);
-            Enemy bossEnemy = Spawner.SpawnBoss(spawn);
-            Hud.ShowBoss(bossEnemy);
-            Hud.ShowBanner("보스 등장!", 2.5f);
-            Sound.Play(Sfx.BossWarn);
-            Sound.Music(database.bossMusic);
-            XpOrb.AttractAll();
+            BossArena.Create(center, cfg.bossArenaRadius, database, Stage);
+            Spawner.ClearEnemies();
             elites.OnBossPhase(BossArena.Active);
+            XpOrb.AttractAll();
+
+            // 화면 위쪽에 보이는 자리에 나온다
+            Enemy boss = Spawner.SpawnBoss(center + Vector2.up * Mathf.Clamp(cfg.bossArenaRadius - BossData.radius - 0.3f, 0.5f, 5.6f));
+            view.Zoom = cfg.bossCameraZoom;
+            Sound.Music(database.bossMusic);
+            if (!cfg.bossIntro) { Sound.Play(Sfx.BossWarn); BeginBossFight(); return; }
+            State = GameState.BossIntro;
+            Joystick.ResetInput();
+            boss.Halt();
+            intro = BossIntro.Play(this, boss, view, introScreen, BeginBossFight);
+        }
+
+        void SkipIntro()
+        {
+            if (intro != null) intro.Skip();
+        }
+
+        void BeginBossFight()
+        {
+            intro = null;
+            State = GameState.Playing;
+            Hud.ShowBoss(Spawner.Boss);
+            Spawner.Boss.GetComponent<BossController>().Wake();
         }
 
         public void OnEnemyKilled(Enemy enemy, bool rewarded)
@@ -419,7 +511,9 @@ namespace ElementMage
             // 승리하면 다음 스테이지가 열린다
             if (victory && StageIndex >= SaveData.UnlockedStage) SaveData.UnlockedStage = StageIndex + 1;
             RunReward reward = GiveReward(victory);
-            Time.timeScale = 0f;
+            // 이기면 보스가 무너지는 모습을 끝까지 보여 주고, 지면 그대로 멈춘다
+            if (victory) BossController.ClearHazards();
+            else Time.timeScale = 0f;
             Joystick.ResetInput();
             LevelUpScreen.Hide();
             Hud.HideBanner();
@@ -430,14 +524,23 @@ namespace ElementMage
         /// <summary>결과 화면이 떴는지 (사망 동작이 끝나기를 기다리는 동안은 false)</summary>
         public bool ResultShown { get; private set; }
 
-        /// <summary>시간이 멈춘 채로 사망 동작을 보여 준 뒤 결과 화면을 띄운다</summary>
+        /// <summary>쓰러지는 모습을 보여 준 뒤 결과 화면을 띄운다</summary>
         System.Collections.IEnumerator ShowResult(bool victory, RunReward reward)
         {
-            if (ConfigAsset.resultDelay > 0f) yield return new WaitForSecondsRealtime(ConfigAsset.resultDelay);
+            if (victory)
+            {
+                // 마지막 한 방은 잠깐 느리게
+                Time.timeScale = 0.25f;
+                yield return new WaitForSecondsRealtime(0.45f);
+                Time.timeScale = 1f;
+                yield return new WaitForSecondsRealtime(Mathf.Max(0f, ConfigAsset.bossDeathTime - 0.45f));
+                Time.timeScale = 0f;
+            }
+            else if (ConfigAsset.resultDelay > 0f) yield return new WaitForSecondsRealtime(ConfigAsset.resultDelay);
             Hud.SetVisible(false);   // 결과 화면 뒤에 체력·스킬 표시가 비치지 않게
             HasNextStage = victory && database.stages != null && StageIndex + 1 < database.stages.Count;
             Sound.Play(victory ? Sfx.Win : Sfx.Lose);
-            result.Show(victory, HasNextStage, Stage != null ? Stage.displayName : "", Elapsed, Player.Experience.Level, Kills, database.PortraitOf(SlotA), reward);
+            result.Show(victory, HasNextStage, Stage != null ? database.StageTitle(StageIndex) : "", Elapsed, Player.Experience.Level, Kills, database.PortraitOf(SlotA), reward);
             ResultShown = true;
         }
 
@@ -466,24 +569,44 @@ namespace ElementMage
         }
     }
 
-    /// <summary>카메라가 플레이어를 부드럽게 따라간다</summary>
+    /// <summary>카메라가 플레이어를 부드럽게 따라간다. 보스가 나올 때는 잠시 그쪽을 비추고, 보스전에서는 조금 멀어진다</summary>
     public class CameraFollow : MonoBehaviour
     {
         Transform target;
+        Camera cam;
         Vector3 basePos;
+        Vector2? focus;
+        float size, calm;
+
+        /// <summary>화면에 담기는 넓이의 배율 (1 = 평소)</summary>
+        public float Zoom = 1f;
 
         public void Init(Transform follow)
         {
             target = follow;
+            cam = GetComponent<Camera>();
+            size = cam.orthographicSize;
             basePos = transform.position;
         }
+
+        /// <summary>그 자리를 비춘다. Release를 부르면 플레이어에게 돌아온다</summary>
+        public void Focus(Vector2 point)
+        {
+            focus = point;
+            calm = 1f;
+        }
+
+        public void Release() => focus = null;
 
         void LateUpdate()
         {
             if (target == null) return;
             // 흔들림은 따라가는 위치 위에 덧씌운다 (흔들림이 추적 계산에 섞이지 않게 기준 위치를 따로 둔다)
-            Vector3 goal = new Vector3(target.position.x, target.position.y, basePos.z);
-            basePos = Vector3.Lerp(basePos, goal, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            Vector2 at = focus ?? (Vector2)target.position;
+            if (!focus.HasValue) calm = Mathf.MoveTowards(calm, 0f, Time.deltaTime * 2f);
+            basePos = Vector3.Lerp(basePos, new Vector3(at.x, at.y, basePos.z), 1f - Mathf.Exp(-Mathf.Lerp(14f, 7f, calm) * Time.deltaTime));
+            float goal = size * Mathf.Max(0.1f, Zoom);
+            if (Mathf.Abs(cam.orthographicSize - goal) > 0.001f) cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, goal, 1f - Mathf.Exp(-4f * Time.deltaTime));
             Vector2 shake = Juice.Tick(Time.unscaledDeltaTime);
             transform.position = basePos + new Vector3(shake.x, shake.y, 0f);
         }
@@ -496,12 +619,13 @@ namespace ElementMage
     public class GroundScroller : MonoBehaviour
     {
         const float TileSize = 8f;
-        const int Cols = 3, Rows = 5;
+        const int Cols = 5, Rows = 5;       // 펼친 폴더블·태블릿처럼 넓은 화면까지 덮는다
 
         GameManager gm;
         Transform[] tiles;
         SpriteRenderer[] renderers;
         Sprite[] variants;
+        Material plain, graded;
         int baseX, baseY;
         bool dirty = true;
 
@@ -509,7 +633,13 @@ namespace ElementMage
         {
             if (renderers == null) return;
             variants = stage.grounds != null && stage.grounds.Length > 0 ? stage.grounds : new[] { fallback };
-            for (int i = 0; i < renderers.Length; i++) renderers[i].color = stage.groundTint;
+            if (stage.grade > 0f) Vfx.GradeGround(ref graded, stage, true);
+            Material material = stage.grade > 0f && graded != null ? graded : plain;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                renderers[i].color = stage.groundTint;
+                renderers[i].sharedMaterial = material;
+            }
             dirty = true;
             Reposition();
         }
@@ -525,6 +655,7 @@ namespace ElementMage
                 renderers[i] = Gfx.NewSprite("Tile", transform, variants[0], Gfx.OrderGround, Color.white);
                 tiles[i] = renderers[i].transform;
             }
+            plain = renderers[0].sharedMaterial;
             Reposition();
         }
 

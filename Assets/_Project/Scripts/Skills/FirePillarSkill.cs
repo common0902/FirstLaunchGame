@@ -47,7 +47,8 @@ namespace ElementMage
         Dictionary<int, float> exposureNext = new Dictionary<int, float>(64);
 
         Transform tr;
-        SpriteRenderer flame, glow, baseRing, halo;
+        SpriteRenderer swirl, glow, baseRing, halo;
+        readonly FireColumn back = new FireColumn(), front = new FireColumn();
         float scorchTimer;
         FirePillarSkill owner;
         PlayerController player;
@@ -66,8 +67,10 @@ namespace ElementMage
             GameDatabase db = GameManager.Db;
             glow = Gfx.NewSprite("Glow", tr, db.softCircle, Gfx.OrderZone + 2, Color.white);
             baseRing = Gfx.NewSprite("Ring", tr, db.ring, Gfx.OrderZone + 3, Color.white);
-            // 불꽃은 적 발밑에 그린다. 기둥은 체력이 가장 높은 적(보스)을 따라다니므로 위에 그리면 보스가 통째로 가려진다
-            flame = Gfx.NewSprite("Flame", tr, null, Gfx.OrderEnemy - 2, Color.white);
+            swirl = Gfx.NewSprite("Swirl", tr, null, Gfx.OrderZone + 4, Color.white);      // 바닥의 소용돌이가 실제로 닿는 범위를 보여 준다
+            // 기둥은 적 뒤에 그리고, 앞에는 옅게 한 겹만 더 덮는다. 체력이 가장 높은 적(보스)을 따라다니므로 진하게 덮으면 보스가 통째로 가려진다
+            back.Create(tr, Gfx.OrderEnemy - 2);
+            front.Create(tr, Gfx.OrderEnemy + 3);
             halo = Gfx.NewGlow("Halo", tr, db.softCircle, Gfx.OrderEnemy - 1, Color.white);
         }
 
@@ -87,13 +90,17 @@ namespace ElementMage
             Alive = true;
             tr.position = pos;
             bool blue = skill.IsFinal;
-            flame.sprite = blue && skill.Data.subSprite != null ? skill.Data.subSprite : skill.Data.mainSprite;
+            swirl.sprite = blue && skill.Data.subSprite != null ? skill.Data.subSprite : skill.Data.mainSprite;
+            back.Use(blue);
+            front.Use(blue);
             scorchTimer = 0f;
             UpdateVisuals(0f);
             // 기둥이 솟아오르는 순간
             Color c0 = skill.MainColor;
             Fx.Explosion(pos, skill.Radius * 0.9f, c0);
-            Juice.Shake(0.3f);
+            Fx.Crater(pos, skill.Radius, blue, 2f);
+            Vfx.Rocks(pos, Color.white, 7, 5f, 11f, 0.34f);
+            Juice.Shake(0.4f);
         }
 
         void Update()
@@ -142,6 +149,8 @@ namespace ElementMage
                 intensity = Mathf.MoveTowards(intensity, best, 0.35f);
             }
 
+            back.Advance(dt * (14f + 8f * intensity));
+            front.Advance(dt * (17f + 8f * intensity));
             UpdateVisuals(Mathf.Clamp01(Mathf.Min(time / 0.3f, (duration - time) / 0.5f)));
             // 소용돌이 끝에서 불꽃이 날려 올라간다
             if (Random.value < 14f * dt)
@@ -173,9 +182,17 @@ namespace ElementMage
             Color c = owner.MainColor;
             tr.position = pos;
             float pulse = 1f + (0.05f + 0.1f * intensity) * Mathf.Sin(Time.time * (10f + 14f * intensity));
-            Gfx.SetDiameter(flame.transform, flame.sprite, radius * 2.1f * pulse);
-            flame.transform.Rotate(0f, 0f, (120f + 260f * intensity) * Time.deltaTime);
-            flame.color = new Color(1f, 1f, 1f, fade);
+            Gfx.SetDiameter(swirl.transform, swirl.sprite, radius * 2.1f * pulse);
+            swirl.transform.Rotate(0f, 0f, (120f + 260f * intensity) * Time.deltaTime);
+            swirl.color = new Color(1f, 1f, 1f, 0.6f * fade);
+            // 솟을 때는 가늘게 뻗어 오르고, 꺼질 때는 가늘어지며 사라진다
+            float rise = time < 0.4f ? PopIn.EaseOutBack(Mathf.Clamp01(time / 0.4f)) : 1f, thick = time < 0.4f ? Mathf.Lerp(0.5f, 1f, time / 0.4f) : Mathf.Lerp(0.3f, 1f, fade);
+            float width = radius * 2.15f * thick * (1f + (0.03f + 0.05f * intensity) * Mathf.Sin(Time.time * 13f));
+            float height = Mathf.Min(1.6f + radius * 2.7f, 9f) * rise * (1f + 0.12f * intensity);
+            Vector2 foot = pos + Vector2.down * radius * 0.4f;
+            float solid = Mathf.Clamp01(fade * 2f);
+            back.Place(foot, width, height, solid);
+            front.Place(foot, width * 0.94f, height * 0.97f, 0.36f * solid);
             Gfx.SetDiameter(glow.transform, glow.sprite, radius * (2.6f + 0.8f * intensity));
             glow.color = Gfx.WithAlpha(c, (0.3f + 0.35f * intensity) * fade);
             Gfx.SetDiameter(baseRing.transform, baseRing.sprite, radius * 2f);
@@ -183,21 +200,21 @@ namespace ElementMage
 
             // 가산 혼합 불빛: 화력이 오를수록 밝고 크게 일렁인다
             Gfx.SetDiameter(halo.transform, halo.sprite, radius * (3.2f + 1.2f * intensity) * pulse);
-            halo.color = Gfx.WithAlpha(c, (0.22f + 0.3f * intensity) * fade);
+            halo.color = Gfx.WithAlpha(c, (0.14f + 0.24f * intensity) * fade);
 
             if (fade <= 0.05f || Time.timeScale <= 0f) return;
-            // 치솟는 불티와 불꽃 혀
+            // 기둥을 타고 치솟는 불티와 불꽃 혀
             int embers = 1 + Mathf.RoundToInt(intensity * 2f);
             for (int i = 0; i < embers; i++)
             {
                 Vector2 off = Random.insideUnitCircle * radius * 0.9f;
-                Vfx.Glow(pos + off, new Vector2(-off.x * 0.8f, Random.Range(2.5f, 5.5f + 3f * intensity)),
+                Vfx.Glow(pos + off, new Vector2(-off.x * 0.8f, Random.Range(4f, 9f + 4f * intensity)),
                     Random.Range(0.14f, 0.34f), Random.Range(0.35f, 0.7f), Gfx.WithAlpha(c, fade));
             }
             if (Random.value < 0.5f)
             {
                 Vector2 off = Random.insideUnitCircle * radius * 0.6f;
-                Vfx.Streak(pos + off, new Vector2(Random.Range(-1f, 1f), Random.Range(5f, 9f)), 0.12f, 0.3f,
+                Vfx.Streak(pos + off, new Vector2(Random.Range(-1f, 1f), Random.Range(8f, 14f)), 0.12f, 0.42f,
                     Gfx.WithAlpha(Color.Lerp(c, Color.white, 0.5f), fade));
             }
             if (Random.value < 0.18f)

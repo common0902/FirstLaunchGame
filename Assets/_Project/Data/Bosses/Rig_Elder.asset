@@ -1,0 +1,150 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90ba8bd938ea8e3e12f0c6f8d5080474, type: 3}
+  m_Name: Rig_Elder
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.BossRigData
+  controller: {fileID: 9100000, guid: 14b0a7892723522d9687d31d68696a01, type: 2}
+  parts:
+  - name: CrownL
+    parent: Body
+    at: {x: -0.03832, y: 0.4624}
+    order: 0
+    closed: 0
+  - name: CrownR
+    parent: Body
+    at: {x: 0.03832, y: 0.4624}
+    order: 0
+    closed: 0
+  - name: RootL
+    parent: 
+    at: {x: -0.05109, y: 0.14306}
+    order: 1
+    closed: 0
+  - name: RootR
+    parent: 
+    at: {x: 0.05109, y: 0.14306}
+    order: 1
+    closed: 0
+  - name: HandL
+    parent: ArmL
+    at: {x: -0.25036, y: 0.39087}
+    order: 2
+    closed: 0
+  - name: HandR
+    parent: ArmR
+    at: {x: 0.25036, y: 0.39087}
+    order: 2
+    closed: 0
+  - name: ArmL
+    parent: Body
+    at: {x: -0.11752, y: 0.36021}
+    order: 3
+    closed: 0
+  - name: ArmR
+    parent: Body
+    at: {x: 0.11752, y: 0.36021}
+    order: 3
+    closed: 0
+  - name: Body
+    parent: 
+    at: {x: 0, y: 0.0281}
+    order: 4
+    closed: 0
+  - name: Mouth
+    parent: Body
+    at: {x: 0.00255, y: 0.25547}
+    order: 5
+    closed: 0
+  - name: Eyes
+    parent: Body
+    at: {x: 0, y: 0.3551}
+    order: 6
+    closed: 0
+  - name: BrowL
+    parent: Body
+    at: {x: -0.06898, y: 0.39342}
+    order: 7
+    closed: 0
+  - name: BrowR
+    parent: Body
+    at: {x: 0.06898, y: 0.39342}
+    order: 7
+    closed: 0
+  looks:
+  - element: 3
+    parts:
+    - {fileID: -1270516975917676463, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: 439534146417103385, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: -2358807482839078279, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: 4505434629149684503, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: -7540370198261464391, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: 8360289610965773155, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: 3804820149585059095, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: -4191556245180676613, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: 8046653415216248039, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: -5084218161837741069, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: -9216999044059737267, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: 962906106094581237, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    - {fileID: -6902984569692861939, guid: 61b718f9a406f20cd4619b2fe15fad46, type: 3}
+    spike: {fileID: 21300000, guid: 068e6ae4c667a154ec97fbbf9ef4a9b4, type: 3}
+  - element: 2
+    parts:
+    - {fileID: 1412980675269853367, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: 5648651130864392669, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: -8275911023493463097, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: 1113783810554905789, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: -6811962031167324353, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: 1892823838635505573, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: -7366660748608512663, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: -5724216944422305589, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: 2800426288800410213, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: 3390491262744475383, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: 289310885907127539, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: -4927360958158256357, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    - {fileID: -2004970240127124975, guid: 3134249d0414c30fbd7b0384a3479068, type: 3}
+    spike: {fileID: 21300000, guid: ac2caeb9c9c237980623596146d81e62, type: 3}
+  - element: 0
+    parts:
+    - {fileID: -5083175453230392963, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: 33771849016013433, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: -7395304799892011389, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: -3098703898923542865, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: 4390292747650281735, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: 2920476417860612017, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: 637341847646023407, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: -2974952970885314951, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: -3951244179505613809, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: 1162509146172736943, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: -2896649035758462879, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: 1953144681988326437, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    - {fileID: 757478606408900241, guid: 30b2d4fa841114812ade9285c4540889, type: 3}
+    spike: {fileID: 21300000, guid: a6c3d4444b1ec491b90787f899cd03ea, type: 3}
+  - element: 1
+    parts:
+    - {fileID: 2191502782463946631, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: 3613509119011668797, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: 6281615784813211967, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: -2065221527140391525, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: -3807837051912805691, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: -7704870563261929369, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: -3401397694316495293, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: -1678467504848318825, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: -7966948231867439785, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: -4219171447067969263, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: 2609830391345403599, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: 4286750064829678969, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    - {fileID: 8143897329301681833, guid: a141e4bcd7e6058753fa544fe9526e9b, type: 3}
+    spike: {fileID: 21300000, guid: 9bd73cd12182e4e35600069ace8707c5, type: 3}
+  title: "\uAC78\uC5B4 \uB2E4\uB2C8\uB294 \uBC24"
+  entrance: 2
+  fallState: Rise
+  landState: Idle

@@ -8,6 +8,7 @@ namespace ElementMage
     /// Lv.3 화염 검기 / Lv.5 2연속 베기 / Lv.7 푸른 화염의 360도 검무.
     /// 수치: damage(참격 1회 피해), cooldown, count(연속 베기 횟수), area(검 사거리=반지름),
     ///       speed(검기 속도), range(검기 사거리), special(검기 피해 배율, 0이면 검기 없음), special2(참격 각도)
+    /// 판정은 그림보다 넉넉하다: 칼끝 너머(hitReach)와 옆(hitAngle)까지 닿고, 휘두르는 동안(hitTime) 들어온 적도 맞는다.
     /// </summary>
     public class FlameSwordSkill : SkillBase
     {
@@ -16,8 +17,10 @@ namespace ElementMage
         static readonly Color Spark = new Color(1f, 0.97f, 0.86f);
         static readonly List<Enemy> buffer = new List<Enemy>(48);
 
+        readonly HashSet<int> struck = new HashSet<int>();      // 이번 참격에 이미 맞은 적
         int slashesLeft;
-        float slashTimer;
+        float slashTimer, swingLeft;
+        Vector2 swingDir;
         bool mirror;
 
         protected override bool TryActivate()
@@ -30,6 +33,11 @@ namespace ElementMage
         public override void Tick(float dt)
         {
             base.Tick(dt);
+            if (swingLeft > 0f)
+            {
+                swingLeft -= dt;
+                Strike();
+            }
             if (slashesLeft <= 0) return;
             slashTimer -= dt;
             if (slashTimer > 0f) return;
@@ -46,28 +54,10 @@ namespace ElementMage
             float reach = Area(s.area);
             float arc = s.special2;
             bool fullCircle = arc >= 359f;
-            float damage = Dmg(s.damage);
-
-            int hitCount = 0;
-            EnemyQuery.Circle(origin, reach, buffer);
-            for (int i = 0; i < buffer.Count; i++)
-            {
-                Enemy e = buffer[i];
-                Vector2 to = e.Position - origin;
-                if (!fullCircle)
-                {
-                    // 플레이어와 겹친 적은 각도와 상관없이 맞는다
-                    if (to.sqrMagnitude > 0.25f && Vector2.Angle(dir, to) > arc * 0.5f) continue;
-                }
-                hitCount++;
-                // 베인 방향으로 불꽃이 튄다
-                if (hitCount <= 6 && to.sqrMagnitude > 0.01f)
-                {
-                    Vfx.SparksCone(e.Position, to.normalized, 30f, Color.Lerp(MainColor, Color.white, 0.5f), 4, 5f, 11f);
-                    Vfx.Star(e.Position, 0.7f, 0.24f, Spark);
-                }
-                DamageSystem.Deal(e, damage, Element.Fire);
-            }
+            struck.Clear();
+            swingDir = dir;
+            swingLeft = Data.Extra("hitTime", 0.16f);
+            int hitCount = Strike();
             // 여럿을 벨수록 손맛이 묵직하다
             if (hitCount > 0) Juice.Shake(Mathf.Min(0.08f + hitCount * 0.02f, 0.25f));
             if (hitCount >= 6) Juice.HitStop(0.03f);
@@ -99,14 +89,42 @@ namespace ElementMage
             if (s.special > 0f)
             {
                 Pool<SwordWave>.Get().Launch(this, origin + dir * (reach * 0.4f), dir,
-                    damage * s.special, s.speed, s.range, reach * 0.9f, color);
+                    Dmg(s.damage) * s.special, s.speed, s.range, reach * 0.9f, color);
             }
+        }
+
+        /// <summary>지금 칼이 닿는 적을 벤다. 한 번의 참격에 같은 적은 한 번만 맞는다.</summary>
+        int Strike()
+        {
+            SkillLevelStats s = Stats;
+            Vector2 origin = player.Position;
+            float arc = s.special2 >= 359f ? 360f : s.special2 + Data.Extra("hitAngle", 50f), near = Data.Extra("hitNear", 1.1f), damage = Dmg(s.damage);
+            int count = 0;
+            EnemyQuery.Circle(origin, Area(s.area) + Data.Extra("hitReach", 0.7f), buffer);
+            for (int i = 0; i < buffer.Count; i++)
+            {
+                Enemy e = buffer[i];
+                Vector2 to = e.Position - origin;
+                // 몸에 붙은 적은 각도와 상관없이 맞는다
+                if (arc < 360f && to.sqrMagnitude > near * near && Vector2.Angle(swingDir, to) > arc * 0.5f) continue;
+                if (!struck.Add(e.Uid)) continue;
+                count++;
+                // 베인 방향으로 불꽃이 튄다
+                if (count <= 6 && to.sqrMagnitude > 0.01f)
+                {
+                    Vfx.SparksCone(e.Position, to.normalized, 30f, Color.Lerp(MainColor, Color.white, 0.5f), 4, 5f, 11f);
+                    Vfx.Star(e.Position, 0.7f, 0.24f, Spark);
+                }
+                DamageSystem.Deal(e, damage, Element.Fire);
+            }
+            return count;
         }
     }
 
     /// <summary>화염 검기: 직선으로 날아가며 적을 관통한다. 같은 적은 한 번만 맞는다.</summary>
     public class SwordWave : Pooled
     {
+        const float HitMargin = 0.35f;      // 그림보다 이만큼 더 넓게 맞는다
         static readonly List<Enemy> buffer = new List<Enemy>(32);
 
         readonly HashSet<int> hitIds = new HashSet<int>();
@@ -151,7 +169,7 @@ namespace ElementMage
             tr.position = pos;
             traveled += step;
 
-            EnemyQuery.Circle(pos, width * 0.5f, buffer);
+            EnemyQuery.Circle(pos, width * 0.5f + HitMargin, buffer);
             for (int i = 0; i < buffer.Count; i++)
             {
                 Enemy e = buffer[i];

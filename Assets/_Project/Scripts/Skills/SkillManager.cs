@@ -16,7 +16,9 @@ namespace ElementMage
         public readonly List<PassiveSlot> Passives = new List<PassiveSlot>(5);
 
         public float AreaMul { get; private set; } = 1f;
-        public float DamageMul { get; private set; } = 1f;
+        /// <summary>스킬 피해 배율 (장비·강화·패시브에 유물을 곱한다)</summary>
+        public float DamageMul => damageMul * gm.Relics.DamageMul;
+        float damageMul = 1f;
         public float CooldownMul { get; private set; } = 1f;
         public float MoveSpeedMul { get; private set; } = 1f;
 
@@ -111,7 +113,10 @@ namespace ElementMage
 
         EquipmentBonus equipment;
 
-        /// <summary>장착 장비와 원소 등급의 효과를 반영한다 (판 시작 시 한 번)</summary>
+        /// <summary>경험치를 줍는 거리의 배율</summary>
+        public float PickupMul => 1f + equipment.pickup;
+
+        /// <summary>장착 장비·강화와 원소 등급의 효과를 반영한다 (판 시작 시 한 번)</summary>
         public void SetEquipmentBonus(EquipmentBonus bonus)
         {
             equipment = bonus;
@@ -135,7 +140,7 @@ namespace ElementMage
                 }
             }
             AreaMul = 1f + area;
-            DamageMul = 1f + damage;
+            damageMul = 1f + damage;
             CooldownMul = Mathf.Max(0.3f, 1f - cooldown);
             MoveSpeedMul = 1f + move;
         }

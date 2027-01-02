@@ -35,11 +35,12 @@ namespace ElementMage
         /// <returns>이 피해로 적이 죽었으면 true</returns>
         public static bool Deal(Enemy enemy, float amount, Element element, bool applyStatus = true)
         {
-            if (enemy == null || enemy.IsDead || amount <= 0f) return false;
+            if (enemy == null || enemy.IsDead || enemy.Hidden || amount <= 0f) return false;
 
             // 상성: 타고난 속성과 같은 원소로 때리면 덜 들어간다
             bool resisted = element != Element.None && element == enemy.Innate;
             if (resisted) amount *= GameManager.Config.sameElementDamage;
+            amount *= enemy.Guard;
 
             // 화상 틱 같은 잔피해는 연출 없이 숫자만 띄운다
             bool feedback = applyStatus || element == Element.None;
@@ -49,7 +50,7 @@ namespace ElementMage
             if (feedback) Sound.Play(Sfx.Hit);
             DamagePopup.Show(enemy, amount, element, resisted);
 
-            if (enemy.Hp <= 0f)
+            if (enemy.Hp <= 0f || GameManager.I.Relics.Finishes(enemy))
             {
                 enemy.Kill(true);
                 return true;
@@ -93,6 +94,7 @@ namespace ElementMage
                 enemy.ConsumeStatuses(true, true, false);
                 MarkReaction(enemy, cfg);
                 SteamCount++;
+                GameManager.I.Relics.OnReaction(0, enemy.Position);
                 Steam(enemy.Position, cfg, innate);
             }
             else if (seed && burn)
@@ -100,6 +102,7 @@ namespace ElementMage
                 enemy.ConsumeStatuses(true, false, true);
                 MarkReaction(enemy, cfg);
                 WildfireCount++;
+                GameManager.I.Relics.OnReaction(1, enemy.Position);
                 GrassReactions.Wildfire(enemy, cfg, innate);
             }
             else if (seed && wet)
@@ -107,6 +110,7 @@ namespace ElementMage
                 enemy.ConsumeStatuses(false, true, true);
                 MarkReaction(enemy, cfg);
                 BloomCount++;
+                GameManager.I.Relics.OnReaction(2, enemy.Position);
                 GrassReactions.Bloom(enemy.Position, cfg, innate);
             }
         }
@@ -122,9 +126,20 @@ namespace ElementMage
             Sound.Play(Sfx.Reaction);
         }
 
+        /// <summary>메아리 방울: 방금 일어난 반응이 같은 자리에서 약하게 한 번 더 일어난다 (회복은 되풀이하지 않는다)</summary>
+        /// <param name="kind">0 증발, 1 산불, 2 개화</param>
+        internal static void Repeat(int kind, Vector2 center, GameConfig cfg, float power)
+        {
+            Sound.Play(Sfx.Reaction);
+            if (kind == 0) Steam(center, cfg, true, power);
+            else if (kind == 1) GrassReactions.Wildfire(null, center, cfg, true, power);
+            else GrassReactions.Bloom(center, cfg, true, power);
+        }
+
         /// <summary>증발 폭발 (2-5)</summary>
         /// <param name="innate">타고난 속성으로 일어난 반응. 자주 일어나므로 화면을 멈추는 연출은 뺀다</param>
-        static void Steam(Vector2 center, GameConfig cfg, bool innate)
+        /// <param name="power">피해 배율. 1보다 작으면 되풀이된 반응이라 이름표를 띄우지 않는다</param>
+        static void Steam(Vector2 center, GameConfig cfg, bool innate, float power = 1f)
         {
             GameDatabase db = GameManager.Db;
             Fx.Explosion(center, cfg.reactionRadius, db.steamColor, Element.Water);
@@ -134,14 +149,14 @@ namespace ElementMage
             Vfx.Sparks(center, db.fireColor, 5, 5f, 11f);
             Vfx.Burst(center, db.waterColor, 6, 2f, 6f, 0.1f, 0.2f, 0.3f, 0.55f);
             if (!innate) Juice.HitStop(0.035f);
-            DamagePopup.ShowText(center, "증발!", db.steamColor, 1.3f, LabelGap(innate));
+            if (power >= 1f) DamagePopup.ShowText(center, "증발!", db.steamColor, 1.3f, LabelGap(innate));
 
             // 반응 피해는 원소 없음 → 상태이상을 걸지 않으므로 연쇄 반응이 일어나지 않는다
             EnemyQuery.Circle(center, cfg.reactionRadius, reactionBuffer);
             for (int i = 0; i < reactionBuffer.Count; i++)
             {
                 reactionBuffer[i].RestInnate(cfg.innateRecharge);
-                Deal(reactionBuffer[i], cfg.reactionDamage, Element.None, false);
+                Deal(reactionBuffer[i], cfg.reactionDamage * power * GameManager.I.Relics.ReactionMul, Element.None, false);
             }
         }
     }

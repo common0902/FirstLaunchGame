@@ -6,8 +6,8 @@ namespace ElementMage
     public static class Gfx
     {
         // 정렬 순서
-        public const int OrderGround = -100;   // 바닥, +1 길, +2 땅에 비친 빛, +3 장식
-        public const int OrderLight = OrderGround + 2;
+        public const int OrderGround = -100;   // 바닥, +1 길, +3 장식, +4 공기(그림자·안개), +5 땅에 비친 빛, +6·7 떠다니는 빛 알갱이
+        public const int OrderLight = OrderGround + 5;
         public const int OrderZone = -10;
         public const int OrderOrb = 0;
         public const int OrderShadow = 5;
@@ -220,7 +220,7 @@ namespace ElementMage
             float spin = shape == Element.Water ? 0f : 70f;      // 불꽃과 잎은 휘돌며 퍼지고 물은 곧게 튄다
             Vector3 from = Vector3.one * k * 0.78f, to = Vector3.one * k * 1.05f;
             color.a = 1f;
-            SpriteFx.Play(outer, pos, angle + 14f, from * 1.04f, to * 1.12f, Color.Lerp(color, UiColor.Outline, 0.26f), time * 1.05f, order, spin * 0.6f);
+            SpriteFx.Play(outer, pos, angle + 14f, from * 1.04f, to * 1.12f, Color.Lerp(color, UiColor.Outline, 0.12f), time * 1.05f, order, spin * 0.6f);
             SpriteFx.Play(outer, pos, angle, from, to, color, time, order + 1, spin);
             SpriteFx.Play(inner, pos, angle + 25f, from, to, Gfx.WithAlpha(Hot(color), 1f), time * 0.85f, order + 2, spin * 1.6f);
             if (shape == Element.Grass) return;
@@ -282,6 +282,16 @@ namespace ElementMage
                 color, Gfx.WithAlpha(color, 0f), duration, Gfx.OrderLight);
         }
 
+        /// <summary>달아오른 채 갈라진 땅. 천천히 식으며 사라진다</summary>
+        public static void Crater(Vector2 pos, float radius, bool blue, float duration)
+        {
+            GameDatabase db = GameManager.Db;
+            Sprite art = db == null ? null : blue ? db.fx.craterBlue : db.fx.crater;
+            if (art == null) return;
+            float k = Gfx.ScaleForWidth(art, radius * 2f);
+            SpriteFx.Play(art, pos, Random.Range(0f, 360f), Vector3.one * k * 0.8f, Vector3.one * k, Color.white, new Color(0.22f, 0.2f, 0.22f, 0f), duration, Gfx.OrderZone - 2);
+        }
+
         /// <summary>바닥에 잠시 남는 자국 (그을음·물웅덩이)</summary>
         public static void Decal(Vector2 pos, float radius, Color color, float duration)
         {
@@ -294,7 +304,7 @@ namespace ElementMage
     }
 
     /// <summary>
-    /// 파티클 이펙트. 파티클 시스템 6개(빛 입자 / 늘어나는 불꽃 줄기 / 연기 / 별 / 잎 / 물방울)를 공유하고
+    /// 파티클 이펙트. 파티클 시스템 7개(빛 입자 / 늘어나는 불꽃 줄기 / 연기 / 별 / 잎 / 물방울 / 돌조각)를 공유하고
     /// 필요한 곳에서 Emit만 호출한다. 프레임당 방출 수에 상한이 있어 적이 많아도 부담이 일정하다.
     /// </summary>
     public static class Vfx
@@ -305,9 +315,9 @@ namespace ElementMage
         const float SoftStatus = 0.45f;     // 보스에게 입히는 상태이상 색의 세기 (일반 적 대비)
 
         static bool materialsReady;
-        static Material additive, flash, softFlash, burn, wet, seed, burnSoft, wetSoft, seedSoft, glowMat, smokeMat, starMat, leafMat, dropMat;
+        static Material additive, flash, softFlash, burn, wet, seed, burnSoft, wetSoft, seedSoft, glowMat, smokeMat, starMat, leafMat, dropMat, rockMat;
         static Transform root;
-        static ParticleSystem glow, streak, smoke, star, leaf, drop;
+        static ParticleSystem glow, streak, smoke, star, leaf, drop, rock;
         static ParticleSystem.EmitParams ep;
         static int frame, emitted, hits;
 
@@ -358,6 +368,7 @@ namespace ElementMage
             starMat = new Material(glowMat) { mainTexture = db.fx.star != null ? db.fx.star.texture : tex };
             leafMat = new Material(glowMat) { mainTexture = db.fx.leaf != null ? db.fx.leaf.texture : tex };
             dropMat = new Material(glowMat) { mainTexture = db.fx.drop != null ? db.fx.drop.texture : tex };
+            rockMat = new Material(glowMat) { mainTexture = db.fx.rock != null ? db.fx.rock.texture : tex };
             flash = fl != null && fl.isSupported ? new Material(fl) : null;
             softFlash = flash != null ? new Material(fl) : null;
             if (softFlash != null) softFlash.SetFloat("_Amount", 0.5f);
@@ -387,6 +398,21 @@ namespace ElementMage
             return new Material(smokeMat) { mainTexture = texture };
         }
 
+        /// <summary>바닥·길을 스테이지의 시간대로 물들이는 머티리얼. 처음이면 만들고, 있으면 색만 바꾼다 (셰이더가 없으면 null로 둔다)</summary>
+        public static void GradeGround(ref Material m, StageData stage, bool sprite)
+        {
+            if (m == null)
+            {
+                Shader shader = Resources.Load<Shader>("Shaders/EMGround");
+                if (shader == null || !shader.isSupported) return;
+                m = new Material(shader);
+                m.SetFloat("_UseSpriteColor", sprite ? 1f : 0f);
+            }
+            m.SetVector("_GradeDark", stage.gradeDark);
+            m.SetVector("_GradeLight", stage.gradeLight);
+            m.SetFloat("_Grade", stage.grade);
+        }
+
         static bool Ready()
         {
             if (root != null) return true;
@@ -398,6 +424,7 @@ namespace ElementMage
             smoke = Make("Smoke", smokeMat, Gfx.OrderShadow - 1, false, true, 2f);   // 캐릭터 뒤에 깔려 까만 몸이 뿌옇게 뜨지 않는다
             leaf = Make("Leaf", leafMat, Gfx.OrderFx + 2, false, false, 2.2f, 0.12f, 0.55f);
             drop = Make("Drop", dropMat, Gfx.OrderFx + 2, false, false, 1.2f, 1.1f, 0.5f);
+            rock = Make("Rock", rockMat, Gfx.OrderFx + 2, false, false, 0.5f, 2.2f, 0.7f);
             star = Make("Star", starMat, Gfx.OrderFx + 4, false, false, 3f);
             ParticleSystem.SizeOverLifetimeModule twinkle = star.sizeOverLifetime;   // 별은 확 커졌다가 사그라든다
             twinkle.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.2f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0f)));
@@ -548,6 +575,18 @@ namespace ElementMage
             for (int i = 0; i < count; i++)
                 Drop(pos, Gfx.Rotate(dir, Random.Range(-spreadDeg, spreadDeg)) * Random.Range(speedMin, speedMax),
                     size * Random.Range(0.65f, 1.2f), Random.Range(0.26f, 0.48f), i % 2 == 0 ? bright : color);
+        }
+
+        /// <summary>위로 튀어 올랐다가 떨어지는 돌조각</summary>
+        public static void Rocks(Vector2 pos, Color color, int count, float speedMin, float speedMax, float size)
+        {
+            if (!Ready()) return;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 dir = Gfx.Dir(Random.Range(15f, 165f));
+                Emit(rock, pos + dir * 0.2f, dir * Random.Range(speedMin, speedMax), size * Random.Range(0.55f, 1.2f), Random.Range(0.5f, 0.85f), color,
+                    Random.Range(0f, 360f), Random.Range(-540f, 540f));
+            }
         }
 
         /// <summary>사방으로 튀는 빛 입자</summary>

@@ -52,5 +52,6 @@ MonoBehaviour:
   visualWidth: 2
   xp: 5
   orbDropChance: 0.7
+  orbTier: 2
   isBoss: 0
   isElite: 0

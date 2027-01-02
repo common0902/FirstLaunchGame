@@ -11,16 +11,17 @@ namespace ElementMage
         const float CountDelay = 0.45f, CountTime = 0.7f;
 
         GameDatabase db;
-        RectTransform root, rays, loot, goldRow, coin;
-        Text gold, goldName;
+        RectTransform root, rays, loot, goldRow, coin, gemPart, gemIcon;
+        Text gold, goldName, gems, gemName;
         readonly List<GameObject> tiles = new List<GameObject>();
-        int goldAmount;
+        int goldAmount, gemAmount;
         Image dim, light;
         Text title, stage;
         readonly Text[] values = new Text[3];
         readonly RectTransform[] rows = new RectTransform[3];
         RectTransform panel, homeButton, againButton;
-        Text againLabel;
+        Text againLabel, questText;
+        Image questTag;
         Image hero;
         bool won;
         float time;
@@ -31,6 +32,7 @@ namespace ElementMage
             UiArt art = db.ui;
             Image back = UIFactory.Image("ResultUI", canvas, null, UiColor.Alpha(UiColor.Scrim, 0.94f), false, true);
             UIFactory.Stretch(back.rectTransform);
+            Mist.Add(back, 0.94f);
             var ui = back.gameObject.AddComponent<ResultUI>();
             ui.root = back.rectTransform;
             ui.dim = back;
@@ -62,12 +64,18 @@ namespace ElementMage
                 UIFactory.Center(name.rectTransform, 0f, -42f, 250f, 54f);
             }
 
-            // 받은 것: 금화 한 줄, 이겼을 때는 그 아래에 장비와 원소
+            // 받은 것: 금화와 첫 승리 보석 한 줄, 이겼을 때는 그 아래에 장비와 원소
             ui.loot = UIFactory.Panel("Loot", ui.root, art.panel, 0.42f);
             ui.goldRow = UIFactory.Rect("Gold", ui.loot);
             ui.coin = UIFactory.Image("Coin", ui.goldRow, db.coin, Color.white).rectTransform;
             ui.gold = UIFactory.Label("Amount", ui.goldRow, "", 68, UiColor.Gold, TextAnchor.MiddleLeft);
             ui.goldName = UIFactory.Label("Name", ui.goldRow, "금화", 40, UiColor.Soft, TextAnchor.MiddleLeft);
+            ui.gemPart = UIFactory.Rect("Gems", ui.goldRow);
+            Image gem = UIFactory.Image("Gem", ui.gemPart, db.gem, Color.white);
+            gem.preserveAspect = true;
+            ui.gemIcon = gem.rectTransform;
+            ui.gems = UIFactory.Label("Amount", ui.gemPart, "", 68, UiColor.Gem, TextAnchor.MiddleLeft);
+            ui.gemName = UIFactory.Label("Name", ui.gemPart, "첫 승리", 40, UiColor.Soft, TextAnchor.MiddleLeft);
 
             // 제목 위에 서 있는 주인공 (이기면 뛰고, 지면 풀이 죽는다)
             ui.hero = UIFactory.Image("Hero", ui.root, art.hero, Color.white);
@@ -77,6 +85,7 @@ namespace ElementMage
             Button home = UIFactory.BigButton("Home", ui.root, "로비로", 60, out _, out _, ButtonTone.Blue);
             ui.homeButton = (RectTransform)home.transform;
             home.onClick.AddListener(() => onHome());
+            ui.questText = UIFactory.Pill("Quest", ui.homeButton, "의뢰 완료", 34, UiColor.Flame, UiColor.Paper, out ui.questTag);
             Button again = UIFactory.BigButton("Again", ui.root, "", 60, out _, out ui.againLabel);
             ui.againButton = (RectTransform)again.transform;
             again.onClick.AddListener(() => onAgain());
@@ -121,36 +130,61 @@ namespace ElementMage
             for (int i = 0; i < tiles.Count; i++) Destroy(tiles[i]);
             tiles.Clear();
             goldAmount = reward != null ? reward.gold : 0;
+            gemAmount = reward != null ? reward.gems : 0;
             int count = reward != null ? reward.items.Count : 0;
             float height = count > 0 ? 400f : 150f;
             UIFactory.Center(loot, 0f, -14f - height * 0.5f, 880f, height);
             UIFactory.Top(goldRow, 0f, count > 0 ? 78f : 72f, 800f, 90f);
-            LayoutGold(goldAmount);
+            LayoutMoney();
+            if (gemAmount > 0) PopIn.Play(gemPart, 0.72f, 0.36f, 0.3f);
+            // 행운으로 하나 더 받으면 그만큼 좁혀서 판 안에 모두 놓는다
+            float step = Mathf.Min(206f, 838f / Mathf.Max(1, count)), tile = Mathf.Min(164f, step - 18f);
             for (int i = 0; i < count; i++)
             {
                 RectTransform holder = UIFactory.Rect("Item", loot);
-                UIFactory.Top(holder, (i - (count - 1) * 0.5f) * 206f, 256f, 200f, 250f);
-                Image icon = ItemTile.Create(holder, db, reward.items[i], 164f);
-                UIFactory.Center(icon.rectTransform, 0f, 26f, 164f, 164f);
+                UIFactory.Top(holder, (i - (count - 1) * 0.5f) * step, 256f, step - 6f, 250f);
+                Image icon = ItemTile.Create(holder, db, reward.items[i], tile);
+                UIFactory.Center(icon.rectTransform, 0f, 26f, tile, tile);
                 if (reward.items[i].isNew) ItemTile.Badge(icon, db.ui.star, UiColor.Flame);
                 Text name = UIFactory.Label("Name", holder, reward.items[i].Name, 32, UiColor.Ink).Fit(20);
-                UIFactory.Center(name.rectTransform, 0f, -98f, 200f, 44f);
+                UIFactory.Center(name.rectTransform, 0f, -98f, step - 6f, 44f);
                 PopIn.Play(holder, 0.8f + i * 0.1f, 0.3f, 0.4f);
                 tiles.Add(holder.gameObject);
             }
             float y = -14f - height - 124f;
             UIFactory.Center(homeButton, -252f, y, 376f, 156f);
+            int quests = reward != null ? reward.quests : 0;
+            questTag.gameObject.SetActive(quests > 0);
+            questText.text = quests > 1 ? "의뢰 " + quests + "개 완료" : "의뢰 완료";
+            UIFactory.FitPill(questText, questTag);
+            UIFactory.Place(questTag.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), questTag.rectTransform.sizeDelta);
+            if (quests > 0) PopIn.Play(questTag, 1.15f, 0.34f, 0.3f);
             UIFactory.Center(againButton, 194f, y, 492f, 156f);
         }
 
-        /// <summary>금화 그림·이름·숫자를 한 덩어리로 가운데에 놓는다</summary>
-        void LayoutGold(int full)
+        /// <summary>금화와 (있으면) 보석을 나란히 가운데에 놓는다. 숫자가 올라가는 동안 흔들리지 않게 마지막 숫자의 폭으로 잡는다</summary>
+        void LayoutMoney()
         {
-            gold.text = "+" + full;
-            float number = gold.preferredWidth, w = 74f + 14f + goldName.preferredWidth + 26f + number;
-            UIFactory.Center(coin, -w * 0.5f + 37f, 0f, 74f, 74f);
-            UIFactory.Center(goldName.rectTransform, -w * 0.5f + 88f + goldName.preferredWidth * 0.5f, 0f, goldName.preferredWidth + 4f, 60f);
-            UIFactory.Center(gold.rectTransform, w * 0.5f - number * 0.5f, 0f, number + 8f, 90f);
+            const float Gap = 58f;
+            gemPart.gameObject.SetActive(gemAmount > 0);
+            gold.text = "+" + goldAmount;
+            gems.text = "+" + gemAmount;
+            float goldWidth = MoneyWidth(goldName, gold), gemWidth = gemAmount > 0 ? MoneyWidth(gemName, gems) : 0f;
+            float left = -(goldWidth + (gemAmount > 0 ? Gap + gemWidth : 0f)) * 0.5f;
+            PlaceMoney(coin, goldName, gold, left);
+            if (gemAmount <= 0) return;
+            UIFactory.Center(gemPart, left + goldWidth + Gap + gemWidth * 0.5f, 0f, gemWidth, 90f);
+            PlaceMoney(gemIcon, gemName, gems, -gemWidth * 0.5f);
+        }
+
+        static float MoneyWidth(Text name, Text number) => 88f + name.preferredWidth + 26f + number.preferredWidth;
+
+        static void PlaceMoney(RectTransform icon, Text name, Text number, float left)
+        {
+            float n = name.preferredWidth, w = number.preferredWidth;
+            UIFactory.Center(icon, left + 37f, 0f, 74f, 74f);
+            UIFactory.Center(name.rectTransform, left + 88f + n * 0.5f, 0f, n + 4f, 60f);
+            UIFactory.Center(number.rectTransform, left + 114f + n + w * 0.5f, 0f, w + 8f, 90f);
         }
 
         void Update() => Tick(Time.unscaledDeltaTime);
@@ -171,6 +205,7 @@ namespace ElementMage
             values[1].text = Mathf.RoundToInt(level * k).ToString();
             values[2].text = Mathf.RoundToInt(kills * k).ToString();
             gold.text = "+" + Mathf.RoundToInt(goldAmount * k);
+            gems.text = "+" + Mathf.RoundToInt(gemAmount * k);
         }
     }
 }

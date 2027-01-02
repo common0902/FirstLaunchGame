@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20bb47e78b962e840a2efacb729b7e5b, type: 3}
+  m_Name: Stage_3
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.StageData
+  displayName: "\uC11C\uB9AC \uD3D0\uD5C8"
+  description: "\uC5BC\uC5B4\uBD99\uC740 \uC61B \uC655\uAD6D\uC758 \uD3D0\uD5C8.\n\uC801\uC774 \uD6E8\uC52C \uAC15\uD558\uACE0 \uB9CE\uB2E4"
+  groundTint: {r: 1, g: 1, b: 1, a: 1}
+  grounds:
+  - {fileID: 21300000, guid: 58e045b0c1808270ce683e3b42f5ad3f, type: 3}
+  - {fileID: 21300000, guid: 3412ebfde883bd516793c61d862bd51f, type: 3}
+  - {fileID: 21300000, guid: 3d74443da971d25383507e175ab8ab7d, type: 3}
+  - {fileID: 21300000, guid: 55d89c8b14de99a1b543a99131f89f8f, type: 3}
+  preview: {fileID: 21300000, guid: 243cdd24b48b7ec0cd4bdac7173c6417, type: 3}
+  moteColor: {r: 0.95, g: 0.98, b: 1, a: 1}
+  moteSpeed: -1.6
+  props: []
+  path: {fileID: 21300000, guid: aff0ea63e0d0c7c6ea1655f5308a8ff3, type: 3}
+  pathProps: []
+  element: 0
+  equipmentOdds:
+    normal: 0.55
+    rare: 0.33
+    hero: 0.1
+    legend: 0.02
+    unique: 0
+  enemyHpMultiplier: 1.0
+  enemyDamageMultiplier: 1.05
+  spawnRateMultiplier: 1.0

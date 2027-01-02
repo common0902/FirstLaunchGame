@@ -20,6 +20,7 @@ namespace ElementMage
         {
             Image back = UIFactory.Image(name, canvas, null, UiColor.Alpha(UiColor.Scrim, 0.94f), false, true);
             UIFactory.Stretch(back.rectTransform);
+            Mist.Add(back, 1f);
             T ui = back.gameObject.AddComponent<T>();
             ui.db = database;
             ui.root = back.rectTransform;
@@ -83,10 +84,14 @@ namespace ElementMage
         RectTransform grid;
         readonly List<GameObject> cells = new List<GameObject>();
         bool bottomRow;      // 두 줄이 다 차 있는지. 한 줄뿐이면 상자 가운데에 놓는다
+        Text relicText;      // 고른 유물의 설명. 전투 화면에는 띄우지 않으므로 여기서 다시 읽을 수 있다
+        int relicAt;
+        const float Width = 860f, Height = 1162f, BoxTop = 165f, BoxHeight = 402f, RowStep = 192f, TextHeight = 92f;
+        float rowTop = 70f;
 
         public static PauseUI Create(Transform canvas, GameManager manager)
         {
-            PauseUI ui = Make<PauseUI>("PauseUI", canvas, manager.Database, "일시정지", 860f, 1162f);
+            PauseUI ui = Make<PauseUI>("PauseUI", canvas, manager.Database, "일시정지", Width, Height);
             ui.gm = manager;
             return ui;
         }
@@ -94,10 +99,11 @@ namespace ElementMage
         protected override void Build()
         {
             Image box = UIFactory.Image("Skills", panel, db.ui.inset, Color.white, true);
-            UIFactory.Top(box.rectTransform, 0f, 366f, 760f, 402f);
             grid = box.rectTransform;
             empty = UIFactory.Label("Empty", box.transform, "아직 배운 스킬이 없어요", 36, UiColor.Dim);
             UIFactory.Stretch(empty.rectTransform);
+            relicText = UIFactory.Label("RelicText", box.transform, "", 31, UiColor.Ink).Fit(24);
+            UIFactory.Bottom(relicText.rectTransform, 0f, TextHeight * 0.5f + 14f, 704f, 84f);
             AddButton("Continue", "계속하기", 478f, ButtonTone.Gold, () => gm.ContinueRun());
             AddButton("Settings", "설정", 312f, ButtonTone.Blue, () => gm.OpenSettings());
             AddButton("Quit", "포기하기", 146f, ButtonTone.Red, () => gm.AskQuitRun());
@@ -112,7 +118,14 @@ namespace ElementMage
             for (int i = 0; i < cells.Count; i++) Destroy(cells[i]);
             cells.Clear();
             SkillManager skills = gm.Player.Skills;
-            bottomRow = skills.Actives.Count > 0 && skills.Passives.Count > 0;
+            IReadOnlyList<RelicKind> relics = gm.Relics.Owned;
+            int lines = (skills.Actives.Count > 0 ? 1 : 0) + (skills.Passives.Count > 0 ? 1 : 0) + (relics.Count > 0 ? 1 : 0);
+            bottomRow = lines > 1 || relics.Count > 0;
+            // 유물이 있으면 그 줄과 설명이 들어갈 만큼 창이 길어진다
+            float shift = relics.Count > 0 ? 10f : 0f, box = relics.Count > 0 ? shift * 2f + lines * RowStep + TextHeight : BoxHeight;
+            rowTop = 70f + shift;
+            UIFactory.Top(grid, 0f, BoxTop + box * 0.5f, 760f, box);
+            UIFactory.Center(panel, 0f, 0f, Width, Height + box - BoxHeight);
             for (int i = 0; i < skills.Actives.Count; i++)
             {
                 SkillBase s = skills.Actives[i];
@@ -124,14 +137,44 @@ namespace ElementMage
                 PassiveSlot p = skills.Passives[i];
                 AddCell(1, i, skills.Passives.Count, p.data.icon, p.data.displayName, p.level, p.level >= p.data.maxLevel);
             }
+            relicAt = relics.Count - 1;
+            for (int i = 0; i < relics.Count; i++) AddRelic(lines - 1, i, relics);
+            ShowRelic(relics);
             empty.enabled = cells.Count == 0;
+        }
+
+        /// <summary>유물 그림. 누르면 아래에 설명이 나온다</summary>
+        void AddRelic(int row, int index, IReadOnlyList<RelicKind> relics)
+        {
+            Image icon = UIFactory.Image("Relic", grid, db.relicIcons[(int)relics[index]], Color.white, false, true);
+            icon.preserveAspect = true;
+            int perLine = relics.Count <= 5 ? relics.Count : (relics.Count + 1) / 2, line = index / perLine, here = Mathf.Min(perLine, relics.Count - line * perLine);
+            bool small = relics.Count > 5;       // 정예는 다섯이라 보통은 한 줄이다. 시험용 단축키로 더 모으면 작게 두 줄로 놓는다
+            float step = small ? Mathf.Min(120f, 716f / perLine) : 146f, size = small ? Mathf.Min(84f, step * 0.94f) : 118f;
+            UIFactory.Top(icon.rectTransform, (index % perLine - (here - 1) * 0.5f) * step, rowTop + row * RowStep + (small ? line * 90f - 22f : 0f), size, size);
+            Text name = UIFactory.Label("Name", icon.transform, RunRelics.Name(relics[index]), 26, UiColor.InkDim).Fit(17);
+            UIFactory.Bottom(name.rectTransform, 0f, -35f, 142f, 32f);
+            name.enabled = !small;
+            UIFactory.MakeButton(icon.gameObject, icon).onClick.AddListener(() => { relicAt = index; ShowRelic(relics); });
+            cells.Add(icon.gameObject);
+        }
+
+        void ShowRelic(IReadOnlyList<RelicKind> relics)
+        {
+            bool any = relicAt >= 0 && relicAt < relics.Count;
+            relicText.enabled = any;
+            if (!any) return;
+            relicText.text = RunRelics.Name(relics[relicAt]) + ": " + RunRelics.Describe(relics[relicAt], db.config.relics);
+            // 지금 설명하고 있는 유물의 이름만 진하게
+            for (int i = 0; i < relics.Count; i++)
+                cells[cells.Count - relics.Count + i].GetComponentInChildren<Text>().color = i == relicAt ? UiColor.Rgb(0xb4521a) : UiColor.InkDim;
         }
 
         void AddCell(int row, int index, int count, Sprite sprite, string label, int level, bool max)
         {
             Image icon = UIFactory.Image("Skill", grid, sprite, Color.white);
             icon.preserveAspect = true;
-            UIFactory.Top(icon.rectTransform, (index - (count - 1) * 0.5f) * 146f, bottomRow ? 70f + row * 192f : 166f, 112f, 112f);
+            UIFactory.Top(icon.rectTransform, (index - (count - 1) * 0.5f) * 146f, bottomRow ? rowTop + row * RowStep : 166f, 112f, 112f);
             UIFactory.Pill("Level", icon.transform, max ? "MAX" : "Lv." + level, 26, max ? UiColor.GoldDeep : UiColor.Paper, max ? UiColor.OnGold : UiColor.Ink, out Image back);
             UIFactory.Bottom(back.rectTransform, 0f, -2f, back.rectTransform.sizeDelta.x, back.rectTransform.sizeDelta.y);
             Text name = UIFactory.Label("Name", icon.transform, label, 26, UiColor.InkDim).Fit(17);

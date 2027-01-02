@@ -7,12 +7,27 @@ namespace ElementMage
     [CreateAssetMenu(menuName = "ElementMage/Stage Data", fileName = "StageData")]
     public class StageData : ScriptableObject
     {
+        /// <summary>한 챕터에 들어가는 스테이지 수. 목록(GameDatabase의 stages)을 앞에서부터 이만큼씩 끊는다</summary>
+        public const int PerChapter = 4;
+
         public string displayName;
         [TextArea] public string description;
+        [Tooltip("맵의 종류 (숲·늪·폐허·협곡). 챕터가 달라도 같은 맵이면 같은 이름이다")]
+        public string region;
         [Tooltip("바닥 타일에 곱하는 색")]
         public Color groundTint = Color.white;
         [Tooltip("바닥 타일. 가장자리가 서로 맞는 그림 여러 장을 섞어 깔아 반복 무늬가 보이지 않게 한다. 비어 있으면 공용 바닥을 쓴다")]
         public Sprite[] grounds;
+        [Header("시간대 (바닥과 길을 물들인다)")]
+        [Tooltip("어두운 부분의 색")]
+        public Color gradeDark = Color.black;
+        [Tooltip("밝은 부분의 색")]
+        public Color gradeLight = Color.white;
+        [Tooltip("물들이는 세기. 0이면 그림 그대로")]
+        [Range(0f, 1f)] public float grade;
+        [Tooltip("밤하늘처럼 어두운 풍경: 로비의 제목과 글자를 밝은 색으로 바꾼다")]
+        public bool night;
+        [Header("로비")]
         [Tooltip("로비 전체에 까는 세로 풍경 그림")]
         public Sprite preview;
         [Tooltip("로비 그림 위에 떠다니는 빛 알갱이의 색")]

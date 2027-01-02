@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 999c00428e26da14ea1a4e4eab2ddf54, type: 3}
+  m_Name: Enemy_Volcano
+  m_EditorClassIdentifier: Assembly-CSharp::ElementMage.EnemyData
+  displayName: "\uD654\uC0B0\uBFD4"
+  sprite: {fileID: 21300000, guid: 4e59603ffeabc27ec86501e0796cf362, type: 3}
+  looks:
+  - frames:
+    - {fileID: 21300000, guid: 83e6733de6ef98060c95350275364d27, type: 3}
+    - {fileID: 21300000, guid: 4e59603ffeabc27ec86501e0796cf362, type: 3}
+    - {fileID: 21300000, guid: 80854556d22729752c01c3c2836f03ea, type: 3}
+    - {fileID: 21300000, guid: 4e59603ffeabc27ec86501e0796cf362, type: 3}
+  frameTime: 0.24
+  animator: {fileID: 9100000, guid: 0ec5ba77fc56a4e489b2397995cdff16, type: 2}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  maxHp: 26000
+  moveSpeed: 1.6
+  contactDamage: 20
+  radius: 1.25
+  visualWidth: 4.4
+  xp: 0
+  orbDropChance: 0.35
+  isBoss: 1
+  isElite: 0
+  attacks: 0000000001000000i

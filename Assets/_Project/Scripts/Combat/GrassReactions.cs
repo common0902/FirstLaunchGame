@@ -26,10 +26,13 @@ namespace ElementMage
         }
 
         /// <param name="innate">타고난 속성으로 일어난 반응 (이름표를 띄엄띄엄 띄운다)</param>
-        public static void Wildfire(Enemy source, GameConfig cfg, bool innate = false)
+        public static void Wildfire(Enemy source, GameConfig cfg, bool innate = false) => Wildfire(source, source.Position, cfg, innate, 1f);
+
+        /// <param name="source">반응한 적. 되풀이된 산불은 자리에서 일어나므로 null이다</param>
+        /// <param name="power">피해 배율</param>
+        internal static void Wildfire(Enemy source, Vector2 center, GameConfig cfg, bool innate, float power)
         {
             GameDatabase db = GameManager.Db;
-            Vector2 center = source.Position;
             Color fire = db.fireColor;
             Color hot = Color.Lerp(fire, Color.white, 0.5f);
 
@@ -39,8 +42,9 @@ namespace ElementMage
             Vfx.Leaves(center, Color.Lerp(db.grassColor, fire, 0.7f), 10, 2f, 6f, 0.32f, 0.8f);
             for (int i = 0; i < 6; i++)
                 Vfx.Glow(center + Random.insideUnitCircle * 0.5f, Vector2.up * Random.Range(2f, 4f), Random.Range(0.3f, 0.5f), 0.5f, fire);
-            DamagePopup.ShowText(center, "산불!", hot, 1.3f, DamageSystem.LabelGap(innate));
-            DamageSystem.Deal(source, cfg.wildfireDamage, Element.None, false);
+            if (power >= 1f) DamagePopup.ShowText(center, "산불!", hot, 1.3f, DamageSystem.LabelGap(innate));
+            float mul = power * GameManager.I.Relics.ReactionMul;
+            DamageSystem.Deal(source, cfg.wildfireDamage * mul, Element.None, false);
 
             // 가까운 적부터 몇 마리에게 옮겨붙는다
             EnemyQuery.Circle(center, cfg.wildfireSpreadRadius, buffer);
@@ -79,7 +83,7 @@ namespace ElementMage
                 Vfx.Sparks(to, hot, 5, 3f, 8f);
 
                 e.RestInnate(cfg.innateRecharge);
-                if (DamageSystem.Deal(e, cfg.wildfireSpreadDamage, Element.None, false)) continue;
+                if (DamageSystem.Deal(e, cfg.wildfireSpreadDamage * mul, Element.None, false)) continue;
                 // 원래 불타고 있는 불 속성 적에게는 옮겨붙지 않는다. 안 그러면 풀로 한 번 때릴 때마다 산불이 무리 전체로 이어진다
                 if (innate && e.Innate == Element.Fire) continue;
                 e.SetBurn(cfg.burnDuration);
@@ -89,7 +93,7 @@ namespace ElementMage
             if (!innate) Juice.Shake(0.08f);
         }
 
-        public static void Bloom(Vector2 center, GameConfig cfg, bool innate = false)
+        public static void Bloom(Vector2 center, GameConfig cfg, bool innate = false, float power = 1f)
         {
             GameDatabase db = GameManager.Db;
             BloomFx.Play(center, cfg.bloomRadius);
@@ -98,19 +102,19 @@ namespace ElementMage
             Vfx.Leaves(center, db.bloomColor, 14, 2f, 6f, 0.32f, 0.9f);
             Vfx.Leaves(center, db.grassColor, 6, 1.5f, 4.5f, 0.26f, 0.7f);
             Vfx.Stars(center, new Color(1f, 0.95f, 0.85f), 4, cfg.bloomRadius * 0.7f, 0.6f);
-            DamagePopup.ShowText(center, "개화!", Color.Lerp(db.bloomColor, Color.white, 0.3f), 1.3f, DamageSystem.LabelGap(innate));
+            if (power >= 1f) DamagePopup.ShowText(center, "개화!", Color.Lerp(db.bloomColor, Color.white, 0.3f), 1.3f, DamageSystem.LabelGap(innate));
 
             EnemyQuery.Circle(center, cfg.bloomRadius, buffer);
             for (int i = 0; i < buffer.Count; i++)
             {
                 Enemy e = buffer[i];
                 e.RestInnate(cfg.innateRecharge);
-                if (DamageSystem.Deal(e, cfg.bloomDamage, Element.None, false)) continue;
+                if (DamageSystem.Deal(e, cfg.bloomDamage * power * GameManager.I.Relics.ReactionMul, Element.None, false)) continue;
                 e.SetRooted(cfg.bloomRootDuration);
             }
 
-            // 회복은 간격 상한이 있어 개화가 연달아 터져도 쏟아지지 않는다
-            if (Time.time >= nextBloomHealTime && cfg.bloomHeal > 0f)
+            // 회복은 간격 상한이 있어 개화가 연달아 터져도 쏟아지지 않는다. 되풀이된 개화는 회복하지 않는다
+            if (power >= 1f && Time.time >= nextBloomHealTime && cfg.bloomHeal > 0f)
             {
                 nextBloomHealTime = Time.time + cfg.bloomHealInterval;
                 PlayerController player = GameManager.I.Player;

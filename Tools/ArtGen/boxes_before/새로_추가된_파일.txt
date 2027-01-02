@@ -1,0 +1,9 @@
+이 백업으로 되돌릴 때 지울 파일
+Art/Sprites/box_element_premium.png
+Art/Sprites/box_element_premium.png.meta
+Art/Sprites/box_element_premium_open.png
+Art/Sprites/box_element_premium_open.png.meta
+Art/Sprites/box_equip_premium.png
+Art/Sprites/box_equip_premium.png.meta
+Art/Sprites/box_equip_premium_open.png
+Art/Sprites/box_equip_premium_open.png.meta
